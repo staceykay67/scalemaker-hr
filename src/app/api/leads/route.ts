@@ -13,6 +13,8 @@ import { readHrisInterest } from "@/lib/hris-interest";
 import { getFormspreeEndpoint, submitToFormspree } from "@/lib/formspree";
 import { readSystemsAnswers } from "@/lib/systems-data";
 import { systemsMapEnabled } from "@/lib/systems-flag";
+import { postAssessmentToHris } from "@/lib/hris-assessment-ingest";
+import type { AssessmentLeadInput } from "@/lib/form-payloads";
 
 function rateLimitedResponse(decision: Awaited<ReturnType<typeof consumeAssessmentRateLimit>>) {
   return NextResponse.json(assessmentRateLimitedPayload(decision), {
@@ -72,33 +74,30 @@ export async function POST(request: NextRequest) {
       return rateLimitedResponse(decision);
     }
 
-    const result = await submitToFormspree(
-      endpoint,
-      buildAssessmentFormspreePayload({
-        contact: {
-          firstName: String(contact.firstName ?? ""),
-          lastName: String(contact.lastName ?? ""),
-          businessName: String(contact.businessName ?? ""),
-          email: String(contact.email ?? ""),
-          phone: String(contact.phone ?? ""),
-          issue: String(contact.issue ?? ""),
-          schedule: String(contact.schedule ?? ""),
-        },
-        profile: body?.profile ?? {},
-        likert: body?.likert ?? {},
-        risks: Array.isArray(body?.risks) ? body.risks.map(String) : [],
-        impact: body?.impact ?? {},
-        outcomes: Array.isArray(body?.outcomes) ? body.outcomes.map(String) : [],
-        outcomeOther:
-          typeof body?.outcomeOther === "string" ? body.outcomeOther : "",
-        timeline: typeof body?.timeline === "string" ? body.timeline : "",
-        hrisInterest: readHrisInterest(body?.hrisInterest),
-        completedAt: body?.completedAt ?? null,
-        submissionId:
-          typeof body?.submissionId === "string" ? body.submissionId.slice(0, 80) : null,
-        systems: systemsMapEnabled() ? readSystemsAnswers(body?.systems) : null,
-      })
-    );
+    const lead: AssessmentLeadInput = {
+      contact: {
+        firstName: String(contact.firstName ?? ""),
+        lastName: String(contact.lastName ?? ""),
+        businessName: String(contact.businessName ?? ""),
+        email: String(contact.email ?? ""),
+        phone: String(contact.phone ?? ""),
+        issue: String(contact.issue ?? ""),
+        schedule: String(contact.schedule ?? ""),
+      },
+      profile: body?.profile ?? {},
+      likert: body?.likert ?? {},
+      risks: Array.isArray(body?.risks) ? body.risks.map(String) : [],
+      impact: body?.impact ?? {},
+      outcomes: Array.isArray(body?.outcomes) ? body.outcomes.map(String) : [],
+      outcomeOther: typeof body?.outcomeOther === "string" ? body.outcomeOther : "",
+      timeline: typeof body?.timeline === "string" ? body.timeline : "",
+      hrisInterest: readHrisInterest(body?.hrisInterest),
+      completedAt: body?.completedAt ?? null,
+      submissionId: typeof body?.submissionId === "string" ? body.submissionId.slice(0, 80) : null,
+      systems: systemsMapEnabled() ? readSystemsAnswers(body?.systems) : null,
+    };
+
+    const result = await submitToFormspree(endpoint, buildAssessmentFormspreePayload(lead));
 
     if (!result.ok) {
       return NextResponse.json(
@@ -106,6 +105,8 @@ export async function POST(request: NextRequest) {
         { status: 502 }
       );
     }
+
+    void postAssessmentToHris(lead);
 
     return NextResponse.json({ ok: true });
   } catch {
