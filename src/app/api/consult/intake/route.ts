@@ -49,12 +49,15 @@ export async function POST(request: NextRequest) {
       stripeSessionId: saved.stripeSessionId,
       answers: validated.value,
     });
+    if (sent.skipped === "not-configured") {
+      return NextResponse.json({ ok: true, notified: false });
+    }
     if (!sent.ok) {
       return NextResponse.json({ ok: false, saved: true, error: SAVED_BUT_NOT_SENT }, { status: 502 });
     }
   } catch (error) {
-    console.info("Consult intake notification failed.");
-    console.info(error instanceof Error ? error.name : "Error");
+    console.warn("Consult intake notification failed.");
+    console.warn(error instanceof Error ? error.name : "Error");
     return NextResponse.json({ ok: false, saved: true, error: SAVED_BUT_NOT_SENT }, { status: 502 });
   }
 

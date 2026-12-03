@@ -1,6 +1,7 @@
 -- Plan B project-plan consults.
 -- Apply with: psql "$DATABASE_URL" -f db/migrations/001_consults.sql
--- Safe to run more than once.
+-- Additive only. Creates consults when it is missing.
+-- Does not alter or drop any existing table. Safe to run more than once.
 
 CREATE TABLE IF NOT EXISTS consults (
   assessment_id text PRIMARY KEY,

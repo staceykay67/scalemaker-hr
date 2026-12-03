@@ -21,7 +21,9 @@ Add these in Vercel → **scalemaker-hr** → Settings → Environment Variables
 | `STRIPE_WEBHOOK_SECRET` | Signing secret from the Stripe webhook endpoint (`whsec_...`). |
 | `DATABASE_URL` | Postgres connection string for the `consults` table. Required on Vercel. |
 
-The intake notification reuses the existing `RESEND_API_KEY` and sends from `results@scalemakerhr.com`.
+The intake notification uses the same Formspree path as assessment leads (`FORMSPREE_ASSESSMENT_ID`, or `FORMSPREE_CONTACT_ID` if the assessment form is unset). Both are already set on the Vercel project and already email `staceykay@scalemakerhr.com`. It does not use Resend.
+
+The visitor results email (`POST /api/results-email`) is a different path. It sends only through Resend when `RESEND_API_KEY` is set, from `results@scalemakerhr.com`. That variable is not set on the Vercel project **scalemaker-hr**, so the results email is not sending in production. The page still shows the score. Adding `RESEND_API_KEY` is what would turn that visitor email on. It is not required for the consult intake notification.
 
 Local `npm run dev` without `DATABASE_URL` keeps consult rows in process memory. That memory is not shared across Vercel instances. Set `CONSULT_STORE=memory` only for local development and tests.
 
@@ -29,9 +31,9 @@ Local `npm run dev` without `DATABASE_URL` keeps consult rows in process memory.
 
 Register this endpoint in Stripe → Developers → Webhooks:
 
-`https://scalemakerhr.com/api/stripe/webhook`
+`https://www.scalemakerhr.com/api/stripe/webhook`
 
-If production traffic uses the `www` host instead, register `https://www.scalemakerhr.com/api/stripe/webhook`. Use the host that actually serves the site. Preview deployments have their own URLs; register a separate endpoint only when you need to test a preview against Stripe.
+`https://scalemakerhr.com` redirects to `https://www.scalemakerhr.com` with HTTP 308. Stripe does not follow redirects for webhooks, so the endpoint has to be the `www` host. Preview deployments have their own URLs; register a separate endpoint only when you need to test a preview against Stripe.
 
 Events to select:
 
@@ -46,6 +48,8 @@ Fulfillment is the webhook, not the success page. The success page reads the pai
 ## Database
 
 Migration: `db/migrations/001_consults.sql`
+
+The migration is additive. It uses `CREATE TABLE IF NOT EXISTS` and `CREATE INDEX IF NOT EXISTS`. It does not alter or drop any existing table.
 
 ```bash
 psql "$DATABASE_URL" -f db/migrations/001_consults.sql

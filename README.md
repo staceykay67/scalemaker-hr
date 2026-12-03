@@ -31,6 +31,8 @@ This is the assessment experience itself. It does not replace ScoreApp’s email
 
 Contact messages and completed assessment lead captures are emailed to **staceykay@scalemakerhr.com** through Formspree. The site posts to `/api/contact` and `/api/leads`, which forward to Formspree using environment variables. Form IDs are not hardcoded in application source. Assessment posts to `/api/leads` are rate-limited by IP on the server (see below). Contact posts are not.
 
+The copy of results sent to the visitor (`/api/results-email`) is separate. It sends only through Resend when `RESEND_API_KEY` is set. That variable is not on the Vercel project, so the visitor results email does not send in production today. The score still appears on the results page.
+
 ## Connect Formspree (required for live email)
 
 Until these variables are set in Vercel, the Contact form will show an error and assessment leads will not be emailed (results still appear for the visitor).

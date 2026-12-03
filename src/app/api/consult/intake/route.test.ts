@@ -4,11 +4,27 @@ import { NextRequest } from "next/server";
 import { POST } from "@/app/api/consult/intake/route";
 import { sampleIntake } from "@/lib/consult-intake";
 import { getConsultStore, resetConsultStoreForTests } from "@/lib/consult-store";
-import { CONTACT_EMAIL } from "@/lib/site-contact";
 
 const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;
+const originalWarn = console.warn;
 const assessmentId = "assessment-12345678";
+const FORMSPREE_KEYS = [
+  "FORMSPREE_ASSESSMENT_ID",
+  "FORMSPREE_CONTACT_ID",
+  "FORMSPREE_FORM_ID",
+  "FORMSPREE_ASSESSMENT",
+  "FORMSPREE_CONTACT",
+  "FORMSPREE_FORM",
+  "NEXT_PUBLIC_FORMSPREE_ASSESSMENT",
+  "NEXT_PUBLIC_FORMSPREE_CONTACT",
+  "NEXT_PUBLIC_FORMSPREE_FORM",
+] as const;
+
+function clearMailEnv() {
+  delete process.env.RESEND_API_KEY;
+  for (const key of FORMSPREE_KEYS) delete process.env[key];
+}
 
 function request(body: unknown) {
   return new NextRequest("http://localhost:43127/api/consult/intake", {
@@ -22,13 +38,15 @@ describe("POST /api/consult/intake", () => {
   beforeEach(() => {
     process.env.CONSULT_STORE = "memory";
     delete process.env.DATABASE_URL;
-    process.env.RESEND_API_KEY = "test-key";
+    clearMailEnv();
+    process.env.FORMSPREE_ASSESSMENT_ID = "test-assessment-form";
     resetConsultStoreForTests();
   });
 
   afterEach(() => {
     process.env = { ...originalEnv };
     globalThis.fetch = originalFetch;
+    console.warn = originalWarn;
   });
 
   it("rejects an unpaid assessment and an invalid intake", async () => {
@@ -49,17 +67,17 @@ describe("POST /api/consult/intake", () => {
     assert.match(invalidBody.fields?.legalName ?? "", /legal name/);
   });
 
-  it("saves a valid intake and emails Stacey the assessment id and summary", async () => {
+  it("saves a valid intake and posts the assessment id and summary to Formspree", async () => {
     await getConsultStore().markPaid({
       assessmentId,
       email: "jordan@example.com",
       customerName: "Jordan Lee",
       stripeSessionId: "cs_test_intake",
     });
-    const sent: Array<{ to?: string[]; subject?: string; text?: string }> = [];
-    globalThis.fetch = (async (_url: string | URL, init?: RequestInit) => {
-      sent.push(JSON.parse(String(init?.body)));
-      return new Response(JSON.stringify({ id: "email_intake" }), { status: 200 });
+    const sent: Array<{ url: string; body: Record<string, string> }> = [];
+    globalThis.fetch = (async (url: string | URL, init?: RequestInit) => {
+      sent.push({ url: String(url), body: JSON.parse(String(init?.body)) });
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
     }) as typeof fetch;
 
     const response = await POST(request({ assessmentId, intake: sampleIntake() }));
@@ -67,10 +85,40 @@ describe("POST /api/consult/intake", () => {
     assert.equal(response.status, 200);
     assert.equal(body.ok, true);
     assert.equal(sent.length, 1);
-    assert.deepEqual(sent[0].to, [CONTACT_EMAIL]);
-    assert.equal(sent[0].subject, `Plan B consult intake ${assessmentId}`);
-    assert.match(sent[0].text ?? "", new RegExp(`Assessment ID: ${assessmentId}`));
-    assert.match(sent[0].text ?? "", /Headcount: 18 full-time/);
+    assert.equal(sent[0].url, "https://formspree.io/f/test-assessment-form");
+    assert.equal(sent[0].body._subject, `Plan B consult intake ${assessmentId}`);
+    assert.equal(sent[0].body.email, "jordan@example.com");
+    assert.match(sent[0].body.message ?? "", new RegExp(`Assessment ID: ${assessmentId}`));
+    assert.match(sent[0].body.message ?? "", /Headcount: 18 full-time/);
+    const stored = await getConsultStore().getByAssessmentId(assessmentId);
+    assert.equal(stored?.intake?.legalName, "Jordan Lee");
+  });
+
+  it("saves the intake and returns success when Formspree is not configured", async () => {
+    clearMailEnv();
+    await getConsultStore().markPaid({
+      assessmentId,
+      email: "jordan@example.com",
+      customerName: "Jordan Lee",
+      stripeSessionId: "cs_test_intake",
+    });
+    const warnings: string[] = [];
+    console.warn = (message?: unknown) => {
+      warnings.push(String(message));
+    };
+    let calls = 0;
+    globalThis.fetch = (async () => {
+      calls += 1;
+      return new Response("{}", { status: 200 });
+    }) as typeof fetch;
+
+    const response = await POST(request({ assessmentId, intake: sampleIntake() }));
+    const body = (await response.json()) as { ok?: boolean; notified?: boolean };
+    assert.equal(response.status, 200);
+    assert.equal(body.ok, true);
+    assert.equal(body.notified, false);
+    assert.equal(calls, 0);
+    assert.match(warnings.join("\n"), /Formspree is not configured/);
     const stored = await getConsultStore().getByAssessmentId(assessmentId);
     assert.equal(stored?.intake?.legalName, "Jordan Lee");
   });
