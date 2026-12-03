@@ -336,7 +336,7 @@ export const IMPACT_QUESTIONS = [
 export const SCHEDULE_OPTIONS = [
   {
     value: "yes",
-    label: "Yes, I would like to schedule a complimentary 30-minute results review",
+    label: "Yes, I would like to discuss a paid project-plan consult",
   },
   { value: "possibly", label: "Possibly—please send me more information" },
   { value: "no", label: "Not at this time" },

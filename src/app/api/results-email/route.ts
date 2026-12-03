@@ -43,10 +43,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const lastName = typeof contact.lastName === "string" ? contact.lastName : "";
     const likert =
       body?.likert && typeof body.likert === "object" ? (body.likert as Record<string, string>) : {};
     const risks = Array.isArray(body?.risks) ? body.risks.map(String) : [];
-    const message = prospectEmailForLead({ firstName, likert, risks });
+    const message = prospectEmailForLead({
+      firstName,
+      lastName,
+      email,
+      assessmentId: submissionId,
+      likert,
+      risks,
+    });
 
     try {
       const result = await deliverProspectEmail(message, email);

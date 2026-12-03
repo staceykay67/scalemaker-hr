@@ -1,13 +1,23 @@
 import {
+  CONSULT_BUTTON_LABEL,
+  CONSULT_CREDIT_NOTE,
+  CONSULT_PRICE_LABEL,
+  consultGapNames,
+  consultOfferCopy,
+  consultStartUrl,
+} from "@/lib/consult-copy";
+import { sendResendEmail } from "@/lib/resend";
+import {
   DONT_KNOW_LABEL,
   INSUFFICIENT_OVERALL_MESSAGE,
   RESULTS_CAVEAT,
+  compareAreasWeakestToStrongest,
   limitedInformationNote,
   resultCopy,
   scoreAssessment,
   type AssessmentScores,
 } from "@/lib/scoring";
-import { BOOKING_LABEL, BOOKING_URL, CONTACT_EMAIL, CREDENTIALS_LINE } from "@/lib/site-contact";
+import { CONTACT_EMAIL, CREDENTIALS_LINE } from "@/lib/site-contact";
 
 export const RESULTS_FROM = "Scalemaker HR <results@scalemakerhr.com>";
 export const RESULTS_REPLY_TO = CONTACT_EMAIL;
@@ -36,14 +46,57 @@ function areaLine(area: AssessmentScores["categories"][number]): string {
   return `${area.name}: ${area.displayPercent}%${note}`;
 }
 
+function consultOfferParts(input: {
+  scores: AssessmentScores;
+  assessmentId?: string;
+  email?: string;
+  name?: string;
+}): { text: string[]; html: string[] } {
+  const gaps = consultGapNames(input.scores);
+  const copy = consultOfferCopy(gaps);
+  const consultUrl = consultStartUrl({
+    assessmentId: input.assessmentId,
+    email: input.email,
+    name: input.name,
+  });
+  return {
+    text: [
+      copy.heading,
+      "",
+      copy.body,
+      "",
+      CONSULT_PRICE_LABEL,
+      `${CONSULT_BUTTON_LABEL}: ${consultUrl}`,
+      "",
+      CONSULT_CREDIT_NOTE,
+    ],
+    html: [
+      `<p style="font-weight:700;color:#0b422c;">${escapeHtml(copy.heading)}</p>`,
+      `<p>${escapeHtml(copy.body)}</p>`,
+      `<p style="font-size:20px;font-weight:700;color:#0b422c;">${escapeHtml(CONSULT_PRICE_LABEL)}</p>`,
+      `<p><a href="${escapeHtml(consultUrl)}" style="display:inline-block;background:#0b422c;color:#ffffff;text-decoration:none;padding:12px 18px;border-radius:8px;font-family:Arial,sans-serif;font-weight:700;">${escapeHtml(CONSULT_BUTTON_LABEL)}</a></p>`,
+      `<p>${escapeHtml(CONSULT_CREDIT_NOTE)}</p>`,
+    ],
+  };
+}
+
 export function renderProspectResultsEmail(input: {
   firstName?: string;
+  lastName?: string;
+  email?: string;
+  assessmentId?: string;
   scores: AssessmentScores;
 }): ProspectEmail {
   const scores = input.scores;
   const greetingName = input.firstName?.trim() || "there";
   const thanks = `Thank you for completing the People & Growth Readiness Assessment.`;
-  const areas = scores.categories.map(areaLine);
+  const areas = [...scores.categories].sort(compareAreasWeakestToStrongest).map(areaLine);
+  const offer = consultOfferParts({
+    scores,
+    assessmentId: input.assessmentId,
+    email: input.email,
+    name: `${input.firstName ?? ""} ${input.lastName ?? ""}`.trim(),
+  });
   const gaps = scores.categories
     .filter((area) => !area.enough)
     .map((area) => `${area.name} (${area.scoredCount} of 3 statements scored)`);
@@ -90,9 +143,7 @@ export function renderProspectResultsEmail(input: {
       limited ? "" : null,
       ...clarify,
       clarify.length ? "" : null,
-      `${BOOKING_LABEL}: ${BOOKING_URL}`,
-      "",
-      "There's no obligation to purchase services.",
+      ...offer.text,
       "",
       ...signature,
     ]
@@ -111,6 +162,7 @@ export function renderProspectResultsEmail(input: {
           listHtml("Results in six key areas", areas),
           limited ? `<p>${escapeHtml(limited)}</p>` : "",
           clarify.length ? listHtml(clarify[0], clarify.slice(1).map((line) => line.replace(/^- /, ""))) : "",
+          ...offer.html,
         ],
       }),
     };
@@ -138,9 +190,7 @@ export function renderProspectResultsEmail(input: {
     limited ? "" : null,
     ...clarify,
     clarify.length ? "" : null,
-    `${BOOKING_LABEL}: ${BOOKING_URL}`,
-    "",
-    "There's no obligation to purchase services.",
+    ...offer.text,
     "",
     ...signature,
   ]
@@ -166,6 +216,7 @@ export function renderProspectResultsEmail(input: {
               clarify.slice(1).map((line) => line.replace(/^- /, ""))
             )
           : "",
+        ...offer.html,
       ],
     }),
   };
@@ -189,8 +240,6 @@ function layoutHtml(input: { greetingName: string; thanks: string; blocks: strin
           <p>Hello ${escapeHtml(input.greetingName)},</p>
           <p>${escapeHtml(input.thanks)}</p>
           ${input.blocks.join("\n")}
-          <p><a href="${BOOKING_URL}" style="color:#0b422c;">${escapeHtml(BOOKING_LABEL)}</a></p>
-          <p>There's no obligation to purchase services.</p>
           <p style="margin-top:24px;">
             ${escapeHtml(CREDENTIALS_LINE)}<br />
             Founder, Scalemaker HR<br />
@@ -207,11 +256,17 @@ function layoutHtml(input: { greetingName: string; thanks: string; blocks: strin
 
 export function prospectEmailForLead(input: {
   firstName?: string;
+  lastName?: string;
+  email?: string;
+  assessmentId?: string;
   likert: Record<string, string | undefined>;
   risks: string[];
 }): ProspectEmail {
   return renderProspectResultsEmail({
     firstName: input.firstName,
+    lastName: input.lastName,
+    email: input.email,
+    assessmentId: input.assessmentId,
     scores: scoreAssessment(input.likert, input.risks),
   });
 }
@@ -221,42 +276,29 @@ export async function deliverProspectEmail(
   to: string,
   fetchImpl: typeof fetch = fetch
 ): Promise<{ ok: boolean; status: number; error?: string; skipped?: "missing-key" }> {
-  const key = process.env.RESEND_API_KEY?.trim();
-  if (!key) {
-    console.info("Prospect results email skipped: RESEND_API_KEY is not set.");
-    return {
-      ok: false,
-      status: 0,
-      skipped: "missing-key",
-      error: "We couldn't email your results just now. Please try again in a moment.",
-    };
-  }
-
-  const response = await fetchImpl("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${key}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
+  const result = await sendResendEmail(
+    {
       from: RESULTS_FROM,
       to: [to],
-      reply_to: RESULTS_REPLY_TO,
+      replyTo: RESULTS_REPLY_TO,
       subject: email.subject,
       html: email.html,
       text: email.text,
-    }),
-  });
-
-  if (response.ok) return { ok: true, status: response.status };
-
-  let error = "We couldn't email your results just now. Please try again.";
-  try {
-    const body = (await response.json()) as { message?: string };
-    if (body?.message) error = body.message;
-  } catch {
-    // Keep the generic message when Resend does not return JSON.
+    },
+    fetchImpl
+  );
+  if (result.skipped) {
+    console.info("Prospect results email skipped: RESEND_API_KEY is not set.");
+    return {
+      ...result,
+      error: "We couldn't email your results just now. Please try again in a moment.",
+    };
   }
-  console.info(`Prospect results email failed with status ${response.status}.`);
-  return { ok: false, status: response.status, error };
+  if (result.ok) return { ok: true, status: result.status };
+  console.info(`Prospect results email failed with status ${result.status}.`);
+  return {
+    ok: false,
+    status: result.status,
+    error: result.error || "We couldn't email your results just now. Please try again.",
+  };
 }

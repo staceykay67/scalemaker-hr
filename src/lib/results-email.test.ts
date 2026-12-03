@@ -1,14 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { SCORED_QUESTIONS } from "@/lib/assessment-data";
+import { CATEGORIES, SCORED_QUESTIONS } from "@/lib/assessment-data";
 import {
   claimResultsEmail,
   finishResultsEmail,
   resetResultsEmailGuard,
 } from "@/lib/results-email-guard";
 import { deliverProspectEmail, renderProspectResultsEmail } from "@/lib/results-email";
+import { CONSULT_BUTTON_LABEL, CONSULT_PRICE_LABEL } from "@/lib/consult-copy";
 import { RESULTS_CAVEAT, scoreAssessment } from "@/lib/scoring";
-import { BOOKING_URL, CONTACT_EMAIL } from "@/lib/site-contact";
+import { CONTACT_EMAIL } from "@/lib/site-contact";
 
 function fill(value: string, overrides: Record<string, string> = {}) {
   const likert: Record<string, string> = {};
@@ -27,8 +28,12 @@ describe("prospect results email", () => {
     assert.match(email.text, new RegExp(RESULTS_CAVEAT.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
     assert.match(email.text, /Don't know \/ not enough information/);
     assert.match(email.html, /80% — Scale Ready/);
-    assert.match(email.text, new RegExp(BOOKING_URL.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
-    assert.match(email.text, /There's no obligation to purchase services\./);
+    assert.match(email.text, /Your two biggest gaps are HR Foundation and Compliance and Leadership and Accountability\./);
+    assert.match(email.text, new RegExp(CONSULT_PRICE_LABEL.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+    assert.match(email.text, new RegExp(CONSULT_BUTTON_LABEL.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+    assert.match(email.html, /\$249/);
+    assert.equal(email.text.toLowerCase().includes("complimentary"), false);
+    assert.equal(email.text.includes("calendar.app.google"), false);
     assert.match(email.text, new RegExp(CONTACT_EMAIL));
     assert.match(email.text, /https:\/\/scalemakerhr\.com/);
     assert.equal(email.text.includes("Scoring version"), false);
@@ -47,8 +52,27 @@ describe("prospect results email", () => {
     assert.equal(email.text.includes("Areas worth exploring"), false);
     assert.equal(email.text.includes("Scale Ready"), false);
     assert.equal(email.text.includes("% —"), false);
-    assert.match(email.text, new RegExp(BOOKING_URL.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+    assert.match(email.text, /\$249/);
+    assert.match(email.text, /A 90-day plan for the areas that need attention\./);
+    assert.equal(email.text.toLowerCase().includes("complimentary"), false);
     assert.match(email.html, /Not enough information/);
+  });
+
+  it("lists the six areas from weakest to strongest", () => {
+    const hiring = CATEGORIES.find((category) => category.id === "hiring");
+    const foundation = CATEGORIES.find((category) => category.id === "foundation");
+    const overrides: Record<string, string> = {};
+    for (const id of foundation?.questionIds ?? []) overrides[id] = "strongly_agree";
+    for (const id of hiring?.questionIds ?? []) overrides[id] = "strongly_disagree";
+    const email = renderProspectResultsEmail({
+      firstName: "Jordan",
+      scores: scoreAssessment(fill("agree", overrides), []),
+    });
+    const section = email.text.split("Results in six key areas:")[1]?.split("Your two biggest gaps")[0] ?? "";
+    const hiringAt = section.indexOf("Hiring, Onboarding and Retention");
+    const foundationAt = section.indexOf("HR Foundation and Compliance");
+    assert.ok(hiringAt >= 0 && foundationAt >= 0);
+    assert.ok(hiringAt < foundationAt);
   });
 
   it("skips delivery and logs when RESEND_API_KEY is missing", async () => {

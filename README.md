@@ -12,7 +12,7 @@ Pages:
 
 There is no industry-specific landing page. The main site uses growing-business language.
 
-The assessment follows the company’s complimentary assessment spec: business-profile questions, 18 scored statements in six categories, risk and impact questions, lead capture, scored results, critical-attention and business-impact flags, and a complimentary results-review invitation.
+The assessment follows the company’s complimentary assessment spec: business-profile questions, 18 scored statements in six categories, risk and impact questions, lead capture, scored results, critical-attention and business-impact flags, and a paid 90-day project-plan consult on the results page.
 
 ## What visitors can do
 
@@ -24,7 +24,8 @@ The assessment follows the company’s complimentary assessment spec: business-p
   - 65–79% Developing
   - 45–64% Growth Constrained
   - Below 45% Foundation at Risk
-- Schedule a complimentary 30-minute results review from the results page or footer
+- Book a paid 90-day project-plan consult from the results page ($249, shown only there and in the results email)
+- Use the footer scheduling link, which still opens the Google appointment page
 
 This is the assessment experience itself. It does not replace ScoreApp’s email automations, CRM, or PDF reports. Results are calculated in the browser. Progress and results are also saved in the visitor’s browser so they can return to the results page.
 
@@ -97,7 +98,9 @@ Manual check against a running app (`npm run dev`):
 What Stacey receives:
 
 - **Contact:** name, email, phone (if provided), business name (if provided), and message.
-- **Assessment:** name, email, phone (if provided), business, discussion preference, optional HR issue, overall score and band (Scale Ready / Developing / Growth Constrained / Foundation at Risk), category scores, risk/impact flags, profile answers, and scored-statement answers when they are already in the submitted record. If the visitor submits **Tell us what matters most** on the results page, or clicks **Schedule a complimentary 30-minute results review** after choosing outcomes, a follow-up email includes those outcomes, any custom “Other” text, and the ideal start timeline. Scheduling saves the answers without a separate submit. The same answers are not emailed again unless they change.
+- **Assessment:** name, email, phone (if provided), business, discussion preference, optional HR issue, overall score and band (Scale Ready / Developing / Growth Constrained / Foundation at Risk), category scores, risk/impact flags, profile answers, and scored-statement answers when they are already in the submitted record. If the visitor submits **Tell us what matters most** on the results page, or clicks **Get your 90-day plan and walkthrough** after choosing outcomes, a follow-up email includes those outcomes, any custom “Other” text, and the ideal start timeline. Opening the consult saves the answers without a separate submit. The same answers are not emailed again unless they change.
+
+The paid consult (checkout, webhook, intake, and the env vars it needs) is documented in [docs/plan-b-consult.md](docs/plan-b-consult.md).
 
 ## Run locally
 

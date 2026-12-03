@@ -7,7 +7,8 @@ import { HrisResultsBlock } from "@/components/hris-results-block";
 import { SystemsMap } from "@/components/systems-map";
 import { SystemsScoreCard } from "@/components/systems-score-card";
 import { SubmitConsent } from "@/components/submit-consent";
-import { BookingCta, BookingSoonerNote } from "@/components/booking-cta";
+import { BookingSoonerNote } from "@/components/booking-cta";
+import { ConsultOffer, ConsultOfferLink } from "@/components/consult-offer";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -24,6 +25,7 @@ import {
   prioritiesFingerprint,
   systemsFingerprint,
 } from "@/lib/assessment-lead";
+import { consultGapNames } from "@/lib/consult-copy";
 import { formatWhatMatters } from "@/lib/form-payloads";
 import { AutoEmailResults } from "@/components/auto-email-results";
 import {
@@ -118,6 +120,10 @@ export function ResultsView({
 
   const copy = scores.tier ? resultCopy(scores.tier) : null;
   const firstName = record.contact.firstName.trim() || "there";
+  const consultHref = record.submissionId
+    ? `/assessment/consult?assessmentId=${encodeURIComponent(record.submissionId)}`
+    : "/assessment/consult";
+  const gapNames = consultGapNames(scores);
 
   function persist(next: AssessmentRecord) {
     setRecord(next);
@@ -415,7 +421,7 @@ export function ResultsView({
               Please do not submit employee names, medical information or
               confidential details through this assessment.
             </p>
-            <BookingCta className="mt-2" onClick={onScheduleClick} />
+            <ConsultOfferLink className="mt-2" href={consultHref} onClick={onScheduleClick} />
           </CardContent>
         </Card>
       )}
@@ -547,8 +553,8 @@ export function ResultsView({
           <form onSubmit={submitPriorities} className="mt-2">
             <p className="text-sm text-muted-foreground">
               Select up to three outcomes that would be most valuable to your
-              business. Scheduling a review also saves these answers — you do
-              not need a separate submit first.
+              business. Opening the project-plan consult also saves these answers
+              — you do not need a separate submit first.
             </p>
             <div className="mt-4 space-y-2">
               {OUTCOME_OPTIONS.map((option) => {
@@ -648,25 +654,8 @@ export function ResultsView({
         )}
       </section>
 
-      <Card className="mt-10">
-        <CardHeader>
-          <CardTitle>Complimentary People &amp; Growth Results Review</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3 text-sm leading-relaxed text-muted-foreground">
-          <p>Schedule a complimentary 30-minute results review to:</p>
-          <ul className="list-disc space-y-1 pl-5">
-            <li>Review your assessment results</li>
-            <li>Discuss your lowest-scoring areas</li>
-            <li>Identify the most important immediate priorities</li>
-            <li>
-              Determine what level of HR support, if any, would be appropriate
-            </li>
-          </ul>
-          <p>There is no obligation to purchase services.</p>
-          <BookingCta className="mt-2" onClick={onScheduleClick} />
-          <BookingSoonerNote className="mt-3" />
-        </CardContent>
-      </Card>
+      <ConsultOffer gapNames={gapNames} href={consultHref} onContinue={onScheduleClick} />
+      <BookingSoonerNote className="mt-3" />
 
       <div className="mt-8 flex flex-col gap-3 sm:flex-row">
         <Button
