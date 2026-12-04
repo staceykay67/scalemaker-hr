@@ -361,7 +361,7 @@ describe("scoreSystems", () => {
 });
 
 describe("systems map flag", () => {
-  it("is on outside production and off in production", () => {
+  it("honors SYSTEMS_MAP_ENABLED in production and stays off when unset", () => {
     const flag = "SYSTEMS_MAP_ENABLED";
     const env = "VERCEL_ENV";
     const previousFlag = process.env[flag];
@@ -378,7 +378,13 @@ describe("systems map flag", () => {
     assert.equal(systemsMapEnabled(), false);
 
     process.env[flag] = "true";
+    assert.equal(systemsMapEnabled(), true);
+
     process.env[env] = "production";
+    process.env[flag] = "true";
+    assert.equal(systemsMapEnabled(), true);
+
+    process.env[flag] = "false";
     assert.equal(systemsMapEnabled(), false);
 
     delete process.env[flag];
