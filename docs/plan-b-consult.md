@@ -87,7 +87,9 @@ The customer-facing policy lives in one constant, `CONSULT_REFUND_POLICY` in `sr
 
 Stacey approved this wording.
 
-Before payment, the credit line is: "The full amount you pay is credited toward an HR audit if you book one within 30 days of the walkthrough." After payment it uses "you paid".
+The price sentence is: "The plan is $249 for 2 areas, with a 60-minute walkthrough call. Three areas are $378, with a 90-minute walkthrough call. Four areas are $449, with a 120-minute walkthrough call."
+
+The credit line, before and after payment, is: "The amount you pay is credited toward future HR services with Scalemaker HR, including Fractional HR, if you continue working with us."
 
 Compliance badge mapping: `wage`, `policies`, and `licenses` recommend HR Foundation and Compliance. `complaint` and `conflict` recommend Performance and Employee Relations. The badge is a recommendation only.
 

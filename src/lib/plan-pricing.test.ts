@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { complianceCategoryIds, planLineItems, quotePlanAreas } from "@/lib/plan-pricing";
+import {
+  PLAN_CREDIT_PAID,
+  PLAN_CREDIT_PAY,
+  PLAN_RATE_LINE,
+  complianceCategoryIds,
+  planLineItems,
+  quotePlanAreas,
+} from "@/lib/plan-pricing";
 
 describe("plan pricing", () => {
   it("prices 2, 3, and 4 areas and never uses $507", () => {
@@ -34,6 +41,21 @@ describe("plan pricing", () => {
     assert.equal(quotePlanAreas(["foundation", "payroll"]).ok, false);
     const duplicate = quotePlanAreas(["foundation", "foundation"]);
     assert.equal(duplicate.ok, false);
+  });
+
+  it("states every tier in the price sentence and uses one credit line", () => {
+    assert.equal(
+      PLAN_RATE_LINE,
+      "The plan is $249 for 2 areas, with a 60-minute walkthrough call. Three areas are $378, with a 90-minute walkthrough call. Four areas are $449, with a 120-minute walkthrough call."
+    );
+    assert.equal(PLAN_RATE_LINE.includes("$129"), false);
+    assert.equal(PLAN_RATE_LINE.includes("$507"), false);
+    assert.equal(
+      PLAN_CREDIT_PAY,
+      "The amount you pay is credited toward future HR services with Scalemaker HR, including Fractional HR, if you continue working with us."
+    );
+    assert.equal(PLAN_CREDIT_PAID, PLAN_CREDIT_PAY);
+    assert.equal(PLAN_CREDIT_PAY.includes("30 days"), false);
   });
 
   it("maps compliance risks to a recommendation and ignores business risks", () => {

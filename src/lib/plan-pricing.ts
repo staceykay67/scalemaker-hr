@@ -35,7 +35,7 @@ export const COMPLIANCE_RISK_AREAS: Record<string, CategoryId> = {
 };
 
 export const PLAN_RATE_LINE =
-  "The plan is $249 for 2 areas, with a 60-minute walkthrough call. Each additional area is $129. Four areas are $449, with a 120-minute walkthrough call.";
+  "The plan is $249 for 2 areas, with a 60-minute walkthrough call. Three areas are $378, with a 90-minute walkthrough call. Four areas are $449, with a 120-minute walkthrough call.";
 
 export const PLAN_OFFER_HEADING = "A 90-day HR project plan and walkthrough";
 
@@ -61,10 +61,9 @@ export const PLAN_BADGE_HELP =
   "This is a recommendation, not a requirement. You can leave this area unchecked.";
 
 export const PLAN_CREDIT_PAY =
-  "The full amount you pay is credited toward an HR audit if you book one within 30 days of the walkthrough.";
+  "The amount you pay is credited toward future HR services with Scalemaker HR, including Fractional HR, if you continue working with us.";
 
-export const PLAN_CREDIT_PAID =
-  "The full amount you paid is credited toward an HR audit if you book one within 30 days of the walkthrough.";
+export const PLAN_CREDIT_PAID = PLAN_CREDIT_PAY;
 
 export const PLAN_BOOKING_LATER = "We'll email you a booking link within one business day.";
 
@@ -180,7 +179,9 @@ export function scoredPlanOfferText(areaNameA: string, areaNameB: string, url: s
     "",
     `If you want a 90-day HR project plan for ${areaNameA} and ${areaNameB}, plus a 60-minute walkthrough call, the fee is $249.`,
     "",
-    "You can add a third or fourth area on your results page before you pay. Three areas are $378, with a 90-minute walkthrough call. Four areas are $449, including a 120-minute walkthrough call.",
+    "You can add a third or fourth area on your results page before you pay.",
+    "",
+    PLAN_RATE_LINE,
     "",
     PLAN_OFFER_DETAIL,
     "",

@@ -30,7 +30,10 @@ describe("prospect results email", () => {
     assert.match(email.html, /80%: Scale Ready/);
     assert.match(email.text, /If you want a 90-day HR project plan for HR Foundation and Compliance and Leadership and Accountability, plus a 60-minute walkthrough call, the fee is \$249\./);
     assert.match(email.text, /Three areas are \$378, with a 90-minute walkthrough call\./);
-    assert.match(email.text, /Four areas are \$449, including a 120-minute walkthrough call\./);
+    assert.match(email.text, /The plan is \$249 for 2 areas, with a 60-minute walkthrough call\. Three areas are \$378, with a 90-minute walkthrough call\. Four areas are \$449, with a 120-minute walkthrough call\./);
+    assert.match(email.text, /The amount you pay is credited toward future HR services with Scalemaker HR, including Fractional HR, if you continue working with us\./);
+    assert.equal(email.text.includes("Each additional area is $129"), false);
+    assert.equal(email.text.includes("30 days"), false);
     assert.match(email.text, new RegExp(PLAN_EMAIL_LINK_LABEL.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
     assert.equal(email.text.includes("$507"), false);
     assert.equal(email.text.includes("calendar.app.google"), false);
