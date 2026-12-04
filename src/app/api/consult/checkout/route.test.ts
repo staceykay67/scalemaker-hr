@@ -89,6 +89,33 @@ describe("POST /api/consult/checkout", () => {
     assert.equal(unknown.ok, false);
   });
 
+  it("redirects already-paid clients to the site booking page when not booked yet", async () => {
+    const store = getConsultStore();
+    await store.markPaid({
+      assessmentId: "assessment-12345678",
+      email: "jordan@example.com",
+      customerName: "Jordan Lee",
+      stripeSessionId: "cs_paid_existing",
+      selectedAreas: ["foundation", "hiring"],
+      amountCents: 24900,
+    });
+    const response = await POST(
+      new NextRequest("http://localhost:43127/api/consult/checkout", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          assessmentId: "assessment-12345678",
+          email: "jordan@example.com",
+          name: "Jordan Lee",
+          areas: ["foundation", "hiring"],
+        }),
+      })
+    );
+    const body = (await response.json()) as { alreadyPaid?: boolean; next?: string };
+    assert.equal(body.alreadyPaid, true);
+    assert.match(body.next ?? "", /\/assessment\/consult\/book\?session_id=cs_paid_existing/);
+  });
+
   it("refuses checkout without an assessment id", async () => {
     const response = await POST(
       new NextRequest("http://localhost:43127/api/consult/checkout", {

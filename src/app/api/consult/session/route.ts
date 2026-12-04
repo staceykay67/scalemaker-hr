@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { consultBookingPath } from "@/lib/paid-booking";
 import { intakePathFor } from "@/lib/consult-copy";
 import { isAssessmentId } from "@/lib/consult-intake";
-import { paidBookingUrl } from "@/lib/paid-booking";
+import { isGoogleCalendarConnected } from "@/lib/google-calendar-client";
 import { quotePlanAreas } from "@/lib/plan-pricing";
 import { getConsultStore } from "@/lib/consult-store";
 
@@ -24,12 +25,9 @@ export async function GET(request: NextRequest) {
   }
 
   const quoted = quotePlanAreas(record.selectedAreas);
-  const bookingUrl = quoted.ok
-    ? paidBookingUrl({
-        callMinutes: quoted.quote.callMinutes,
-        name: record.customerName,
-        email: record.email,
-      })
+  const calendarConnected = await isGoogleCalendarConnected();
+  const bookingPath = record.paidAt
+    ? consultBookingPath({ sessionId: record.stripeSessionId, assessmentId: record.assessmentId })
     : null;
 
   return NextResponse.json({
@@ -46,7 +44,10 @@ export async function GET(request: NextRequest) {
     callLabel: quoted.ok ? quoted.quote.callLabel : null,
     totalLine: quoted.ok ? quoted.quote.totalLine : null,
     bookLabel: quoted.ok ? quoted.quote.bookLabel : null,
-    bookingUrl,
+    bookingPath,
+    booked: Boolean(record.bookedAt),
+    bookingStart: record.bookingStart,
+    calendarConnected,
     intakePath: intakePathFor(record.assessmentId),
   });
 }

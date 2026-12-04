@@ -1,13 +1,14 @@
-import { CONSULT_REFUND_POLICY } from "@/lib/consult-copy";
+import { CONSULT_REFUND_POLICY, CONSULT_SITE_ORIGIN } from "@/lib/consult-copy";
 import type { ConsultRecord } from "@/lib/consult-store";
+import { isGoogleCalendarConnected } from "@/lib/google-calendar-client";
 import {
-  PLAN_BOOKING_LATER,
+  PLAN_BOOKING_NOT_CONNECTED,
   PLAN_CREDIT_PAID,
   PLAN_QUESTIONS_AFTER,
   paymentReceivedLine,
   quotePlanAreas,
 } from "@/lib/plan-pricing";
-import { paidBookingUrl } from "@/lib/paid-booking";
+import { consultBookingUrl } from "@/lib/paid-booking";
 import { RESULTS_FROM, RESULTS_REPLY_TO } from "@/lib/results-email";
 import { sendResendEmail } from "@/lib/resend";
 import { CONTACT_EMAIL } from "@/lib/site-contact";
@@ -20,26 +21,34 @@ function escapeHtml(value: string): string {
     .replace(/"/g, "&quot;");
 }
 
-export function clientPlanConfirmation(record: ConsultRecord): {
+export async function clientPlanConfirmation(
+  record: ConsultRecord,
+  options?: { origin?: string; calendarConnected?: boolean }
+): Promise<{
   to: string[];
   subject: string;
   text: string;
   html: string;
-} | null {
+} | null> {
   const email = record.email.trim();
   if (!email) return null;
   const quoted = quotePlanAreas(record.selectedAreas);
   const name = record.customerName.trim() || "there";
-  const bookingUrl = quoted.ok
-    ? paidBookingUrl({
-        callMinutes: quoted.quote.callMinutes,
-        name: record.customerName,
-        email: record.email,
-      })
-    : null;
-  const bookingLine = bookingUrl
-    ? `${quoted.ok ? quoted.quote.bookLabel : "Book your walkthrough"}: ${bookingUrl}`
-    : PLAN_BOOKING_LATER;
+  const connected =
+    options?.calendarConnected ?? (await isGoogleCalendarConnected());
+  const bookingUrl =
+    record.bookedAt || !connected
+      ? null
+      : consultBookingUrl({
+          origin: options?.origin ?? CONSULT_SITE_ORIGIN,
+          sessionId: record.stripeSessionId,
+          assessmentId: record.assessmentId,
+        });
+  const bookingLine = record.bookedAt
+    ? "Your walkthrough time is confirmed on the booking page in your confirmation email."
+    : bookingUrl
+      ? `${quoted.ok ? quoted.quote.bookLabel : "Book your walkthrough"}: ${bookingUrl}`
+      : PLAN_BOOKING_NOT_CONNECTED;
   const paymentLine = quoted.ok
     ? paymentReceivedLine(quoted.quote)
     : "We've received your payment for a 90-day HR project plan and walkthrough call.";
@@ -73,7 +82,7 @@ export function clientPlanConfirmation(record: ConsultRecord): {
 <p>Next, pick a time for your call. We will prepare your plan before we meet and walk through it with you. The final plan is yours to keep after the call.</p>
 <p>${escapeHtml(PLAN_CREDIT_PAID)}</p>
 <p>${escapeHtml(CONSULT_REFUND_POLICY)}</p>
-${bookingUrl ? `<p><a href="${escapeHtml(bookingUrl)}" style="display:inline-block;background:#0b422c;color:#ffffff;text-decoration:none;padding:12px 18px;border-radius:8px;font-family:Arial,sans-serif;font-weight:700;">${escapeHtml(quoted.ok ? quoted.quote.bookLabel : "Book your walkthrough")}</a></p>` : `<p>${escapeHtml(PLAN_BOOKING_LATER)}</p>`}
+${bookingUrl && !record.bookedAt ? `<p><a href="${escapeHtml(bookingUrl)}" style="display:inline-block;background:#0b422c;color:#ffffff;text-decoration:none;padding:12px 18px;border-radius:8px;font-family:Arial,sans-serif;font-weight:700;">${escapeHtml(quoted.ok ? quoted.quote.bookLabel : "Book your walkthrough")}</a></p>` : `<p>${escapeHtml(record.bookedAt ? "Your walkthrough is booked." : PLAN_BOOKING_NOT_CONNECTED)}</p>`}
 <p>${escapeHtml(PLAN_QUESTIONS_AFTER)}</p>
 </td></tr></table></td></tr></table></body></html>`;
 
@@ -89,7 +98,7 @@ export async function sendClientPlanConfirmation(
   record: ConsultRecord,
   fetchImpl: typeof fetch = fetch
 ): Promise<{ ok: boolean; skipped?: string }> {
-  const message = clientPlanConfirmation(record);
+  const message = await clientPlanConfirmation(record);
   if (!message) return { ok: false, skipped: "missing-email" };
   const result = await sendResendEmail(
     {

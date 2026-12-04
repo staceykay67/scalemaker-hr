@@ -76,6 +76,36 @@ export function ConsultIntakeForm({ initialAssessmentId = "" }: { initialAssessm
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [error, setError] = useState("");
   const [toolsSummary, setToolsSummary] = useState<string | null>(null);
+  const [bookingPath, setBookingPath] = useState<string | null>(null);
+  const [booked, setBooked] = useState(false);
+
+  useEffect(() => {
+    if (!assessmentId) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const response = await fetch(
+          `/api/consult/session?assessmentId=${encodeURIComponent(assessmentId)}`
+        );
+        const body = (await response.json()) as {
+          paid?: boolean;
+          bookingPath?: string | null;
+          booked?: boolean;
+          calendarConnected?: boolean;
+        };
+        if (cancelled || !body.paid) return;
+        setBooked(Boolean(body.booked));
+        if (!body.booked && body.calendarConnected && body.bookingPath) {
+          setBookingPath(body.bookingPath);
+        }
+      } catch {
+        // Intake still works without booking banner.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [assessmentId]);
 
   useEffect(() => {
     const record = loadResults();
@@ -168,6 +198,14 @@ export function ConsultIntakeForm({ initialAssessmentId = "" }: { initialAssessm
         <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
           Stacey has your Business Profile. You do not need to do anything else before the walkthrough.
         </p>
+        {bookingPath && !booked ? (
+          <Link
+            href={bookingPath}
+            className="mt-4 inline-block text-sm font-semibold text-forest underline-offset-4 hover:underline"
+          >
+            Book your walkthrough
+          </Link>
+        ) : null}
         <Link href="/" className="mt-6 inline-block text-sm font-semibold text-forest underline-offset-4 hover:underline">
           Return home
         </Link>
@@ -184,6 +222,15 @@ export function ConsultIntakeForm({ initialAssessmentId = "" }: { initialAssessm
           About 15 questions, under 10 minutes. Do not include Social Security numbers, employee
           names, medical information, or details of a claim or agency matter.
         </p>
+        {bookingPath && !booked ? (
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+            Haven&apos;t scheduled your walkthrough yet?{" "}
+            <Link href={bookingPath} className="font-semibold text-forest underline-offset-4 hover:underline">
+              Pick a time
+            </Link>
+            .
+          </p>
+        ) : null}
       </div>
 
       <Field label="1. Legal name" error={fields.legalName}>

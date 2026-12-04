@@ -4,6 +4,7 @@ import {
   createConsultCheckoutSession,
   parseCheckoutRequest,
 } from "@/lib/consult-checkout";
+import { consultBookingPath } from "@/lib/paid-booking";
 import { getConsultStore } from "@/lib/consult-store";
 import { getStripe } from "@/lib/stripe-client";
 
@@ -34,10 +35,18 @@ export async function POST(request: NextRequest) {
   const store = getConsultStore();
   const existing = await store.getByAssessmentId(parsed.assessmentId);
   if (existing?.paidAt) {
+    const bookPath = consultBookingPath({
+      sessionId: existing.stripeSessionId,
+      assessmentId: existing.assessmentId,
+    });
+    const next = existing.bookedAt
+      ? `/assessment/consult/success?assessmentId=${encodeURIComponent(parsed.assessmentId)}`
+      : bookPath ??
+        `/assessment/consult/success?assessmentId=${encodeURIComponent(parsed.assessmentId)}`;
     return NextResponse.json({
       ok: true,
       alreadyPaid: true,
-      next: `/assessment/consult/success?assessmentId=${encodeURIComponent(parsed.assessmentId)}`,
+      next,
     });
   }
 

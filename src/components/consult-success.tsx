@@ -5,7 +5,7 @@ import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { CONSULT_REFUND_POLICY } from "@/lib/consult-copy";
 import {
-  PLAN_BOOKING_LATER,
+  PLAN_BOOKING_NOT_CONNECTED,
   PLAN_CREDIT_PAID,
   formatAreaList,
 } from "@/lib/plan-pricing";
@@ -21,7 +21,10 @@ type PaidDetails = {
   priceLabel?: string | null;
   callLabel?: string | null;
   bookLabel?: string | null;
-  bookingUrl?: string | null;
+  bookingPath?: string | null;
+  booked?: boolean;
+  bookingStart?: string | null;
+  calendarConnected?: boolean;
   intakePath?: string;
 };
 
@@ -34,7 +37,6 @@ export function ConsultSuccess({
 }) {
   const [status, setStatus] = useState<"checking" | "paid" | "pending" | "missing">("checking");
   const [details, setDetails] = useState<PaidDetails | null>(null);
-  const [booked, setBooked] = useState(false);
 
   useEffect(() => {
     if (!sessionId && !assessmentId) {
@@ -77,6 +79,8 @@ export function ConsultSuccess({
       window.clearTimeout(timer);
     };
   }, [sessionId, assessmentId]);
+
+  const showBookCta = details && !details.booked && details.bookingPath && details.calendarConnected;
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
@@ -124,26 +128,24 @@ export function ConsultSuccess({
               <p>{PLAN_CREDIT_PAID}</p>
               <p>{CONSULT_REFUND_POLICY}</p>
             </div>
-            {details.bookingUrl ? (
-              <a
-                href={details.bookingUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+            {details.booked ? (
+              <div className="mt-4 space-y-2 text-sm leading-relaxed text-muted-foreground">
+                <p className="font-medium text-forest">Your walkthrough is booked.</p>
+                {details.bookingPath ? (
+                  <Link href={details.bookingPath} className="text-forest underline-offset-4 hover:underline">
+                    View booking details
+                  </Link>
+                ) : null}
+              </div>
+            ) : showBookCta ? (
+              <Link
+                href={details.bookingPath!}
                 className={cn(buttonVariants(), "mt-4 inline-flex h-auto min-h-11 whitespace-normal px-5 py-2.5 font-semibold")}
-                onClick={() => {
-                  setBooked(true);
-                  if (!details.assessmentId) return;
-                  void fetch("/api/consult/booking", {
-                    method: "POST",
-                    headers: { "content-type": "application/json" },
-                    body: JSON.stringify({ assessmentId: details.assessmentId }),
-                  });
-                }}
               >
                 {details.bookLabel || "Book your walkthrough"}
-              </a>
+              </Link>
             ) : (
-              <p className="mt-4 text-sm leading-relaxed">{PLAN_BOOKING_LATER}</p>
+              <p className="mt-4 text-sm leading-relaxed">{PLAN_BOOKING_NOT_CONNECTED}</p>
             )}
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
               Questions? Email{" "}
@@ -157,32 +159,6 @@ export function ConsultSuccess({
               .
             </p>
           </section>
-          {booked ? (
-            <section className="rounded-xl border bg-white p-5">
-              <h2 className="font-heading text-xl font-semibold text-forest">Your walkthrough is booked</h2>
-              <dl className="mt-3 space-y-2 text-sm leading-relaxed text-muted-foreground">
-                <div>
-                  <dt className="font-medium text-foreground">When</dt>
-                  <dd>You choose the time on the booking page.</dd>
-                </div>
-                <div>
-                  <dt className="font-medium text-foreground">Length</dt>
-                  <dd>{details.callLabel ? `${details.callLabel} walkthrough` : "Walkthrough call"}</dd>
-                </div>
-                <div>
-                  <dt className="font-medium text-foreground">Areas</dt>
-                  <dd>{formatAreaList(details.areaNames ?? []) || "The areas on your plan"}</dd>
-                </div>
-                <div>
-                  <dt className="font-medium text-foreground">Amount paid</dt>
-                  <dd>{details.priceLabel || "Your plan payment"}</dd>
-                </div>
-              </dl>
-              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                We look forward to walking through your 90-day HR project plan with you. The final plan is yours to keep after the call.
-              </p>
-            </section>
-          ) : null}
           <Link
             href={details.intakePath}
             className={cn(buttonVariants({ variant: "outline" }), "inline-flex h-11 px-5 font-semibold")}
