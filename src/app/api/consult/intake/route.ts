@@ -1,11 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { deliverConsultIntakeEmail } from "@/lib/consult-notify";
+import { deliverConsultIntakeEmail, scoresTextForConsult } from "@/lib/consult-notify";
 import { isAssessmentId, validateIntake, type IntakeAnswers } from "@/lib/consult-intake";
 import { logPlanDraft, preparePlanDraft } from "@/lib/plan-draft";
 import { sendPlanDraftToStacey } from "@/lib/plan-mail";
 import { quotePlanAreas } from "@/lib/plan-pricing";
-import { readResultsRecord } from "@/lib/results-record";
-import { scoreAssessment } from "@/lib/scoring";
 import { getConsultStore } from "@/lib/consult-store";
 
 export const dynamic = "force-dynamic";
@@ -47,7 +45,13 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const draft = await buildDraft(saved.assessmentId, saved.selectedAreas, validated.value, source);
+  let scoresText = "";
+  try {
+    scoresText = await scoresTextForConsult(saved.assessmentId, source);
+  } catch {
+    scoresText = "";
+  }
+  const draft = await buildDraft(saved.selectedAreas, validated.value, scoresText);
   if (draft.draft) {
     try {
       const mailed = await sendPlanDraftToStacey({
@@ -74,6 +78,7 @@ export async function POST(request: NextRequest) {
       email: saved.email,
       stripeSessionId: saved.stripeSessionId,
       answers: validated.value,
+      scoresText,
       draftNote: draft.note,
     });
     if (sent.skipped === "not-configured") {
@@ -92,22 +97,11 @@ export async function POST(request: NextRequest) {
 }
 
 async function buildDraft(
-  assessmentId: string,
   areas: string[],
   answers: IntakeAnswers,
-  source: Record<string, unknown>
+  scoresText: string
 ): Promise<{ draft: string | null; note: string }> {
   try {
-    const stored = await readResultsRecord(assessmentId);
-    const likert = stored?.likert ?? answeredLikert(source.likert);
-    const risks = stored?.risks ?? (Array.isArray(source.risks) ? source.risks.map(String) : []);
-    let scoresText = "";
-    if (Object.keys(likert).length > 0) {
-      const scores = scoreAssessment(likert, risks);
-      scoresText = scores.categories
-        .map((area) => `${area.name}: ${area.displayPercent === null ? "not scored" : `${area.displayPercent}%`}`)
-        .join("\n");
-    }
     const quoted = quotePlanAreas(areas);
     return await preparePlanDraft({
       answers,
@@ -119,13 +113,4 @@ async function buildDraft(
     logPlanDraft("skipped", note);
     return { draft: null, note };
   }
-}
-
-function answeredLikert(value: unknown): Record<string, string> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
-  const likert: Record<string, string> = {};
-  for (const [key, answer] of Object.entries(value)) {
-    if (typeof answer === "string" && answer.trim()) likert[key] = answer;
-  }
-  return likert;
 }

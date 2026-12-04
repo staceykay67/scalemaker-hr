@@ -5,6 +5,7 @@ import { NextRequest } from "next/server";
 import { POST } from "@/app/api/results-email/route";
 import { RESULTS_UNAVAILABLE } from "@/lib/results-email";
 import { resetResultsEmailGuard } from "@/lib/results-email-guard";
+import { resetRedisUnavailableLogForTests } from "@/lib/redis-client";
 import { SCORED_QUESTIONS } from "@/lib/assessment-data";
 
 const originalFetch = globalThis.fetch;
@@ -148,6 +149,7 @@ describe("POST /api/results-email", () => {
   });
 
   it("logs a Redis failure without the token and still sends", async () => {
+    resetRedisUnavailableLogForTests();
     clearRedisEnv();
     process.env.KV_REST_API_URL = "http://127.0.0.1:9";
     process.env.KV_REST_API_TOKEN = "local-test-token";
@@ -173,7 +175,7 @@ describe("POST /api/results-email", () => {
     assert.equal(body.sentTo, "jordan@example.com");
     assert.equal(resendCalls, 1);
     assert.ok(Date.now() - started < 2000);
-    assert.match(logged.join("\n"), /could not reach Redis/);
+    assert.match(logged.join("\n"), /Redis unavailable\. TypeError: fetch failed/);
     assert.equal(logged.join("\n").includes("local-test-token"), false);
     assert.equal(logged.join("\n").includes("127.0.0.1"), false);
   });

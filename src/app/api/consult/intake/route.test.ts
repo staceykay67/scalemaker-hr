@@ -41,6 +41,10 @@ describe("POST /api/consult/intake", () => {
     delete process.env.DATABASE_URL;
     delete process.env.AI_GATEWAY_API_KEY;
     delete process.env.VERCEL_OIDC_TOKEN;
+    delete process.env.KV_REST_API_URL;
+    delete process.env.KV_REST_API_TOKEN;
+    delete process.env.UPSTASH_REDIS_REST_URL;
+    delete process.env.UPSTASH_REDIS_REST_TOKEN;
     delete (globalThis as unknown as Record<symbol, unknown>)[Symbol.for("@vercel/request-context")];
     clearMailEnv();
     process.env.FORMSPREE_ASSESSMENT_ID = "test-assessment-form";
@@ -96,6 +100,7 @@ describe("POST /api/consult/intake", () => {
     assert.equal(sent[0].body.email, "jordan@example.com");
     assert.match(sent[0].body.message ?? "", new RegExp(`Assessment ID: ${assessmentId}`));
     assert.match(sent[0].body.message ?? "", /Headcount: 18 full-time/);
+    assert.match(sent[0].body.message ?? "", /Category scores:\nScores were not available\./);
     assert.match(sent[0].body.message ?? "", /plan draft/i);
     const stored = await getConsultStore().getByAssessmentId(assessmentId);
     assert.equal(stored?.intake?.legalName, "Jordan Lee");

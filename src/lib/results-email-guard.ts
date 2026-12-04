@@ -1,4 +1,4 @@
-import { hasRedisEnv, createRedisClient } from "@/lib/redis-client";
+import { hasRedisEnv, createRedisClient, noteRedisUnavailable } from "@/lib/redis-client";
 
 const SENT_PREFIX = "results-email-sent:";
 const ATTEMPTS_PREFIX = "results-email-attempts:";
@@ -82,9 +82,11 @@ export async function finishResultsEmail(
       const attempts = Number(await redis.get(`${ATTEMPTS_PREFIX}${id}`)) || 0;
       return { attempts };
     } catch (error) {
-      console.error(
-        `Results email guard could not update Redis. ${publicResultsEmailError(error)}`
-      );
+      if (!noteRedisUnavailable(error)) {
+        console.error(
+          `Results email guard could not update Redis. ${publicResultsEmailError(error)}`
+        );
+      }
     }
   }
   return finishMemory(id, outcome);
@@ -134,9 +136,11 @@ export async function claimResultsEmail(submissionId: string): Promise<ResultsEm
     try {
       return await claimRedis(id);
     } catch (error) {
-      console.error(
-        `Results email guard could not reach Redis. ${publicResultsEmailError(error)}`
-      );
+      if (!noteRedisUnavailable(error)) {
+        console.error(
+          `Results email guard could not reach Redis. ${publicResultsEmailError(error)}`
+        );
+      }
       return claimMemory(id);
     }
   }

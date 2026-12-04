@@ -1,4 +1,4 @@
-import { createRedisClient, hasRedisEnv } from "@/lib/redis-client";
+import { createRedisClient, hasRedisEnv, noteRedisUnavailable } from "@/lib/redis-client";
 import { publicResultsEmailError } from "@/lib/results-email-guard";
 
 const PREFIX = "results-record:";
@@ -58,7 +58,9 @@ export async function saveResultsRecord(record: StoredResults): Promise<void> {
       await redisClient().set(`${PREFIX}${stored.submissionId}`, payload, { ex: TTL_SECONDS });
       return;
     } catch (error) {
-      console.error(`Results record was not saved to Redis. ${safeError(error)}`);
+      if (!noteRedisUnavailable(error)) {
+        console.error(`Results record was not saved to Redis. ${safeError(error)}`);
+      }
     }
   }
   memory.set(stored.submissionId, stored);
@@ -74,7 +76,9 @@ export async function readResultsRecord(submissionId: string): Promise<StoredRes
       const parsed = typeof raw === "string" ? (JSON.parse(raw) as StoredResults) : raw;
       return normalize(parsed);
     } catch (error) {
-      console.error(`Results record could not be read from Redis. ${safeError(error)}`);
+      if (!noteRedisUnavailable(error)) {
+        console.error(`Results record could not be read from Redis. ${safeError(error)}`);
+      }
     }
   }
   return memory.get(id) ?? null;

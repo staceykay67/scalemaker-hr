@@ -1,5 +1,5 @@
 import { Redis } from "@upstash/redis";
-import { createRedisClient, hasRedisEnv } from "@/lib/redis-client";
+import { createRedisClient, hasRedisEnv, noteRedisUnavailable } from "@/lib/redis-client";
 
 export { hasRedisEnv };
 
@@ -233,7 +233,15 @@ export async function consumeAssessmentRateLimit(
     );
     return toDecision(entry.count, entry.resetAt, max, now());
   } catch (error) {
-    console.error("Assessment rate-limit store failed; allowing this request.", error);
+    if (!noteRedisUnavailable(error)) {
+      const detail = error instanceof Error ? error.message : "Unknown error";
+      console.error(
+        `Assessment rate-limit store failed; allowing this request. ${detail}`
+          .replace(/Bearer\s+\S+/gi, "Bearer [redacted]")
+          .replace(/https?:\/\/\S+/gi, "[url]")
+          .slice(0, 240)
+      );
+    }
     return {
       limited: false,
       limit: max,

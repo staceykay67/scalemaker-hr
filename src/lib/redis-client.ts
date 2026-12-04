@@ -31,3 +31,57 @@ export function createRedisClient(env: EnvLike = process.env): Redis | null {
     retry: { retries: 1, backoff: () => 50 },
   });
 }
+
+const NETWORK_CODES = new Set([
+  "ECONNREFUSED",
+  "ENOTFOUND",
+  "EAI_AGAIN",
+  "ECONNRESET",
+  "ETIMEDOUT",
+  "UND_ERR_CONNECT_TIMEOUT",
+  "UND_ERR_SOCKET",
+  "UND_ERR_HEADERS_TIMEOUT",
+]);
+
+let redisUnavailableLogged = false;
+
+export function resetRedisUnavailableLogForTests(): void {
+  redisUnavailableLogged = false;
+}
+
+function errorCode(error: unknown): string {
+  if (!error || typeof error !== "object") return "";
+  const record = error as { code?: unknown; cause?: unknown };
+  if (typeof record.code === "string") return record.code;
+  if (record.cause && typeof record.cause === "object") {
+    const code = (record.cause as { code?: unknown }).code;
+    if (typeof code === "string") return code;
+  }
+  return "";
+}
+
+export function isRedisNetworkError(error: unknown): boolean {
+  if (NETWORK_CODES.has(errorCode(error))) return true;
+  const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  return /fetch failed|ECONNREFUSED|ENOTFOUND|ETIMEDOUT/i.test(message);
+}
+
+function redactRedisError(error: unknown): string {
+  const name = error instanceof Error && error.name ? error.name : "Error";
+  const message = error instanceof Error ? error.message : "Unknown error";
+  return `${name}: ${message}`
+    .replace(/Bearer\s+\S+/gi, "Bearer [redacted]")
+    .replace(/https?:\/\/\S+/gi, "[url]")
+    .replace(/\b\d{1,3}(?:\.\d{1,3}){3}\b/g, "[ip]")
+    .slice(0, 240);
+}
+
+/** One line per process when Redis cannot be reached. Later calls stay quiet. */
+export function noteRedisUnavailable(error: unknown): boolean {
+  if (!isRedisNetworkError(error)) return false;
+  if (!redisUnavailableLogged) {
+    redisUnavailableLogged = true;
+    console.error(`Redis unavailable. ${redactRedisError(error)}`);
+  }
+  return true;
+}

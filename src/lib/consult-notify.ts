@@ -1,5 +1,7 @@
 import { intakeSummary, type IntakeAnswers } from "@/lib/consult-intake";
 import { getFormspreeEndpoint, submitToFormspree } from "@/lib/formspree";
+import { readResultsRecord } from "@/lib/results-record";
+import { scoreAssessment } from "@/lib/scoring";
 
 export function consultIntakeSubject(assessmentId: string): string {
   return `Plan B Business Profile ${assessmentId}`;
@@ -10,6 +12,7 @@ export function consultIntakeMessage(input: {
   email: string;
   stripeSessionId: string | null;
   answers: IntakeAnswers;
+  scoresText?: string;
   draftNote?: string;
 }): { subject: string; text: string } {
   const text = [
@@ -18,11 +21,38 @@ export function consultIntakeMessage(input: {
     `Customer email: ${input.email}`,
     `Stripe session: ${input.stripeSessionId ?? "(not recorded)"}`,
     "",
+    "Category scores:",
+    input.scoresText?.trim() || "Scores were not available.",
+    "",
     intakeSummary(input.answers),
     "",
     input.draftNote?.trim() || "The plan draft was not generated.",
   ].join("\n");
   return { subject: consultIntakeSubject(input.assessmentId), text };
+}
+
+function answeredLikert(value: unknown): Record<string, string> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const likert: Record<string, string> = {};
+  for (const [key, answer] of Object.entries(value)) {
+    if (typeof answer === "string" && answer.trim()) likert[key] = answer;
+  }
+  return likert;
+}
+
+/** Same text the plan draft uses: the stored results record, otherwise the request likert. */
+export async function scoresTextForConsult(
+  assessmentId: string,
+  source: { likert?: unknown; risks?: unknown }
+): Promise<string> {
+  const stored = await readResultsRecord(assessmentId);
+  const likert = stored?.likert ?? answeredLikert(source.likert);
+  const risks = stored?.risks ?? (Array.isArray(source.risks) ? source.risks.map(String) : []);
+  if (Object.keys(likert).length === 0) return "";
+  const scores = scoreAssessment(likert, risks);
+  return scores.categories
+    .map((area) => `${area.name}: ${area.displayPercent === null ? "not scored" : `${area.displayPercent}%`}`)
+    .join("\n");
 }
 
 /** Assessment form first, then the contact form. Both already email Stacey. */
@@ -35,6 +65,7 @@ export async function deliverConsultIntakeEmail(input: {
   email: string;
   stripeSessionId: string | null;
   answers: IntakeAnswers;
+  scoresText?: string;
   draftNote?: string;
 }): Promise<{ ok: boolean; status: number; error?: string; skipped?: "not-configured" }> {
   const endpoint = consultNotifyEndpoint();
