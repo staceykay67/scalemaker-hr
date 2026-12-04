@@ -5,6 +5,7 @@ import {
   publicResultsEmailError,
 } from "@/lib/results-email-guard";
 import { deliverProspectEmail, prospectEmailForLead, RESULTS_UNAVAILABLE } from "@/lib/results-email";
+import { saveResultsRecord } from "@/lib/results-record";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -48,6 +49,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    await saveResultsRecord({
+      submissionId,
+      likert,
+      risks,
+      firstName,
+      lastName: typeof contact.lastName === "string" ? contact.lastName : "",
+      email,
+      savedAt: new Date().toISOString(),
+    });
+
     const claim = await claimResultsEmail(submissionId);
     if (claim.action === "already-sent") {
       return NextResponse.json({ ok: true, alreadySent: true, sentTo: email });
@@ -75,6 +86,7 @@ export async function POST(request: NextRequest) {
       lastName,
       email,
       assessmentId: submissionId,
+      origin: request.nextUrl.origin,
       likert,
       risks,
     });

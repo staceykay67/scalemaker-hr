@@ -1,13 +1,14 @@
 import type Stripe from "stripe";
 import { CONSULT_PRODUCT } from "@/lib/consult-copy";
 import { isAssessmentId } from "@/lib/consult-intake";
+import { planLineItems, quotePlanAreas, type PlanQuote } from "@/lib/plan-pricing";
 import type { ConsultStore } from "@/lib/consult-store";
 
 /** Stable Dashboard label for this Checkout flow. Sessions share it. */
 export const CONSULT_INTEGRATION_IDENTIFIER = "plan_b_consult_bwkhmqrz";
 
 export type CheckoutRequest =
-  | { ok: true; assessmentId: string; email: string; name: string }
+  | { ok: true; assessmentId: string; email: string; name: string; quote: PlanQuote }
   | { ok: false; error: string };
 
 export function isConsultEmail(value: string): boolean {
@@ -31,7 +32,24 @@ export function parseCheckoutRequest(body: unknown): CheckoutRequest {
   if (!name || name.length > 120) {
     return { ok: false, error: "Enter the name to use on the Project Plan Review booking." };
   }
-  return { ok: true, assessmentId, email, name };
+  const quoted = quotePlanAreas(source.areas);
+  if (!quoted.ok) return quoted;
+  const supplied = suppliedAmount(source);
+  if (supplied !== null && supplied !== quoted.quote.amountCents) {
+    return { ok: false, error: "The price doesn't match the areas selected." };
+  }
+  return { ok: true, assessmentId, email, name, quote: quoted.quote };
+}
+
+function suppliedAmount(source: Record<string, unknown>): number | null {
+  for (const key of ["amountCents", "amount", "price", "unitAmount"] as const) {
+    if (!(key in source) || source[key] === undefined || source[key] === null || source[key] === "") {
+      continue;
+    }
+    const value = typeof source[key] === "number" ? source[key] : Number(source[key]);
+    return Number.isFinite(value) ? value : -1;
+  }
+  return null;
 }
 
 export async function createConsultCheckoutSession(input: {
@@ -41,12 +59,13 @@ export async function createConsultCheckoutSession(input: {
   ) => Promise<{ id: string; url: string | null }>;
   store: ConsultStore;
   origin: string;
-  priceId: string;
+  quote: PlanQuote;
   assessmentId: string;
   email: string;
   name: string;
 }): Promise<{ url: string; sessionId: string }> {
   const origin = input.origin.replace(/\/$/, "");
+  const areas = input.quote.areas.join(",");
   const session = await input.createSession(
     {
       mode: "payment",
@@ -57,13 +76,16 @@ export async function createConsultCheckoutSession(input: {
         email: input.email,
         customerName: input.name,
         product: CONSULT_PRODUCT,
+        areas,
+        amountCents: String(input.quote.amountCents),
+        callMinutes: String(input.quote.callMinutes),
       },
-      line_items: [{ price: input.priceId, quantity: 1 }],
+      line_items: planLineItems(input.quote),
       success_url: `${origin}/assessment/consult/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/assessment/consult?assessmentId=${encodeURIComponent(input.assessmentId)}&canceled=1`,
+      cancel_url: `${origin}/assessment/consult?assessmentId=${encodeURIComponent(input.assessmentId)}&areas=${encodeURIComponent(areas)}&canceled=1`,
       integration_identifier: CONSULT_INTEGRATION_IDENTIFIER,
     },
-    { idempotencyKey: `plan-b-${input.assessmentId}-${input.email}` }
+    { idempotencyKey: `plan-b-${input.assessmentId}-${input.email}-${input.quote.areas.join("-")}` }
   );
   if (!session.url) {
     throw new Error("Stripe Checkout did not return a URL.");
@@ -73,6 +95,8 @@ export async function createConsultCheckoutSession(input: {
     email: input.email,
     customerName: input.name,
     stripeSessionId: session.id,
+    selectedAreas: input.quote.areas,
+    amountCents: input.quote.amountCents,
   });
   return { url: session.url, sessionId: session.id };
 }

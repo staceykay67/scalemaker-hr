@@ -13,7 +13,7 @@ export const CONSULT_REFUND_POLICY =
   "Full refund or reschedule up to 24 hours before your call. No refunds once your plan has been delivered.";
 
 export const CONSULT_CREDIT_NOTE =
-  "The fee is fully credited toward a People Systems Diagnostic (audit) bought within 30 days.";
+  "The full amount you pay is credited toward an HR audit if you book one within 30 days of the walkthrough.";
 
 export function consultGapNames(scores: AssessmentScores): string[] {
   if (!scores.overallAvailable) return [];

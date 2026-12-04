@@ -3,8 +3,13 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
-import { CONSULT_PRICE_LABEL } from "@/lib/consult-copy";
-import { CONTACT_EMAIL } from "@/lib/site-contact";
+import { CONSULT_REFUND_POLICY } from "@/lib/consult-copy";
+import {
+  PLAN_BOOKING_LATER,
+  PLAN_CREDIT_PAID,
+  formatAreaList,
+} from "@/lib/plan-pricing";
+import { CONTACT_EMAIL, CONTACT_PHONE_DISPLAY, CONTACT_PHONE_TEL } from "@/lib/site-contact";
 import { cn } from "@/lib/utils";
 
 type PaidDetails = {
@@ -12,7 +17,11 @@ type PaidDetails = {
   assessmentId?: string;
   email?: string;
   customerName?: string;
-  bookingUrl?: string;
+  areaNames?: string[];
+  priceLabel?: string | null;
+  callLabel?: string | null;
+  bookLabel?: string | null;
+  bookingUrl?: string | null;
   intakePath?: string;
 };
 
@@ -25,6 +34,7 @@ export function ConsultSuccess({
 }) {
   const [status, setStatus] = useState<"checking" | "paid" | "pending" | "missing">("checking");
   const [details, setDetails] = useState<PaidDetails | null>(null);
+  const [booked, setBooked] = useState(false);
 
   useEffect(() => {
     if (!sessionId && !assessmentId) {
@@ -43,7 +53,7 @@ export function ConsultSuccess({
         const response = await fetch(`/api/consult/session?${params.toString()}`);
         const body = (await response.json()) as PaidDetails;
         if (cancelled) return;
-        if (body.paid && body.bookingUrl && body.intakePath) {
+        if (body.paid && body.intakePath) {
           setDetails(body);
           setStatus("paid");
           return;
@@ -72,7 +82,7 @@ export function ConsultSuccess({
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
       <p className="text-sm font-medium text-sage">Project-plan consult</p>
       <h1 className="mt-2 font-heading text-3xl font-bold text-forest">
-        {status === "paid" ? "Payment confirmed" : "Confirming your payment"}
+        {status === "paid" ? "Thank you. Your plan is paid." : "Confirming your payment"}
       </h1>
 
       {status === "checking" ? (
@@ -98,58 +108,88 @@ export function ConsultSuccess({
         </div>
       ) : null}
 
-      {status === "paid" && details?.bookingUrl && details.intakePath ? (
-        <ol className="mt-8 space-y-6">
-          <li className="rounded-xl border bg-white p-5">
-            <p className="text-sm font-medium text-sage">Step 1</p>
-            <h2 className="mt-1 font-heading text-xl font-semibold text-forest">Payment confirmed</h2>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Your {CONSULT_PRICE_LABEL} project-plan consult is paid
-              {details.email ? ` for ${details.email}` : ""}. Next, book your Project Plan Review, then send the Business Profile.
+      {status === "paid" && details?.intakePath ? (
+        <div className="mt-8 space-y-6">
+          <section className="rounded-xl border bg-white p-5">
+            <h2 className="font-heading text-xl font-semibold text-forest">Thank you. Your plan is paid.</h2>
+            <div className="mt-3 space-y-3 text-sm leading-relaxed text-muted-foreground">
+              <p>
+                {details.priceLabel && details.callLabel
+                  ? `We've received your payment of ${details.priceLabel} for a 90-day HR project plan covering ${formatAreaList(details.areaNames ?? [])}, including a ${details.callLabel} walkthrough call.`
+                  : "We've received your payment for a 90-day HR project plan and walkthrough call."}
+              </p>
+              <p>
+                Next, pick a time for your call. We will prepare your plan before we meet and walk through it with you. The final plan is yours to keep after the call.
+              </p>
+              <p>{PLAN_CREDIT_PAID}</p>
+              <p>{CONSULT_REFUND_POLICY}</p>
+            </div>
+            {details.bookingUrl ? (
+              <a
+                href={details.bookingUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cn(buttonVariants(), "mt-4 inline-flex h-auto min-h-11 whitespace-normal px-5 py-2.5 font-semibold")}
+                onClick={() => {
+                  setBooked(true);
+                  if (!details.assessmentId) return;
+                  void fetch("/api/consult/booking", {
+                    method: "POST",
+                    headers: { "content-type": "application/json" },
+                    body: JSON.stringify({ assessmentId: details.assessmentId }),
+                  });
+                }}
+              >
+                {details.bookLabel || "Book your walkthrough"}
+              </a>
+            ) : (
+              <p className="mt-4 text-sm leading-relaxed">{PLAN_BOOKING_LATER}</p>
+            )}
+            <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+              Questions? Email{" "}
+              <a className="text-forest underline-offset-4 hover:underline" href={`mailto:${CONTACT_EMAIL}`}>
+                {CONTACT_EMAIL}
+              </a>{" "}
+              or call{" "}
+              <a className="text-forest underline-offset-4 hover:underline" href={`tel:${CONTACT_PHONE_TEL}`}>
+                {CONTACT_PHONE_DISPLAY}
+              </a>
+              .
             </p>
-          </li>
-          <li className="rounded-xl border bg-white p-5">
-            <p className="text-sm font-medium text-sage">Step 2</p>
-            <h2 className="mt-1 font-heading text-xl font-semibold text-forest">Book your Project Plan Review</h2>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Use {details.customerName || "your name"} and {details.email || "the email on the receipt"} if the
-              booking page does not fill them in.
-            </p>
-            <a
-              href={details.bookingUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={cn(buttonVariants(), "mt-4 inline-flex h-auto min-h-11 whitespace-normal px-5 py-2.5 font-semibold")}
-              onClick={() => {
-                if (!details.assessmentId) return;
-                void fetch("/api/consult/booking", {
-                  method: "POST",
-                  headers: { "content-type": "application/json" },
-                  body: JSON.stringify({ assessmentId: details.assessmentId }),
-                });
-              }}
-            >
-              Book your Project Plan Review
-            </a>
-          </li>
-          <li className="rounded-xl border bg-white p-5">
-            <p className="text-sm font-medium text-sage">Step 3</p>
-            <h2 className="mt-1 font-heading text-xl font-semibold text-forest">Send the Business Profile</h2>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              After you book, answer about 15 questions. It takes less than 10 minutes and does not ask for
-              employee names or sensitive personal details.
-            </p>
-            <Link
-              href={details.intakePath}
-              className={cn(
-                buttonVariants({ variant: "outline" }),
-                "mt-4 inline-flex h-11 px-5 font-semibold"
-              )}
-            >
-              Continue to the Business Profile
-            </Link>
-          </li>
-        </ol>
+          </section>
+          {booked ? (
+            <section className="rounded-xl border bg-white p-5">
+              <h2 className="font-heading text-xl font-semibold text-forest">Your walkthrough is booked</h2>
+              <dl className="mt-3 space-y-2 text-sm leading-relaxed text-muted-foreground">
+                <div>
+                  <dt className="font-medium text-foreground">When</dt>
+                  <dd>You choose the time on the booking page.</dd>
+                </div>
+                <div>
+                  <dt className="font-medium text-foreground">Length</dt>
+                  <dd>{details.callLabel ? `${details.callLabel} walkthrough` : "Walkthrough call"}</dd>
+                </div>
+                <div>
+                  <dt className="font-medium text-foreground">Areas</dt>
+                  <dd>{formatAreaList(details.areaNames ?? []) || "The areas on your plan"}</dd>
+                </div>
+                <div>
+                  <dt className="font-medium text-foreground">Amount paid</dt>
+                  <dd>{details.priceLabel || "Your plan payment"}</dd>
+                </div>
+              </dl>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                We look forward to walking through your 90-day HR project plan with you. The final plan is yours to keep after the call.
+              </p>
+            </section>
+          ) : null}
+          <Link
+            href={details.intakePath}
+            className={cn(buttonVariants({ variant: "outline" }), "inline-flex h-11 px-5 font-semibold")}
+          >
+            Continue to your intake
+          </Link>
+        </div>
       ) : null}
     </div>
   );

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { NextRequest } from "next/server";
 import { POST } from "@/app/api/consult/checkout/route";
-import { setConsultSessionCreatorForTests } from "@/lib/consult-checkout";
+import { parseCheckoutRequest, setConsultSessionCreatorForTests } from "@/lib/consult-checkout";
 import { getConsultStore, resetConsultStoreForTests } from "@/lib/consult-store";
 
 const originalEnv = { ...process.env };
@@ -39,6 +39,7 @@ describe("POST /api/consult/checkout", () => {
           assessmentId: "assessment-12345678",
           email: "Jordan@Example.com",
           name: "Jordan Lee",
+          areas: ["foundation", "hiring"],
         }),
       })
     );
@@ -49,6 +50,43 @@ describe("POST /api/consult/checkout", () => {
     const stored = await getConsultStore().getByAssessmentId("assessment-12345678");
     assert.equal(stored?.email, "jordan@example.com");
     assert.equal(stored?.paidAt, null);
+    assert.equal(stored?.amountCents, 24900);
+    assert.deepEqual(stored?.selectedAreas, ["foundation", "hiring"]);
+  });
+
+  it("rejects a tampered price, too few areas, and too many areas", () => {
+    const cheap = parseCheckoutRequest({
+      assessmentId: "assessment-12345678",
+      email: "jordan@example.com",
+      name: "Jordan Lee",
+      areas: ["foundation", "hiring", "leadership"],
+      amountCents: 100,
+    });
+    assert.equal(cheap.ok, false);
+
+    const one = parseCheckoutRequest({
+      assessmentId: "assessment-12345678",
+      email: "jordan@example.com",
+      name: "Jordan Lee",
+      areas: ["foundation"],
+    });
+    assert.equal(one.ok, false);
+
+    const five = parseCheckoutRequest({
+      assessmentId: "assessment-12345678",
+      email: "jordan@example.com",
+      name: "Jordan Lee",
+      areas: ["foundation", "hiring", "leadership", "performance", "systems"],
+    });
+    assert.equal(five.ok, false);
+
+    const unknown = parseCheckoutRequest({
+      assessmentId: "assessment-12345678",
+      email: "jordan@example.com",
+      name: "Jordan Lee",
+      areas: ["foundation", "not-an-area"],
+    });
+    assert.equal(unknown.ok, false);
   });
 
   it("refuses checkout without an assessment id", async () => {

@@ -4,11 +4,13 @@ Paid follow-up for someone who finished the free People & Growth Readiness Asses
 
 Flow:
 
-1. Results page and results email offer a **$249** 90-day project-plan consult. The price is not shown on the other public pages.
-2. `/assessment/consult` shows the refund and reschedule policy, then starts Stripe Checkout.
-3. Stripe sends the customer to `/assessment/consult/success` after payment.
-4. The success page confirms the payment, then sends them to the existing Google appointment link to book the Project Plan Review, then to the Business Profile.
-5. Business Profile submit stores the answers and emails `staceykay@scalemakerhr.com` with the assessment id and a summary. That email is the hook for consult prep. This repo does not generate the 90-day plan. The page URL stays `/assessment/consult/intake`.
+1. Results page and the scored results email offer a 90-day HR project plan. The client chooses 2, 3, or 4 areas. The two lowest-scoring areas start selected. A compliance badge can recommend an area. It does not check the box.
+2. The server prices the choice: 2 areas $249 (60 minutes), 3 areas $378 (90 minutes), 4 areas $449 (120 minutes). $507 is not a price. Public pages other than results, the results email, and the payment confirmation stay price-free.
+3. `/assessment/consult` shows that total, then starts Stripe Checkout. Checkout uses `price_data` and the product name Project Plan Review. The amount is not taken from the browser.
+4. Stripe sends the customer to `/assessment/consult/success` after payment.
+5. The success page confirms the payment, then links to `BOOKING_URL_60`, `BOOKING_URL_90`, or `BOOKING_URL_120`. Those do not fall back to the complimentary `BOOKING_URL`. If the matching variable is unset, the page says a booking link will be emailed within one business day.
+6. Business Profile submit stores the answers and emails `staceykay@scalemakerhr.com`. Company website is optional. When a public website is present, the server reads the homepage and asks Vercel AI Gateway for a draft. The draft email goes only to Stacey. A failed fetch or draft still sends the Business Profile note. The page URL stays `/assessment/consult/intake`.
+7. The payment webhook also emails the client a confirmation with the areas, price, call length, booking link or the one-business-day sentence, and the refund line. Google Calendar does not tell this site which time was booked, so the confirmation does not invent a date.
 
 ## Environment variables
 
@@ -16,16 +18,20 @@ Add these in Vercel → **scalemaker-hr** → Settings → Environment Variables
 
 | Variable | Purpose |
 | --- | --- |
-| `STRIPE_SECRET_KEY` | Secret key for the Stripe account that owns the consult Price. Server only. |
-| `STRIPE_CONSULT_PRICE_ID` | Price id for the one-time $249 consult. Sandbox price: `price_1UijaPJUdg70zQmo6hUNXlvo`. The app reads this from the environment and does not hardcode it. |
-| `STRIPE_WEBHOOK_SECRET` | Signing secret from the Stripe webhook endpoint (`whsec_...`). |
+| `STRIPE_SECRET_KEY` | Secret key for Checkout. Server only. Swap this to the live key at ship. |
+| `STRIPE_WEBHOOK_SECRET` | Signing secret from the Stripe webhook endpoint (`whsec_...`). Swap this with the live endpoint secret at ship. |
+| `BOOKING_URL_60` | Booking link for a 2-area, 60-minute walkthrough. No fallback. |
+| `BOOKING_URL_90` | Booking link for a 3-area, 90-minute walkthrough. No fallback. |
+| `BOOKING_URL_120` | Booking link for a 4-area, 120-minute walkthrough. No fallback. |
+| `AI_GATEWAY_API_KEY` | AI Gateway key for local, CI, and non-Vercel drafts. Vercel can use `VERCEL_OIDC_TOKEN` instead. |
+| `AI_GATEWAY_MODEL` | `provider/model` id from the AI Gateway catalog. Drafts are skipped when this is unset. |
 | `DATABASE_URL` | Postgres connection string for the `consults` table. Required on Vercel. |
 
 The Business Profile notification uses the same Formspree path as assessment leads (`FORMSPREE_ASSESSMENT_ID`, or `FORMSPREE_CONTACT_ID` if the assessment form is unset). Both are already set on the Vercel project and already email `staceykay@scalemakerhr.com`. It does not use Resend. The subject is `Plan B Business Profile` plus the assessment id.
 
 The visitor results email (`POST /api/results-email`) is a different path. It sends only through Resend when `RESEND_API_KEY` is set, from `results@scalemakerhr.com`. That variable is not set on the Vercel project **scalemaker-hr**, so the results email is not sending in production. The page still shows the score. Adding `RESEND_API_KEY` is what would turn that visitor email on. It is not required for the Business Profile notification.
 
-Checkout charges `STRIPE_CONSULT_PRICE_ID` and does not pass a separate product name. The name Stripe shows on the payment page is the name on that Price in the Stripe Dashboard. The session metadata product value stays `plan-b-consult`.
+Checkout builds `price_data` line items in code. Two areas is one $249 line. Three areas is a $249 line plus a $129 line. Four areas is one $449 line. Every line uses the product name Project Plan Review. The session metadata product value stays `plan-b-consult`, and it also stores the chosen area ids, the amount in cents, and the call length. Swapping the Stripe secret to the live account does not require a code change.
 
 Local `npm run dev` without `DATABASE_URL` keeps consult rows in process memory. That memory is not shared across Vercel instances. Set `CONSULT_STORE=memory` only for local development and tests.
 
@@ -49,12 +55,13 @@ Fulfillment is the webhook, not the success page. The success page reads the pai
 
 ## Database
 
-Migration: `db/migrations/001_consults.sql`
+Migrations: `db/migrations/001_consults.sql`, then `db/migrations/002_consult_areas.sql`
 
 The migration is additive. It uses `CREATE TABLE IF NOT EXISTS` and `CREATE INDEX IF NOT EXISTS`. It does not alter or drop any existing table.
 
 ```bash
 psql "$DATABASE_URL" -f db/migrations/001_consults.sql
+psql "$DATABASE_URL" -f db/migrations/002_consult_areas.sql
 ```
 
 Table `consults`:
@@ -66,6 +73,8 @@ Table `consults`:
 - `paid_at`
 - `booking_clicked_at`
 - `intake` (jsonb)
+- `selected_areas` (comma-separated category ids; added by `002_consult_areas.sql`)
+- `amount_cents` (server-computed; added by `002_consult_areas.sql`)
 - `created_at`, `updated_at`
 
 Apply that SQL to the Postgres database behind `DATABASE_URL`. Tests use an in-memory store and do not connect to a database.
@@ -78,7 +87,9 @@ The customer-facing policy lives in one constant, `CONSULT_REFUND_POLICY` in `sr
 
 Stacey approved this wording.
 
-The $249 fee is described as fully credited toward a People Systems Diagnostic (audit) bought within 30 days. That sentence is `CONSULT_CREDIT_NOTE` in the same file.
+Before payment, the credit line is: "The full amount you pay is credited toward an HR audit if you book one within 30 days of the walkthrough." After payment it uses "you paid".
+
+Compliance badge mapping: `wage`, `policies`, and `licenses` recommend HR Foundation and Compliance. `complaint` and `conflict` recommend Performance and Employee Relations. The badge is a recommendation only.
 
 ## What stays unchanged
 

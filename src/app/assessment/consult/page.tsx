@@ -10,12 +10,13 @@ export const metadata: Metadata = {
 export default async function ConsultPage({
   searchParams,
 }: {
-  searchParams: Promise<{ assessmentId?: string; canceled?: string }>;
+  searchParams: Promise<{ assessmentId?: string; canceled?: string; areas?: string }>;
 }) {
   const params = await searchParams;
   return (
     <ConsultCheckout
       initialAssessmentId={params.assessmentId ?? ""}
+      initialAreas={params.areas ?? ""}
       canceled={params.canceled === "1"}
     />
   );

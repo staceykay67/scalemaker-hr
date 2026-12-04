@@ -105,7 +105,12 @@ export function ConsultIntakeForm({ initialAssessmentId = "" }: { initialAssessm
       const response = await fetch("/api/consult/intake", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ assessmentId, intake: values }),
+        body: JSON.stringify({
+          assessmentId,
+          intake: values,
+          likert: loadResults()?.likert,
+          risks: loadResults()?.risks,
+        }),
       });
       const body = (await response.json()) as {
         ok?: boolean;
@@ -139,8 +144,7 @@ export function ConsultIntakeForm({ initialAssessmentId = "" }: { initialAssessm
       <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
         <h1 className="font-heading text-3xl font-bold text-forest">Business Profile received</h1>
         <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-          Stacey has the assessment id and your Business Profile summary. That note is what the consult-prep
-          step watches. You do not need to do anything else before the Project Plan Review.
+          Stacey has your Business Profile. You do not need to do anything else before the walkthrough.
         </p>
         <Link href="/" className="mt-6 inline-block text-sm font-semibold text-forest underline-offset-4 hover:underline">
           Return home
@@ -163,7 +167,11 @@ export function ConsultIntakeForm({ initialAssessmentId = "" }: { initialAssessm
       <Field label="1. Legal name" error={fields.legalName}>
         <Input value={values.legalName} onChange={(event) => setValue("legalName", event.target.value)} className="h-11" autoComplete="name" />
       </Field>
-      <Field label="Website" error={fields.website} hint="A domain is enough, such as example.com.">
+      <Field
+        label="Company website (optional)"
+        error={fields.website}
+        hint="A domain is enough, such as example.com. You can leave this blank."
+      >
         <Input value={values.website} onChange={(event) => setValue("website", event.target.value)} className="h-11" autoComplete="url" />
       </Field>
       <Field label="2. Industry" error={fields.industry}>

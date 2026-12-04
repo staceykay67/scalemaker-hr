@@ -4,22 +4,25 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { CONSULT_REFUND_POLICY, readConsultHash } from "@/lib/consult-copy";
 import {
-  CONSULT_BUTTON_LABEL,
-  CONSULT_CREDIT_NOTE,
-  CONSULT_PRICE_LABEL,
-  CONSULT_REFUND_POLICY,
-  readConsultHash,
-} from "@/lib/consult-copy";
+  PLAN_CREDIT_PAY,
+  PLAN_OFFER_DETAIL,
+  PLAN_OFFER_HEADING,
+  PLAN_RATE_LINE,
+  quotePlanAreas,
+} from "@/lib/plan-pricing";
 import { loadConsultContext, saveConsultContext } from "@/lib/consult-browser";
 import { isAssessmentId } from "@/lib/consult-intake";
 import { loadResults } from "@/lib/storage";
 
 export function ConsultCheckout({
   initialAssessmentId = "",
+  initialAreas = "",
   canceled = false,
 }: {
   initialAssessmentId?: string;
+  initialAreas?: string;
   canceled?: boolean;
 }) {
   const [assessmentId, setAssessmentId] = useState(initialAssessmentId);
@@ -44,7 +47,7 @@ export function ConsultCheckout({
     setEmail(hash.email || recordEmail || context?.email || "");
     setName(hash.name || recordName || context?.name || "");
     setReady(true);
-  }, [initialAssessmentId]);
+  }, [initialAssessmentId, initialAreas]);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -55,7 +58,7 @@ export function ConsultCheckout({
       const response = await fetch("/api/consult/checkout", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ assessmentId, email, name }),
+        body: JSON.stringify({ assessmentId, email, name, areas: initialAreas.split(",").filter(Boolean) }),
       });
       const body = (await response.json()) as {
         ok?: boolean;
@@ -88,18 +91,24 @@ export function ConsultCheckout({
     );
   }
 
+  const quoted = quotePlanAreas(initialAreas);
+
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
-      <p className="text-sm font-medium text-sage">Project-plan consult</p>
-      <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <h1 className="font-heading text-3xl font-bold text-forest">{CONSULT_BUTTON_LABEL}</h1>
-        <p className="font-heading text-3xl font-bold text-forest">{CONSULT_PRICE_LABEL}</p>
-      </div>
-      <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-        A 90-day plan for your two biggest gaps, in project format, plus a Project Plan Review.
-        You pay on Stripe&apos;s secure page. The plan and the Project Plan Review come after you book.
-      </p>
-      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{CONSULT_CREDIT_NOTE}</p>
+      <p className="text-sm font-medium text-sage">Project Plan Review</p>
+      <h1 className="mt-2 font-heading text-3xl font-bold text-forest">{PLAN_OFFER_HEADING}</h1>
+      {quoted.ok ? (
+        <div className="mt-4 space-y-3 text-sm leading-relaxed text-muted-foreground">
+          <p>{quoted.quote.areaNames.join(", ")}</p>
+          <p className="text-base font-semibold text-forest">{quoted.quote.totalLine}</p>
+          <p className="font-heading text-3xl font-bold text-forest">{quoted.quote.priceLabel}</p>
+        </div>
+      ) : (
+        <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{quoted.error}</p>
+      )}
+      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{PLAN_OFFER_DETAIL}</p>
+      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{PLAN_RATE_LINE}</p>
+      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{PLAN_CREDIT_PAY}</p>
 
       {canceled ? (
         <p className="mt-6 rounded-lg border border-sage/40 bg-white px-4 py-3 text-sm leading-relaxed" role="status">
@@ -107,9 +116,9 @@ export function ConsultCheckout({
         </p>
       ) : null}
 
-      {!isAssessmentId(assessmentId) ? (
+      {!isAssessmentId(assessmentId) || !quoted.ok ? (
         <div className="mt-8 rounded-xl border bg-white p-5 text-sm leading-relaxed">
-          <p>Start from your assessment results so this consult stays tied to your scores.</p>
+          <p>Start from your assessment results and choose 2 to 4 areas so this plan stays tied to your scores.</p>
           <Link href="/assessment/results" className="mt-3 inline-block font-semibold text-forest underline-offset-4 hover:underline">
             Back to your results
           </Link>
@@ -127,7 +136,7 @@ export function ConsultCheckout({
           </section>
 
           <label className="block space-y-2 text-sm font-medium">
-            Name for the Project Plan Review
+            Name for the walkthrough
             <Input
               value={name}
               onChange={(event) => setName(event.target.value)}
@@ -154,8 +163,8 @@ export function ConsultCheckout({
             </p>
           ) : null}
 
-          <Button type="submit" className="h-auto min-h-11 whitespace-normal px-5 py-2.5 font-semibold" disabled={status === "sending"}>
-            {status === "sending" ? "Opening secure checkout…" : CONSULT_BUTTON_LABEL}
+          <Button type="submit" className="h-auto min-h-11 whitespace-normal px-5 py-2.5 font-semibold" disabled={status === "sending" || !quoted.ok}>
+            {status === "sending" ? "Opening secure checkout…" : quoted.ok ? quoted.quote.buttonLabel : "Continue to payment"}
           </Button>
         </form>
       )}

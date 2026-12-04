@@ -7,7 +7,7 @@ import {
   resetResultsEmailGuard,
 } from "@/lib/results-email-guard";
 import { deliverProspectEmail, renderProspectResultsEmail } from "@/lib/results-email";
-import { CONSULT_BUTTON_LABEL, CONSULT_PRICE_LABEL } from "@/lib/consult-copy";
+import { PLAN_EMAIL_LINK_LABEL } from "@/lib/plan-pricing";
 import { RESULTS_CAVEAT, scoreAssessment } from "@/lib/scoring";
 import { CONTACT_EMAIL } from "@/lib/site-contact";
 
@@ -28,10 +28,12 @@ describe("prospect results email", () => {
     assert.match(email.text, new RegExp(RESULTS_CAVEAT.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
     assert.match(email.text, /Don't know \/ not enough information/);
     assert.match(email.html, /80% — Scale Ready/);
-    assert.match(email.text, /Your two biggest gaps are HR Foundation and Compliance and Leadership and Accountability\./);
-    assert.match(email.text, new RegExp(CONSULT_PRICE_LABEL.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
-    assert.match(email.text, new RegExp(CONSULT_BUTTON_LABEL.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
-    assert.match(email.html, /\$249/);
+    assert.match(email.text, /If you want a 90-day HR project plan for HR Foundation and Compliance and Leadership and Accountability, plus a 60-minute walkthrough call, the fee is \$249\./);
+    assert.match(email.text, /Three areas are \$378, with a 90-minute walkthrough call\./);
+    assert.match(email.text, /Four areas are \$449, including a 120-minute walkthrough call\./);
+    assert.match(email.text, new RegExp(PLAN_EMAIL_LINK_LABEL.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+    assert.equal(email.text.includes("$507"), false);
+    assert.equal(email.text.includes("calendar.app.google"), false);
     assert.equal(email.text.toLowerCase().includes("complimentary"), false);
     assert.equal(email.text.includes("calendar.app.google"), false);
     assert.match(email.text, new RegExp(CONTACT_EMAIL));
@@ -52,8 +54,11 @@ describe("prospect results email", () => {
     assert.equal(email.text.includes("Areas worth exploring"), false);
     assert.equal(email.text.includes("Scale Ready"), false);
     assert.equal(email.text.includes("% —"), false);
-    assert.match(email.text, /\$249/);
-    assert.match(email.text, /A 90-day plan for the areas that need attention\./);
+    assert.match(email.text, /When you have a moment, you can go back and answer more of the statements/);
+    assert.match(email.text, /call \(707\) 722-5347/);
+    assert.equal(email.text.includes("$249"), false);
+    assert.equal(email.text.includes("$378"), false);
+    assert.equal(email.text.includes("calendar.app.google"), false);
     assert.equal(email.text.toLowerCase().includes("complimentary"), false);
     assert.match(email.html, /Not enough information/);
   });
@@ -68,7 +73,7 @@ describe("prospect results email", () => {
       firstName: "Jordan",
       scores: scoreAssessment(fill("agree", overrides), []),
     });
-    const section = email.text.split("Results in six key areas:")[1]?.split("Your two biggest gaps")[0] ?? "";
+    const section = email.text.split("Results in six key areas:")[1]?.split("A 90-day HR project plan")[0] ?? "";
     const hiringAt = section.indexOf("Hiring, Onboarding and Retention");
     const foundationAt = section.indexOf("HR Foundation and Compliance");
     assert.ok(hiringAt >= 0 && foundationAt >= 0);

@@ -7,8 +7,7 @@ import { HrisResultsBlock } from "@/components/hris-results-block";
 import { SystemsMap } from "@/components/systems-map";
 import { SystemsScoreCard } from "@/components/systems-score-card";
 import { SubmitConsent } from "@/components/submit-consent";
-import { BookingSoonerNote } from "@/components/booking-cta";
-import { ConsultOffer, ConsultOfferLink } from "@/components/consult-offer";
+import { PlanAreaOffer } from "@/components/plan-area-offer";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -25,7 +24,8 @@ import {
   prioritiesFingerprint,
   systemsFingerprint,
 } from "@/lib/assessment-lead";
-import { consultGapNames } from "@/lib/consult-copy";
+import { complianceCategoryIds, PLAN_MAX_NOTICE } from "@/lib/plan-pricing";
+import { CONTACT_EMAIL, CONTACT_PHONE_DISPLAY, CONTACT_PHONE_TEL } from "@/lib/site-contact";
 import { formatWhatMatters } from "@/lib/form-payloads";
 import { AutoEmailResults } from "@/components/auto-email-results";
 import {
@@ -40,6 +40,7 @@ import type { SystemsContext } from "@/lib/systems-score";
 import {
   clearProgress,
   clearResults,
+  emptyRecord,
   loadResults,
   saveResults,
   type AssessmentRecord,
@@ -49,9 +50,11 @@ import { cn } from "@/lib/utils";
 export function ResultsView({
   rateLimited = false,
   systemsMapEnabled = false,
+  submissionId = "",
 }: {
   rateLimited?: boolean;
   systemsMapEnabled?: boolean;
+  submissionId?: string;
 }) {
   const [record, setRecord] = useState<AssessmentRecord | null>(null);
   const [ready, setReady] = useState(false);
@@ -65,27 +68,82 @@ export function ResultsView({
   );
   const [systemsError, setSystemsError] = useState("");
   const sendingFingerprint = useRef<string | null>(null);
+  const [selectedAreas, setSelectedAreas] = useState<string[]>([]);
+  const [areaNotice, setAreaNotice] = useState("");
+  const seededAreas = useRef(false);
 
   useEffect(() => {
-    const loaded = loadResults();
-    if (loaded && !loaded.submissionId) {
-      loaded.submissionId = crypto.randomUUID();
-      saveResults(loaded);
+    let cancelled = false;
+    async function load() {
+      let loaded = loadResults();
+      if (submissionId && loaded?.submissionId !== submissionId) {
+        try {
+          const response = await fetch(
+            `/api/results-record?submission=${encodeURIComponent(submissionId)}`
+          );
+          if (response.ok) {
+            const body = (await response.json()) as {
+              record?: {
+                submissionId: string;
+                likert: AssessmentRecord["likert"];
+                risks: string[];
+                firstName: string;
+                lastName: string;
+                email: string;
+                savedAt: string;
+              };
+            };
+            if (body.record) {
+              loaded = {
+                ...emptyRecord(),
+                likert: body.record.likert,
+                risks: body.record.risks,
+                contact: {
+                  ...emptyRecord().contact,
+                  firstName: body.record.firstName,
+                  lastName: body.record.lastName,
+                  email: body.record.email,
+                },
+                submissionId: body.record.submissionId,
+                completedAt: body.record.savedAt,
+              };
+              saveResults(loaded);
+            }
+          }
+        } catch {
+          // Keep the copy already stored in this browser.
+        }
+      }
+      if (cancelled) return;
+      if (loaded && !loaded.submissionId) {
+        loaded.submissionId = crypto.randomUUID();
+        saveResults(loaded);
+      }
+      setRecord(loaded);
+      if (rateLimited) {
+        setLeadLimited(true);
+        setPriorityStatus(loaded?.prioritiesSubmittedAt ? "sent" : "limited");
+      } else if (loaded?.prioritiesSubmittedAt) {
+        setPriorityStatus("sent");
+      }
+      setReady(true);
     }
-    setRecord(loaded);
-    if (rateLimited) {
-      setLeadLimited(true);
-      setPriorityStatus(loaded?.prioritiesSubmittedAt ? "sent" : "limited");
-    } else if (loaded?.prioritiesSubmittedAt) {
-      setPriorityStatus("sent");
-    }
-    setReady(true);
-  }, [rateLimited]);
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [rateLimited, submissionId]);
 
   const scores = useMemo(() => {
     if (!record?.completedAt) return null;
     return scoreAssessment(record.likert, record.risks);
   }, [record]);
+
+  useEffect(() => {
+    if (seededAreas.current || !scores?.overallAvailable) return;
+    seededAreas.current = true;
+    setSelectedAreas(scores.areasWorthExploring.map((area) => area.id));
+  }, [scores]);
 
   if (!ready) {
     return (
@@ -120,10 +178,7 @@ export function ResultsView({
 
   const copy = scores.tier ? resultCopy(scores.tier) : null;
   const firstName = record.contact.firstName.trim() || "there";
-  const consultHref = record.submissionId
-    ? `/assessment/consult?assessmentId=${encodeURIComponent(record.submissionId)}`
-    : "/assessment/consult";
-  const gapNames = consultGapNames(scores);
+  const recommendedAreas = complianceCategoryIds(record.risks);
 
   function persist(next: AssessmentRecord) {
     setRecord(next);
@@ -421,7 +476,17 @@ export function ResultsView({
               Please do not submit employee names, medical information or
               confidential details through this assessment.
             </p>
-            <ConsultOfferLink className="mt-2" href={consultHref} onClick={onScheduleClick} />
+            <p>
+              Email{" "}
+              <a className="font-semibold text-forest underline-offset-4 hover:underline" href={`mailto:${CONTACT_EMAIL}`}>
+                {CONTACT_EMAIL}
+              </a>{" "}
+              or call{" "}
+              <a className="font-semibold text-forest underline-offset-4 hover:underline" href={`tel:${CONTACT_PHONE_TEL}`}>
+                {CONTACT_PHONE_DISPLAY}
+              </a>
+              .
+            </p>
           </CardContent>
         </Card>
       )}
@@ -654,8 +719,33 @@ export function ResultsView({
         )}
       </section>
 
-      <ConsultOffer gapNames={gapNames} href={consultHref} onContinue={onScheduleClick} />
-      <BookingSoonerNote className="mt-3" />
+      {scores.overallAvailable ? (
+        <PlanAreaOffer
+          areas={scores.categories.map((area) => ({
+            id: area.id,
+            name: area.name,
+            percent: area.displayPercent,
+            recommended: recommendedAreas.has(area.id),
+          }))}
+          selected={selectedAreas}
+          notice={areaNotice}
+          assessmentId={record.submissionId ?? ""}
+          email={record.contact.email}
+          name={`${record.contact.firstName} ${record.contact.lastName}`.trim()}
+          onToggle={(id) => {
+            setAreaNotice("");
+            setSelectedAreas((current) => {
+              if (current.includes(id)) return current.filter((areaId) => areaId !== id);
+              if (current.length >= 4) {
+                setAreaNotice(PLAN_MAX_NOTICE);
+                return current;
+              }
+              return [...current, id];
+            });
+          }}
+          onContinue={onScheduleClick}
+        />
+      ) : null}
 
       <div className="mt-8 flex flex-col gap-3 sm:flex-row">
         <Button

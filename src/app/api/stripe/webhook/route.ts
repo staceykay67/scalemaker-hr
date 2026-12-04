@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { fulfillConsultCheckoutEvent } from "@/lib/consult-fulfillment";
+import { sendClientPlanConfirmation } from "@/lib/plan-mail";
 import { getConsultStore } from "@/lib/consult-store";
 import { getStripe } from "@/lib/stripe-client";
 
@@ -28,7 +29,19 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const result = await fulfillConsultCheckoutEvent(getConsultStore(), event);
+    const store = getConsultStore();
+    const result = await fulfillConsultCheckoutEvent(store, event);
+    if (result.paid && !result.alreadyPaid && result.assessmentId) {
+      const record = await store.getByAssessmentId(result.assessmentId);
+      if (record) {
+        try {
+          await sendClientPlanConfirmation(record);
+        } catch (error) {
+          console.info("Client plan confirmation was not sent.");
+          console.info(error instanceof Error ? error.name : "Error");
+        }
+      }
+    }
     return NextResponse.json({ received: true, ...result });
   } catch (error) {
     console.info("Stripe webhook fulfillment failed.");

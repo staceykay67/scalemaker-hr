@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, it } from "node:test";
 import { NextRequest } from "next/server";
 import { POST } from "@/app/api/consult/intake/route";
 import { sampleIntake } from "@/lib/consult-intake";
+import { setPublicPageLookupForTests } from "@/lib/public-page";
 import { getConsultStore, resetConsultStoreForTests } from "@/lib/consult-store";
 
 const originalEnv = { ...process.env };
@@ -41,12 +42,14 @@ describe("POST /api/consult/intake", () => {
     clearMailEnv();
     process.env.FORMSPREE_ASSESSMENT_ID = "test-assessment-form";
     resetConsultStoreForTests();
+    setPublicPageLookupForTests(async () => ["93.184.216.34"]);
   });
 
   afterEach(() => {
     process.env = { ...originalEnv };
     globalThis.fetch = originalFetch;
     console.warn = originalWarn;
+    setPublicPageLookupForTests(null);
   });
 
   it("rejects an unpaid assessment and an invalid intake", async () => {
@@ -90,6 +93,7 @@ describe("POST /api/consult/intake", () => {
     assert.equal(sent[0].body.email, "jordan@example.com");
     assert.match(sent[0].body.message ?? "", new RegExp(`Assessment ID: ${assessmentId}`));
     assert.match(sent[0].body.message ?? "", /Headcount: 18 full-time/);
+    assert.match(sent[0].body.message ?? "", /plan draft/i);
     const stored = await getConsultStore().getByAssessmentId(assessmentId);
     assert.equal(stored?.intake?.legalName, "Jordan Lee");
   });
@@ -112,7 +116,7 @@ describe("POST /api/consult/intake", () => {
       return new Response("{}", { status: 200 });
     }) as typeof fetch;
 
-    const response = await POST(request({ assessmentId, intake: sampleIntake() }));
+    const response = await POST(request({ assessmentId, intake: sampleIntake({ website: "" }) }));
     const body = (await response.json()) as { ok?: boolean; notified?: boolean };
     assert.equal(response.status, 200);
     assert.equal(body.ok, true);

@@ -28,7 +28,10 @@ export default function HomePage() {
                 Explore your HR readiness
               </span>
               <span className="mt-2 block text-sm leading-relaxed text-forest/80">
-                Take the complimentary 5–7 minute assessment.
+                Free, about 10 minutes. 18 statements across six areas. Instant scored results, yours to keep.
+              </span>
+              <span className="mt-2 block text-xs leading-relaxed text-forest/70">
+                Developed by Stacey Kay, MHR, SPHR, SHRM-SCP, from more than two decades of leading HR in multi-site healthcare organizations.*
               </span>
             </Link>
             <Link

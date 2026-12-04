@@ -1,11 +1,9 @@
 import {
-  CONSULT_BUTTON_LABEL,
-  CONSULT_CREDIT_NOTE,
-  CONSULT_PRICE_LABEL,
-  consultGapNames,
-  consultOfferCopy,
-  consultStartUrl,
-} from "@/lib/consult-copy";
+  INSUFFICIENT_RESULTS_CLOSE,
+  PLAN_EMAIL_LINK_LABEL,
+  PLAN_OFFER_HEADING,
+  scoredPlanOfferText,
+} from "@/lib/plan-pricing";
 import { sendResendEmail } from "@/lib/resend";
 import {
   DONT_KNOW_LABEL,
@@ -49,36 +47,38 @@ function areaLine(area: AssessmentScores["categories"][number]): string {
   return `${area.name}: ${area.displayPercent}%${note}`;
 }
 
-function consultOfferParts(input: {
+function resultsOfferUrl(origin: string | undefined, assessmentId?: string): string {
+  const base = (origin?.trim() || "http://127.0.0.1:43127").replace(/\/$/, "");
+  const url = new URL("/assessment/results", base);
+  if (assessmentId?.trim()) url.searchParams.set("submission", assessmentId.trim());
+  return url.toString();
+}
+
+function planOfferParts(input: {
   scores: AssessmentScores;
   assessmentId?: string;
-  email?: string;
-  name?: string;
+  origin?: string;
 }): { text: string[]; html: string[] } {
-  const gaps = consultGapNames(input.scores);
-  const copy = consultOfferCopy(gaps);
-  const consultUrl = consultStartUrl({
-    assessmentId: input.assessmentId,
-    email: input.email,
-    name: input.name,
-  });
+  if (!input.scores.overallAvailable || input.scores.areasWorthExploring.length < 2) {
+    return {
+      text: [INSUFFICIENT_RESULTS_CLOSE],
+      html: [`<p>${escapeHtml(INSUFFICIENT_RESULTS_CLOSE)}</p>`],
+    };
+  }
+  const [first, second] = input.scores.areasWorthExploring;
+  const url = resultsOfferUrl(input.origin, input.assessmentId);
+  const text = scoredPlanOfferText(first.name, second.name, url);
   return {
-    text: [
-      copy.heading,
-      "",
-      copy.body,
-      "",
-      CONSULT_PRICE_LABEL,
-      `${CONSULT_BUTTON_LABEL}: ${consultUrl}`,
-      "",
-      CONSULT_CREDIT_NOTE,
-    ],
+    text,
     html: [
-      `<p style="font-weight:700;color:#0b422c;">${escapeHtml(copy.heading)}</p>`,
-      `<p>${escapeHtml(copy.body)}</p>`,
-      `<p style="font-size:20px;font-weight:700;color:#0b422c;">${escapeHtml(CONSULT_PRICE_LABEL)}</p>`,
-      `<p><a href="${escapeHtml(consultUrl)}" style="display:inline-block;background:#0b422c;color:#ffffff;text-decoration:none;padding:12px 18px;border-radius:8px;font-family:Arial,sans-serif;font-weight:700;">${escapeHtml(CONSULT_BUTTON_LABEL)}</a></p>`,
-      `<p>${escapeHtml(CONSULT_CREDIT_NOTE)}</p>`,
+      `<p style="font-weight:700;color:#0b422c;">${escapeHtml(PLAN_OFFER_HEADING)}</p>`,
+      ...text
+        .filter((line) => line && line !== PLAN_OFFER_HEADING)
+        .map((line) =>
+          line === url
+            ? `<p><a href="${escapeHtml(url)}" style="display:inline-block;background:#0b422c;color:#ffffff;text-decoration:none;padding:12px 18px;border-radius:8px;font-family:Arial,sans-serif;font-weight:700;">${escapeHtml(PLAN_EMAIL_LINK_LABEL)}</a></p>`
+            : `<p>${escapeHtml(line)}</p>`
+        ),
     ],
   };
 }
@@ -88,17 +88,17 @@ export function renderProspectResultsEmail(input: {
   lastName?: string;
   email?: string;
   assessmentId?: string;
+  origin?: string;
   scores: AssessmentScores;
 }): ProspectEmail {
   const scores = input.scores;
   const greetingName = input.firstName?.trim() || "there";
   const thanks = `Thank you for completing the People & Growth Readiness Assessment.`;
   const areas = [...scores.categories].sort(compareAreasWeakestToStrongest).map(areaLine);
-  const offer = consultOfferParts({
+  const offer = planOfferParts({
     scores,
     assessmentId: input.assessmentId,
-    email: input.email,
-    name: `${input.firstName ?? ""} ${input.lastName ?? ""}`.trim(),
+    origin: input.origin,
   });
   const gaps = scores.categories
     .filter((area) => !area.enough)
@@ -262,6 +262,7 @@ export function prospectEmailForLead(input: {
   lastName?: string;
   email?: string;
   assessmentId?: string;
+  origin?: string;
   likert: Record<string, string | undefined>;
   risks: string[];
 }): ProspectEmail {
@@ -270,6 +271,7 @@ export function prospectEmailForLead(input: {
     lastName: input.lastName,
     email: input.email,
     assessmentId: input.assessmentId,
+    origin: input.origin,
     scores: scoreAssessment(input.likert, input.risks),
   });
 }

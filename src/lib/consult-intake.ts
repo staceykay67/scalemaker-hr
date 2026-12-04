@@ -1,3 +1,5 @@
+import { normalizeCompanyWebsite } from "@/lib/company-website";
+
 export const BUDGET_OPTIONS = [
   "Under $2,500",
   "$2,500–$7,500",
@@ -171,10 +173,9 @@ export function validateIntake(input: unknown): IntakeValidation {
   const value = emptyIntake();
 
   value.legalName = requireText(fields, source, "legalName", "the legal name", 200);
-  value.website = requireText(fields, source, "website", "the website", 200);
-  if (value.website && /\s/.test(value.website)) {
-    fields.website = "Enter a website without spaces.";
-  }
+  const website = normalizeCompanyWebsite(text(source.website));
+  if (!website.ok) fields.website = website.error;
+  else value.website = website.url;
   value.industry = requireText(fields, source, "industry", "the industry", 200);
   value.statesLocations = requireText(
     fields,

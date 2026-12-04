@@ -24,7 +24,7 @@ The assessment follows the company’s complimentary assessment spec: business-p
   - 65–79% Developing
   - 45–64% Growth Constrained
   - Below 45% Foundation at Risk
-- Book a paid 90-day project-plan consult from the results page ($249, shown only there and in the results email)
+- Book a paid 90-day project plan from the results page (2 areas $249, 3 areas $378, 4 areas $449, shown only there, in the results email, and on the payment confirmation)
 - Use the footer scheduling link, which still opens the Google appointment page
 
 This is the assessment experience itself. It does not replace ScoreApp’s email automations, CRM, or PDF reports. Results are calculated in the browser. Progress and results are also saved in the visitor’s browser so they can return to the results page.

@@ -9,6 +9,8 @@ export type ConsultRecord = {
   paidAt: string | null;
   bookingClickedAt: string | null;
   intake: IntakeAnswers | null;
+  selectedAreas: string[];
+  amountCents: number | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -18,6 +20,8 @@ export type PendingConsult = {
   email: string;
   customerName: string;
   stripeSessionId: string;
+  selectedAreas: string[];
+  amountCents: number;
 };
 
 export type PaidConsult = {
@@ -25,6 +29,8 @@ export type PaidConsult = {
   email: string;
   customerName: string;
   stripeSessionId: string;
+  selectedAreas?: string[];
+  amountCents?: number | null;
 };
 
 export interface ConsultStore {
@@ -53,6 +59,8 @@ export class MemoryConsultStore implements ConsultStore {
       paidAt: existing?.paidAt ?? null,
       bookingClickedAt: existing?.bookingClickedAt ?? null,
       intake: existing?.intake ?? null,
+      selectedAreas: existing?.paidAt ? existing.selectedAreas : input.selectedAreas,
+      amountCents: existing?.paidAt ? existing.amountCents : input.amountCents,
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
     };
@@ -75,6 +83,8 @@ export class MemoryConsultStore implements ConsultStore {
       paidAt: now,
       bookingClickedAt: existing?.bookingClickedAt ?? null,
       intake: existing?.intake ?? null,
+      selectedAreas: input.selectedAreas?.length ? input.selectedAreas : existing?.selectedAreas ?? [],
+      amountCents: input.amountCents ?? existing?.amountCents ?? null,
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
     };
@@ -121,6 +131,8 @@ type ConsultRow = {
   paid_at: Date | string | null;
   booking_clicked_at: Date | string | null;
   intake: IntakeAnswers | string | null;
+  selected_areas: string | null;
+  amount_cents: number | null;
   created_at: Date | string;
   updated_at: Date | string;
 };
@@ -152,6 +164,11 @@ function mapRow(row: ConsultRow): ConsultRecord {
     paidAt: iso(row.paid_at),
     bookingClickedAt: iso(row.booking_clicked_at),
     intake: readIntake(row.intake),
+    selectedAreas: (row.selected_areas ?? "")
+      .split(",")
+      .map((area) => area.trim())
+      .filter(Boolean),
+    amountCents: typeof row.amount_cents === "number" ? row.amount_cents : null,
     createdAt: iso(row.created_at) ?? new Date().toISOString(),
     updatedAt: iso(row.updated_at) ?? new Date().toISOString(),
   };
@@ -170,8 +187,10 @@ export class PostgresConsultStore implements ConsultStore {
 
   async upsertPending(input: PendingConsult): Promise<ConsultRecord> {
     const result = await this.pool.query<ConsultRow>(
-      `INSERT INTO consults (assessment_id, email, customer_name, stripe_session_id)
-       VALUES ($1, $2, $3, $4)
+      `INSERT INTO consults (
+         assessment_id, email, customer_name, stripe_session_id, selected_areas, amount_cents
+       )
+       VALUES ($1, $2, $3, $4, $5, $6)
        ON CONFLICT (assessment_id) DO UPDATE SET
          email = EXCLUDED.email,
          customer_name = CASE
@@ -182,9 +201,24 @@ export class PostgresConsultStore implements ConsultStore {
            WHEN consults.paid_at IS NULL THEN EXCLUDED.stripe_session_id
            ELSE consults.stripe_session_id
          END,
+         selected_areas = CASE
+           WHEN consults.paid_at IS NULL THEN EXCLUDED.selected_areas
+           ELSE consults.selected_areas
+         END,
+         amount_cents = CASE
+           WHEN consults.paid_at IS NULL THEN EXCLUDED.amount_cents
+           ELSE consults.amount_cents
+         END,
          updated_at = now()
        RETURNING *`,
-      [input.assessmentId, input.email, input.customerName, input.stripeSessionId]
+      [
+        input.assessmentId,
+        input.email,
+        input.customerName,
+        input.stripeSessionId,
+        input.selectedAreas.join(","),
+        input.amountCents,
+      ]
     );
     return mapRow(result.rows[0]);
   }
@@ -212,17 +246,35 @@ export class PostgresConsultStore implements ConsultStore {
                email = $2,
                customer_name = CASE WHEN $3 <> '' THEN $3 ELSE customer_name END,
                stripe_session_id = COALESCE(stripe_session_id, $4),
+               selected_areas = CASE WHEN $5 <> '' THEN $5 ELSE selected_areas END,
+               amount_cents = COALESCE($6, amount_cents),
                paid_at = now(),
                updated_at = now()
              WHERE assessment_id = $1
              RETURNING *`,
-            [row.assessment_id, input.email || row.email, input.customerName, input.stripeSessionId]
+            [
+              row.assessment_id,
+              input.email || row.email,
+              input.customerName,
+              input.stripeSessionId,
+              input.selectedAreas?.join(",") ?? "",
+              input.amountCents ?? null,
+            ]
           )
         : await client.query<ConsultRow>(
-            `INSERT INTO consults (assessment_id, email, customer_name, stripe_session_id, paid_at)
-             VALUES ($1, $2, $3, $4, now())
+            `INSERT INTO consults (
+               assessment_id, email, customer_name, stripe_session_id, selected_areas, amount_cents, paid_at
+             )
+             VALUES ($1, $2, $3, $4, $5, $6, now())
              RETURNING *`,
-            [input.assessmentId, input.email, input.customerName, input.stripeSessionId]
+            [
+              input.assessmentId,
+              input.email,
+              input.customerName,
+              input.stripeSessionId,
+              input.selectedAreas?.join(",") ?? "",
+              input.amountCents ?? null,
+            ]
           );
       await client.query("COMMIT");
       return { record: mapRow(saved.rows[0]), alreadyPaid: false };

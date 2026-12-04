@@ -1,6 +1,7 @@
 import type Stripe from "stripe";
 import { CONSULT_PRODUCT } from "@/lib/consult-copy";
 import { isAssessmentId } from "@/lib/consult-intake";
+import { quotePlanAreas } from "@/lib/plan-pricing";
 import type { ConsultStore } from "@/lib/consult-store";
 
 export const CONSULT_PAID_EVENT_TYPES = [
@@ -12,6 +13,7 @@ export type FulfillmentResult = {
   handled: boolean;
   paid: boolean;
   alreadyPaid: boolean;
+  assessmentId?: string;
 };
 
 function readSession(object: unknown): {
@@ -22,6 +24,7 @@ function readSession(object: unknown): {
   email: string;
   customerName: string;
   product: string;
+  areas: string;
 } | null {
   if (!object || typeof object !== "object") return null;
   const session = object as Stripe.Checkout.Session;
@@ -42,6 +45,7 @@ function readSession(object: unknown): {
     email,
     customerName,
     product: metadata.product?.trim() ?? "",
+    areas: metadata.areas?.trim() ?? "",
   };
 }
 
@@ -74,11 +78,19 @@ export async function fulfillConsultCheckoutEvent(
     return { handled: false, paid: false, alreadyPaid: false };
   }
 
+  const quoted = quotePlanAreas(session.areas);
   const result = await store.markPaid({
     assessmentId: session.assessmentId,
     email: session.email.toLowerCase(),
     customerName: session.customerName,
     stripeSessionId: session.id,
+    selectedAreas: quoted.ok ? quoted.quote.areas : undefined,
+    amountCents: quoted.ok ? quoted.quote.amountCents : undefined,
   });
-  return { handled: true, paid: true, alreadyPaid: result.alreadyPaid };
+  return {
+    handled: true,
+    paid: true,
+    alreadyPaid: result.alreadyPaid,
+    assessmentId: result.record.assessmentId,
+  };
 }

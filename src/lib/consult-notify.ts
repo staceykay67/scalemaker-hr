@@ -10,6 +10,7 @@ export function consultIntakeMessage(input: {
   email: string;
   stripeSessionId: string | null;
   answers: IntakeAnswers;
+  draftNote?: string;
 }): { subject: string; text: string } {
   const text = [
     "Plan B Business Profile",
@@ -18,6 +19,8 @@ export function consultIntakeMessage(input: {
     `Stripe session: ${input.stripeSessionId ?? "(not recorded)"}`,
     "",
     intakeSummary(input.answers),
+    "",
+    input.draftNote?.trim() || "The plan draft was not generated.",
   ].join("\n");
   return { subject: consultIntakeSubject(input.assessmentId), text };
 }
@@ -32,6 +35,7 @@ export async function deliverConsultIntakeEmail(input: {
   email: string;
   stripeSessionId: string | null;
   answers: IntakeAnswers;
+  draftNote?: string;
 }): Promise<{ ok: boolean; status: number; error?: string; skipped?: "not-configured" }> {
   const endpoint = consultNotifyEndpoint();
   if (!endpoint) {

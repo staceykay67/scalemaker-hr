@@ -23,9 +23,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: parsed.error }, { status: 400 });
   }
 
-  const priceId = process.env.STRIPE_CONSULT_PRICE_ID?.trim();
   const testCreator = consultSessionCreatorForTests();
-  if (!priceId || (!testCreator && !process.env.STRIPE_SECRET_KEY?.trim())) {
+  if (!testCreator && !process.env.STRIPE_SECRET_KEY?.trim()) {
     return NextResponse.json(
       { ok: false, error: "Checkout is not available yet." },
       { status: 503 }
@@ -49,7 +48,7 @@ export async function POST(request: NextRequest) {
         ((params, options) => getStripe().checkout.sessions.create(params, options)),
       store,
       origin: request.nextUrl.origin,
-      priceId,
+      quote: parsed.quote,
       assessmentId: parsed.assessmentId,
       email: parsed.email,
       name: parsed.name,

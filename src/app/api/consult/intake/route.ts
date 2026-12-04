@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { deliverConsultIntakeEmail } from "@/lib/consult-notify";
-import { isAssessmentId, validateIntake } from "@/lib/consult-intake";
+import { isAssessmentId, validateIntake, type IntakeAnswers } from "@/lib/consult-intake";
+import { preparePlanDraft } from "@/lib/plan-draft";
+import { sendPlanDraftToStacey } from "@/lib/plan-mail";
+import { quotePlanAreas } from "@/lib/plan-pricing";
+import { readResultsRecord } from "@/lib/results-record";
+import { scoreAssessment } from "@/lib/scoring";
 import { getConsultStore } from "@/lib/consult-store";
 
 export const dynamic = "force-dynamic";
@@ -42,12 +47,28 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const draft = await buildDraft(saved.assessmentId, saved.selectedAreas, validated.value, source);
+  if (draft.draft) {
+    try {
+      const mailed = await sendPlanDraftToStacey({
+        assessmentId,
+        customerEmail: saved.email,
+        draft: draft.draft,
+      });
+      if (mailed.ok) draft.note = "A plan draft was emailed to Stacey only.";
+      else draft.note = `${draft.note} The draft email did not send.`;
+    } catch {
+      draft.note = "The plan draft was written, but the draft email did not send.";
+    }
+  }
+
   try {
     const sent = await deliverConsultIntakeEmail({
       assessmentId,
       email: saved.email,
       stripeSessionId: saved.stripeSessionId,
       answers: validated.value,
+      draftNote: draft.note,
     });
     if (sent.skipped === "not-configured") {
       return NextResponse.json({ ok: true, notified: false });
@@ -62,4 +83,41 @@ export async function POST(request: NextRequest) {
   }
 
   return NextResponse.json({ ok: true });
+}
+
+async function buildDraft(
+  assessmentId: string,
+  areas: string[],
+  answers: IntakeAnswers,
+  source: Record<string, unknown>
+): Promise<{ draft: string | null; note: string }> {
+  try {
+    const stored = await readResultsRecord(assessmentId);
+    const likert = stored?.likert ?? answeredLikert(source.likert);
+    const risks = stored?.risks ?? (Array.isArray(source.risks) ? source.risks.map(String) : []);
+    let scoresText = "";
+    if (Object.keys(likert).length > 0) {
+      const scores = scoreAssessment(likert, risks);
+      scoresText = scores.categories
+        .map((area) => `${area.name}: ${area.displayPercent === null ? "not scored" : `${area.displayPercent}%`}`)
+        .join("\n");
+    }
+    const quoted = quotePlanAreas(areas);
+    return await preparePlanDraft({
+      answers,
+      areaNames: quoted.ok ? quoted.quote.areaNames : [],
+      scoresText,
+    });
+  } catch {
+    return { draft: null, note: "The plan draft was not generated." };
+  }
+}
+
+function answeredLikert(value: unknown): Record<string, string> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const likert: Record<string, string> = {};
+  for (const [key, answer] of Object.entries(value)) {
+    if (typeof answer === "string" && answer.trim()) likert[key] = answer;
+  }
+  return likert;
 }
