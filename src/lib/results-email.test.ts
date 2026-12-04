@@ -99,8 +99,32 @@ describe("prospect results email", () => {
 });
 
 describe("results email idempotency", () => {
+  const redisKeys = [
+    "KV_REST_API_URL",
+    "KV_REST_API_TOKEN",
+    "UPSTASH_REDIS_REST_URL",
+    "UPSTASH_REDIS_REST_TOKEN",
+  ] as const;
+  const savedRedis: Partial<Record<(typeof redisKeys)[number], string | undefined>> = {};
+
   it("sends once per submission and allows one failed retry", async () => {
+    for (const key of redisKeys) {
+      savedRedis[key] = process.env[key];
+      delete process.env[key];
+    }
     resetResultsEmailGuard();
+    try {
+    await runMemoryIdempotency();
+    } finally {
+      for (const key of redisKeys) {
+        if (savedRedis[key] === undefined) delete process.env[key];
+        else process.env[key] = savedRedis[key];
+      }
+    }
+  });
+});
+
+async function runMemoryIdempotency() {
     const first = await claimResultsEmail("sub-retry");
     assert.equal(first.action, "send");
     const busy = await claimResultsEmail("sub-retry");
@@ -121,5 +145,4 @@ describe("results email idempotency", () => {
     await finishResultsEmail("sub-once", "sent");
     const replay = await claimResultsEmail("sub-once");
     assert.equal(replay.action, "already-sent");
-  });
-});
+}

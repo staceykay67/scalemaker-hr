@@ -1,24 +1,50 @@
 import { NextRequest, NextResponse } from "next/server";
+import {
+  claimResultsEmail,
+  finishResultsEmail,
+  publicResultsEmailError,
+} from "@/lib/results-email-guard";
+import { deliverProspectEmail, prospectEmailForLead, RESULTS_UNAVAILABLE } from "@/lib/results-email";
 
+export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-import { claimResultsEmail, finishResultsEmail } from "@/lib/results-email-guard";
-import { deliverProspectEmail, prospectEmailForLead } from "@/lib/results-email";
 
 const FAILURE =
   "We couldn't email your results just now. Please try again.";
+
+function answeredLikert(value: unknown): Record<string, string> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const likert: Record<string, string> = {};
+  for (const [key, answer] of Object.entries(value)) {
+    if (typeof answer === "string" && answer.trim()) likert[key] = answer;
+  }
+  return likert;
+}
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const contact = body?.contact ?? {};
-    const email = typeof contact.email === "string" ? contact.email.trim() : "";
+    const contactEmail = typeof contact.email === "string" ? contact.email.trim() : "";
+    const topLevelEmail = typeof body?.email === "string" ? body.email.trim() : "";
+    const email = contactEmail || topLevelEmail;
     const firstName = typeof contact.firstName === "string" ? contact.firstName : "";
     const submissionId = typeof body?.submissionId === "string" ? body.submissionId.trim() : "";
     if (!email || !submissionId) {
       return NextResponse.json(
         { ok: false, error: "Missing the email or submission id.", retryAllowed: false },
         { status: 400 }
+      );
+    }
+
+    // Results are not stored on the server. The page sends the answers it
+    // still has. An id alone means that copy is missing or expired.
+    const likert = answeredLikert(body?.likert);
+    const risks = Array.isArray(body?.risks) ? body.risks.map(String) : [];
+    if (Object.keys(likert).length === 0) {
+      return NextResponse.json(
+        { ok: false, error: RESULTS_UNAVAILABLE, retryAllowed: false, code: "results_unavailable" },
+        { status: 404 }
       );
     }
 
@@ -44,9 +70,6 @@ export async function POST(request: NextRequest) {
     }
 
     const lastName = typeof contact.lastName === "string" ? contact.lastName : "";
-    const likert =
-      body?.likert && typeof body.likert === "object" ? (body.likert as Record<string, string>) : {};
-    const risks = Array.isArray(body?.risks) ? body.risks.map(String) : [];
     const message = prospectEmailForLead({
       firstName,
       lastName,
@@ -68,14 +91,15 @@ export async function POST(request: NextRequest) {
       await finishResultsEmail(submissionId, "sent");
       return NextResponse.json({ ok: true, sentTo: email });
     } catch (error) {
-      console.info("Prospect results email failed.", error);
+      console.error(`Prospect results email failed. ${publicResultsEmailError(error)}`);
       const finished = await finishResultsEmail(submissionId, "failed");
       return NextResponse.json(
         { ok: false, error: FAILURE, retryAllowed: finished.attempts < 2 },
         { status: 502 }
       );
     }
-  } catch {
+  } catch (error) {
+    console.error(`Results email request failed. ${publicResultsEmailError(error)}`);
     return NextResponse.json(
       { ok: false, error: "Could not email these results.", retryAllowed: true },
       { status: 400 }

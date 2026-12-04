@@ -19,6 +19,9 @@ import {
 } from "@/lib/scoring";
 import { CONTACT_EMAIL, CREDENTIALS_LINE } from "@/lib/site-contact";
 
+export const RESULTS_UNAVAILABLE =
+  "These results aren't available. They may have expired. Open your results page and try again.";
+
 export const RESULTS_FROM = "Scalemaker HR <results@scalemakerhr.com>";
 export const RESULTS_REPLY_TO = CONTACT_EMAIL;
 export const RESULTS_SITE = "https://scalemakerhr.com";

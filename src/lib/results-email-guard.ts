@@ -60,6 +60,13 @@ async function claimMemory(id: string): Promise<ResultsEmailClaim> {
   return run;
 }
 
+function finishMemory(id: string, outcome: "sent" | "failed"): { attempts: number } {
+  const record = memoryRecord(id);
+  record.locked = false;
+  if (outcome === "sent") record.sent = true;
+  return { attempts: record.attempts };
+}
+
 export async function finishResultsEmail(
   submissionId: string,
   outcome: "sent" | "failed"
@@ -67,24 +74,47 @@ export async function finishResultsEmail(
   const id = normalizeId(submissionId);
   if (!id) return { attempts: 2 };
   if (hasRedisEnv()) {
-    const redis = redisClient();
-    if (outcome === "sent") {
-      await redis.set(`${SENT_PREFIX}${id}`, "1", { ex: SENT_SECONDS });
+    try {
+      const redis = redisClient();
+      if (outcome === "sent") {
+        await redis.set(`${SENT_PREFIX}${id}`, "1", { ex: SENT_SECONDS });
+      }
+      await redis.del(`${LOCK_PREFIX}${id}`);
+      const attempts = Number(await redis.get(`${ATTEMPTS_PREFIX}${id}`)) || 0;
+      return { attempts };
+    } catch (error) {
+      console.error(
+        `Results email guard could not update Redis. ${publicResultsEmailError(error)}`
+      );
     }
-    await redis.del(`${LOCK_PREFIX}${id}`);
-    const attempts = Number(await redis.get(`${ATTEMPTS_PREFIX}${id}`)) || 0;
-    return { attempts };
   }
-  const record = memoryRecord(id);
-  record.locked = false;
-  if (outcome === "sent") record.sent = true;
-  return { attempts: record.attempts };
+  return finishMemory(id, outcome);
+}
+
+export function publicResultsEmailError(error: unknown): string {
+  const name = error instanceof Error && error.name ? error.name : "Error";
+  const message = error instanceof Error ? error.message : "Unknown error";
+  return `${name}: ${message}`
+    .replace(/Bearer\s+\S+/gi, "Bearer [redacted]")
+    .replace(/https?:\/\/\S+/gi, "[url]")
+    .slice(0, 240);
 }
 
 function redisClient(): Redis {
-  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
-  return new Redis({ url: url!, token: token! });
+  const url = (process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || "").trim();
+  const token = (process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || "").trim();
+  // keepAlive defaults to true. On Vercel that sets fetch keepalive, and the
+  // runtime throws TypeError on these POST bodies. The client then retries
+  // five times (backoff sums to about 4.3s) before the error escapes.
+  // Auto-pipelining also splits this claim's read and write into separate
+  // pipelines, so the SET NX result is not a reliable "OK".
+  return new Redis({
+    url,
+    token,
+    keepAlive: false,
+    enableAutoPipelining: false,
+    retry: { retries: 1, backoff: () => 50 },
+  });
 }
 
 async function claimRedis(id: string): Promise<ResultsEmailClaim> {
@@ -112,6 +142,15 @@ async function claimRedis(id: string): Promise<ResultsEmailClaim> {
 export async function claimResultsEmail(submissionId: string): Promise<ResultsEmailClaim> {
   const id = normalizeId(submissionId);
   if (!id) return { action: "exhausted" };
-  if (hasRedisEnv()) return claimRedis(id);
+  if (hasRedisEnv()) {
+    try {
+      return await claimRedis(id);
+    } catch (error) {
+      console.error(
+        `Results email guard could not reach Redis. ${publicResultsEmailError(error)}`
+      );
+      return claimMemory(id);
+    }
+  }
   return claimMemory(id);
 }
