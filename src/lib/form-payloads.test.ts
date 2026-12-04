@@ -47,6 +47,32 @@ describe("contact form payload", () => {
     assert.equal(payload.business, "Northwind");
     assert.equal(payload._subject, "Scalemaker HR website contact");
   });
+
+  it("joins several interests and still accepts a single legacy value", () => {
+    const many = buildContactFormspreePayload({
+      name: "Ada Lovelace",
+      email: "ada@example.com",
+      message: "We need a few things.",
+      interest: ["timekeeping", "consulting", "ats"],
+    });
+    assert.equal(many.interest, "Consulting, ATS, Time Keeping");
+
+    const single = buildContactFormspreePayload({
+      name: "Ada Lovelace",
+      email: "ada@example.com",
+      message: "",
+      interest: "hris",
+    });
+    assert.equal(single.interest, "Scalemaker HRis");
+
+    const both = buildContactFormspreePayload({
+      name: "Ada Lovelace",
+      email: "ada@example.com",
+      message: "",
+      interest: "both",
+    });
+    assert.equal(both.interest, "Consulting, Scalemaker HRis");
+  });
 });
 
 describe("assessment lead payload", () => {

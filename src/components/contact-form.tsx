@@ -5,12 +5,13 @@ import { SubmitConsent } from "@/components/submit-consent";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
+import { CONTACT_INTEREST_OPTIONS, type ContactInterestValue } from "@/lib/contact-interest";
 import {
   CONTACT_HELP_MAX,
   CONTACT_HELP_PLACEHOLDER,
 } from "@/lib/hris-interest";
+import { cn } from "@/lib/utils";
 
 export function ContactForm({ initialTopic = "" }: { initialTopic?: string }) {
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">(
@@ -18,12 +19,18 @@ export function ContactForm({ initialTopic = "" }: { initialTopic?: string }) {
   );
   const [error, setError] = useState("");
   const [help, setHelp] = useState("");
-  const initialInterest = initialTopic === "hris-pilot" || initialTopic === "hris" ? "hris" : "";
-  const [interest, setInterest] = useState(initialInterest);
+  const [interests, setInterests] = useState<ContactInterestValue[]>(
+    initialTopic === "hris-pilot" || initialTopic === "hris" ? ["hris"] : []
+  );
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    if (interests.length === 0) {
+      setStatus("error");
+      setError("Choose at least one option under What are you interested in.");
+      return;
+    }
     setStatus("sending");
     const form = event.currentTarget;
     const data = Object.fromEntries(new FormData(form).entries());
@@ -32,7 +39,7 @@ export function ContactForm({ initialTopic = "" }: { initialTopic?: string }) {
       const response = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+        body: JSON.stringify({ ...data, interest: interests }),
       });
       if (!response.ok) {
         throw new Error("Could not send");
@@ -40,6 +47,7 @@ export function ContactForm({ initialTopic = "" }: { initialTopic?: string }) {
       setStatus("sent");
       form.reset();
       setHelp("");
+      setInterests([]);
     } catch {
       setStatus("error");
       setError(
@@ -73,40 +81,50 @@ export function ContactForm({ initialTopic = "" }: { initialTopic?: string }) {
         <Field label="Email" name="email" type="email" required />
       </div>
       <Field label="Company" name="business" />
-      <div className="space-y-2">
-        <Label htmlFor="interest">
-          What are you interested in? <span className="sr-only">(required)</span>
-        </Label>
-        <RadioGroup
-          id="interest"
-          name="interest"
-          value={interest}
-          onValueChange={setInterest}
-          required
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium text-foreground">
+          What are you interested in? <span className="sr-only">(required, choose every option that applies)</span>
+        </legend>
+        <div
+          className="flex flex-wrap gap-2"
+          role="group"
+          aria-describedby="interest-help"
         >
-          <div className="flex items-center space-x-2">
-            <RadioGroupItem value="consulting" id="interest-consulting" />
-            <Label htmlFor="interest-consulting" className="font-normal cursor-pointer">
-              Consulting
-            </Label>
-          </div>
-          <div className="flex items-center space-x-2">
-            <RadioGroupItem value="hris" id="interest-hris" />
-            <Label htmlFor="interest-hris" className="font-normal cursor-pointer">
-              Scalemaker HRis
-            </Label>
-          </div>
-          <div className="flex items-center space-x-2">
-            <RadioGroupItem value="both" id="interest-both" />
-            <Label htmlFor="interest-both" className="font-normal cursor-pointer">
-              Both
-            </Label>
-          </div>
-        </RadioGroup>
-        <p className="text-xs text-muted-foreground">
-          Not sure yet? Pick the closest. We&apos;ll talk it through.
+          {CONTACT_INTEREST_OPTIONS.map((option) => {
+            const checked = interests.includes(option.value);
+            return (
+              <label
+                key={option.value}
+                className={cn(
+                  "inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-2 text-sm transition-colors",
+                  checked
+                    ? "border-forest bg-[#e7eee9] font-semibold text-forest shadow-[inset_0_-2px_0_0_#0B422C]"
+                    : "border-sage bg-white text-forest hover:border-forest"
+                )}
+              >
+                <input
+                  type="checkbox"
+                  name="interest"
+                  value={option.value}
+                  checked={checked}
+                  onChange={() => {
+                    setInterests((current) =>
+                      current.includes(option.value)
+                        ? current.filter((item) => item !== option.value)
+                        : [...current, option.value]
+                    );
+                  }}
+                  className="size-4 accent-[#0B422C]"
+                />
+                {option.label}
+              </label>
+            );
+          })}
+        </div>
+        <p id="interest-help" className="text-xs text-muted-foreground">
+          Choose every option that fits. Not sure yet? Pick the closest. We&apos;ll talk it through.
         </p>
-      </div>
+      </fieldset>
       <div className="space-y-2">
         <Label htmlFor="message">What can we help you with?</Label>
         <Textarea

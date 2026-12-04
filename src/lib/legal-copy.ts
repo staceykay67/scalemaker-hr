@@ -65,7 +65,7 @@ export const PRIVACY_POLICY: LegalPageCopy = {
         },
         {
           lead: "Your interest in our services.",
-          text: "For example, whether you're interested in consulting, Scalemaker HRis (HRIS), or both; whether you'd like to see Scalemaker HRis in your results review; and what you tell us you need on our contact form.",
+          text: "For example, whether you're interested in consulting, Scalemaker HRis (HRIS), ATS, time keeping, or more than one of those; whether you'd like to see Scalemaker HRis in your results review; and what you tell us you need on our contact form.",
         },
         {
           lead: "Optional HR tools questions.",

@@ -7,7 +7,7 @@ import { contactTopicValue } from "@/lib/hris-interest";
 export const metadata: Metadata = {
   title: "Contact",
   description:
-    "Tell us about your business and whether you're interested in consulting, Scalemaker HRis, or both.",
+    "Tell us about your business and which of consulting, Scalemaker HRis, ATS, or time keeping you'd like to talk about.",
 };
 
 export default async function ContactPage({

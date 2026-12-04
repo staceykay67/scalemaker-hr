@@ -8,6 +8,7 @@ import {
   SCORED_QUESTIONS,
   type LikertValue,
 } from "@/lib/assessment-data";
+import { formatContactInterests } from "@/lib/contact-interest";
 import { contactTopicLabel, hrisInterestLabel } from "@/lib/hris-interest";
 import {
   coverageSummary,
@@ -25,7 +26,7 @@ export type ContactPayloadInput = {
   business?: string;
   message: string;
   topic?: string;
-  interest?: string;
+  interest?: string | readonly string[];
 };
 
 export type AssessmentLeadInput = {
@@ -102,8 +103,7 @@ export function buildContactFormspreePayload(
   const business = compact(input.business);
   const message = compact(input.message);
   const topic = contactTopicLabel(input.topic);
-  const interest = compact(input.interest);
-  const interestLabel = interest === "consulting" ? "Consulting" : interest === "hris" ? "Scalemaker HRis" : interest === "both" ? "Both" : "";
+  const interestLabel = formatContactInterests(input.interest);
 
   const payload: Record<string, string> = {
     formType: "contact",
