@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { deliverConsultIntakeEmail } from "@/lib/consult-notify";
 import { isAssessmentId, validateIntake, type IntakeAnswers } from "@/lib/consult-intake";
-import { preparePlanDraft } from "@/lib/plan-draft";
+import { logPlanDraft, preparePlanDraft } from "@/lib/plan-draft";
 import { sendPlanDraftToStacey } from "@/lib/plan-mail";
 import { quotePlanAreas } from "@/lib/plan-pricing";
 import { readResultsRecord } from "@/lib/results-record";
@@ -55,10 +55,16 @@ export async function POST(request: NextRequest) {
         customerEmail: saved.email,
         draft: draft.draft,
       });
-      if (mailed.ok) draft.note = "A plan draft was emailed to Stacey only.";
-      else draft.note = `${draft.note} The draft email did not send.`;
+      if (mailed.ok) {
+        draft.note = "A plan draft was emailed to Stacey only.";
+        logPlanDraft("emailed");
+      } else {
+        draft.note = `${draft.note} The draft email did not send.`;
+        logPlanDraft("skipped", "The draft email did not send.");
+      }
     } catch {
       draft.note = "The plan draft was written, but the draft email did not send.";
+      logPlanDraft("skipped", "The draft email did not send.");
     }
   }
 
@@ -109,7 +115,9 @@ async function buildDraft(
       scoresText,
     });
   } catch {
-    return { draft: null, note: "The plan draft was not generated." };
+    const note = "The plan draft was not generated.";
+    logPlanDraft("skipped", note);
+    return { draft: null, note };
   }
 }
 

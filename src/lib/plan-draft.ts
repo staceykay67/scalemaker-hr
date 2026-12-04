@@ -1,3 +1,4 @@
+import { getVercelOidcTokenSync } from "@vercel/oidc";
 import type { IntakeAnswers } from "@/lib/consult-intake";
 import { intakeSummary } from "@/lib/consult-intake";
 import { fetchPublicPageText } from "@/lib/public-page";
@@ -15,8 +16,41 @@ export function planDraftModel(): string {
   return process.env.AI_GATEWAY_MODEL?.trim() || DEFAULT_PLAN_DRAFT_MODEL;
 }
 
+/**
+ * True when a gateway key is set, or when Vercel has an OIDC token in the
+ * request header or VERCEL_OIDC_TOKEN. The header is how Functions receive
+ * the token. It is not copied into the environment.
+ */
 export function planDraftConfigured(): boolean {
-  return Boolean(process.env.AI_GATEWAY_API_KEY?.trim() || process.env.VERCEL_OIDC_TOKEN?.trim());
+  if (process.env.AI_GATEWAY_API_KEY?.trim()) return true;
+  try {
+    return Boolean(getVercelOidcTokenSync().trim());
+  } catch {
+    return false;
+  }
+}
+
+export function redactPlanDraftDetail(value: string): string {
+  return value
+    .replace(/Bearer\s+\S+/gi, "Bearer [redacted]")
+    .replace(/eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g, "[redacted]")
+    .replace(/https?:\/\/\S+/gi, "[url]")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 240);
+}
+
+export function logPlanDraft(outcome: "generated" | "emailed" | "skipped", reason = ""): void {
+  const detail = redactPlanDraftDetail(reason);
+  if (outcome === "generated") {
+    console.info("Plan draft generated.");
+    return;
+  }
+  if (outcome === "emailed") {
+    console.info("Plan draft emailed.");
+    return;
+  }
+  console.info(detail ? `Plan draft skipped. ${detail}` : "Plan draft skipped.");
 }
 
 export async function defaultDraftGenerator(prompt: string): Promise<string> {
@@ -24,6 +58,7 @@ export async function defaultDraftGenerator(prompt: string): Promise<string> {
     throw new Error("The plan draft model is not configured.");
   }
   const model = planDraftModel();
+  // A plain model id uses the AI Gateway provider, which calls getVercelOidcToken().
   const { generateText } = await import("ai");
   const result = await generateText({ model, prompt });
   return result.text.trim();
@@ -67,10 +102,9 @@ export async function preparePlanDraft(input: {
     const readPage = input.readPage ?? ((website: string) => fetchPublicPageText(website));
     const page = await readPage(input.answers.website);
     if (!page.ok) {
-      return {
-        draft: null,
-        note: `The plan draft was not generated. The company website could not be read. ${page.reason}`,
-      };
+      const note = `The plan draft was not generated. The company website could not be read. ${page.reason}`;
+      logPlanDraft("skipped", note);
+      return { draft: null, note };
     }
     homepageText = page.text;
   }
@@ -80,7 +114,9 @@ export async function preparePlanDraft(input: {
     const reason = input.answers.website.trim()
       ? "The homepage was read, but the plan draft model is not configured."
       : "No company website was provided, and the plan draft model is not configured.";
-    return { draft: null, note: `The plan draft was not generated. ${reason}` };
+    const note = `The plan draft was not generated. ${reason}`;
+    logPlanDraft("skipped", note);
+    return { draft: null, note };
   }
 
   try {
@@ -95,10 +131,16 @@ export async function preparePlanDraft(input: {
       )
     ).trim();
     if (!text) {
-      return { draft: null, note: "The plan draft was not generated. The model returned an empty draft." };
+      const note = "The plan draft was not generated. The model returned an empty draft.";
+      logPlanDraft("skipped", note);
+      return { draft: null, note };
     }
+    logPlanDraft("generated");
     return { draft: text, note: "A plan draft was written for Stacey." };
-  } catch {
-    return { draft: null, note: "The plan draft was not generated. The draft model did not respond." };
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : "The draft model did not respond.";
+    const note = "The plan draft was not generated. The draft model did not respond.";
+    logPlanDraft("skipped", `${note} ${detail}`);
+    return { draft: null, note };
   }
 }

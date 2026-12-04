@@ -3,11 +3,23 @@ import { describe, it } from "node:test";
 import { sampleIntake } from "@/lib/consult-intake";
 import {
   DEFAULT_PLAN_DRAFT_MODEL,
+  logPlanDraft,
   planDraftConfigured,
   planDraftModel,
   planDraftPrompt,
   preparePlanDraft,
 } from "@/lib/plan-draft";
+
+const OIDC_CONTEXT = Symbol.for("@vercel/request-context");
+
+function setOidcHeader(token: string | null) {
+  const holder = globalThis as unknown as Record<symbol, { get?: () => { headers?: Record<string, string> } } | undefined>;
+  if (!token) {
+    delete holder[OIDC_CONTEXT];
+    return;
+  }
+  holder[OIDC_CONTEXT] = { get: () => ({ headers: { "x-vercel-oidc-token": token } }) };
+}
 
 describe("plan draft", () => {
   it("defaults to the cheap gateway model when AI_GATEWAY_MODEL is unset", () => {
@@ -21,6 +33,11 @@ describe("plan draft", () => {
       assert.equal(DEFAULT_PLAN_DRAFT_MODEL, "openai/gpt-5-mini");
       assert.equal(planDraftModel(), "openai/gpt-5-mini");
       assert.equal(planDraftConfigured(), true);
+      delete process.env.VERCEL_OIDC_TOKEN;
+      setOidcHeader("header-token-value");
+      assert.equal(planDraftConfigured(), true);
+      setOidcHeader(null);
+      assert.equal(planDraftConfigured(), false);
     } finally {
       if (previous === undefined) delete process.env.AI_GATEWAY_MODEL;
       else process.env.AI_GATEWAY_MODEL = previous;
@@ -28,6 +45,41 @@ describe("plan draft", () => {
       else process.env.AI_GATEWAY_API_KEY = key;
       if (oidc === undefined) delete process.env.VERCEL_OIDC_TOKEN;
       else process.env.VERCEL_OIDC_TOKEN = oidc;
+      setOidcHeader(null);
+    }
+  });
+
+  it("logs a redacted skip when the draft is not configured", async () => {
+    const previous = process.env.AI_GATEWAY_API_KEY;
+    const oidc = process.env.VERCEL_OIDC_TOKEN;
+    delete process.env.AI_GATEWAY_API_KEY;
+    delete process.env.VERCEL_OIDC_TOKEN;
+    setOidcHeader(null);
+    const logged: string[] = [];
+    const original = console.info;
+    console.info = ((message: unknown) => {
+      logged.push(String(message));
+    }) as typeof console.info;
+    try {
+      const result = await preparePlanDraft({
+        answers: sampleIntake({ website: "" }),
+        areaNames: ["Hiring, Onboarding and Retention"],
+        scoresText: "",
+      });
+      assert.equal(result.draft, null);
+      assert.match(logged.join("\n"), /Plan draft skipped\. .*not configured/);
+      logPlanDraft("skipped", "Bearer secret-token eyJabcdefgh.abcdefghij.abcdefghij");
+      const line = logged.at(-1) ?? "";
+      assert.match(line, /\[redacted\]/);
+      assert.equal(line.includes("secret-token"), false);
+      assert.equal(line.includes("eyJabcdefgh"), false);
+    } finally {
+      console.info = original;
+      if (previous === undefined) delete process.env.AI_GATEWAY_API_KEY;
+      else process.env.AI_GATEWAY_API_KEY = previous;
+      if (oidc === undefined) delete process.env.VERCEL_OIDC_TOKEN;
+      else process.env.VERCEL_OIDC_TOKEN = oidc;
+      setOidcHeader(null);
     }
   });
 

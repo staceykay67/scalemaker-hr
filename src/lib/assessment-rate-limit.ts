@@ -1,4 +1,7 @@
 import { Redis } from "@upstash/redis";
+import { createRedisClient, hasRedisEnv } from "@/lib/redis-client";
+
+export { hasRedisEnv };
 
 export const ASSESSMENT_RATE_LIMITED_CODE = "assessment_rate_limited";
 export const CONTACT_PATH = "/contact";
@@ -47,12 +50,6 @@ export function getAssessmentRateLimitConfig(env: EnvMap = process.env): {
   );
   const windowMs = windowMsFromMs > 0 ? windowMsFromMs : windowHours * 60 * 60 * 1000;
   return { max, windowMs };
-}
-
-export function hasRedisEnv(env: EnvMap = process.env): boolean {
-  const url = env.UPSTASH_REDIS_REST_URL || env.KV_REST_API_URL;
-  const token = env.UPSTASH_REDIS_REST_TOKEN || env.KV_REST_API_TOKEN;
-  return Boolean(url?.trim() && token?.trim());
 }
 
 export function normalizeIp(value: string): string {
@@ -119,12 +116,18 @@ let warnedAboutMemoryFallback = false;
 
 function getRedisClient(env: EnvMap = process.env): Redis | null {
   if (!hasRedisEnv(env)) return null;
-  if (redisClient) return redisClient;
-  redisClient = new Redis({
-    url: (env.UPSTASH_REDIS_REST_URL || env.KV_REST_API_URL) as string,
-    token: (env.UPSTASH_REDIS_REST_TOKEN || env.KV_REST_API_TOKEN) as string,
-  });
-  return redisClient;
+  if (env === process.env && redisClient) return redisClient;
+  const created = createRedisClient(env);
+  if (!created) return null;
+  if (env === process.env) redisClient = created;
+  return created;
+}
+
+export function resetRateLimitStoresForTests(): void {
+  memoryStore = undefined;
+  redisStore = undefined;
+  redisClient = undefined;
+  warnedAboutMemoryFallback = false;
 }
 
 export function createRedisRateLimitStore(

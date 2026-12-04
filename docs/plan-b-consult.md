@@ -23,8 +23,8 @@ Add these in Vercel → **scalemaker-hr** → Settings → Environment Variables
 | `BOOKING_URL_60` | Booking link for a 2-area, 60-minute walkthrough. No fallback. |
 | `BOOKING_URL_90` | Booking link for a 3-area, 90-minute walkthrough. No fallback. |
 | `BOOKING_URL_120` | Booking link for a 4-area, 120-minute walkthrough. No fallback. |
-| `AI_GATEWAY_API_KEY` | AI Gateway key for local, CI, and non-Vercel drafts. Vercel can use `VERCEL_OIDC_TOKEN` instead. |
-| `AI_GATEWAY_MODEL` | Optional `provider/model` id. When unset, drafts use `openai/gpt-5-mini`. A draft still needs `AI_GATEWAY_API_KEY` or `VERCEL_OIDC_TOKEN`. |
+| `AI_GATEWAY_API_KEY` | AI Gateway key for local, CI, and non-Vercel drafts. On Vercel the function uses the OIDC token from the `x-vercel-oidc-token` request header. A pasted key is not required there. |
+| `AI_GATEWAY_MODEL` | Optional `provider/model` id. When unset, drafts use `openai/gpt-5-mini`. |
 | `DATABASE_URL` | Postgres connection string for the `consults` table. Required on Vercel. |
 
 The Business Profile notification uses the same Formspree path as assessment leads (`FORMSPREE_ASSESSMENT_ID`, or `FORMSPREE_CONTACT_ID` if the assessment form is unset). Both are already set on the Vercel project and already email `staceykay@scalemakerhr.com`. It does not use Resend. The subject is `Plan B Business Profile` plus the assessment id.

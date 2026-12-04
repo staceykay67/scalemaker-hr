@@ -1,5 +1,4 @@
-import { Redis } from "@upstash/redis";
-import { hasRedisEnv } from "@/lib/assessment-rate-limit";
+import { hasRedisEnv, createRedisClient } from "@/lib/redis-client";
 
 const SENT_PREFIX = "results-email-sent:";
 const ATTEMPTS_PREFIX = "results-email-attempts:";
@@ -100,21 +99,10 @@ export function publicResultsEmailError(error: unknown): string {
     .slice(0, 240);
 }
 
-function redisClient(): Redis {
-  const url = (process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || "").trim();
-  const token = (process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || "").trim();
-  // keepAlive defaults to true. On Vercel that sets fetch keepalive, and the
-  // runtime throws TypeError on these POST bodies. The client then retries
-  // five times (backoff sums to about 4.3s) before the error escapes.
-  // Auto-pipelining also splits this claim's read and write into separate
-  // pipelines, so the SET NX result is not a reliable "OK".
-  return new Redis({
-    url,
-    token,
-    keepAlive: false,
-    enableAutoPipelining: false,
-    retry: { retries: 1, backoff: () => 50 },
-  });
+function redisClient() {
+  const client = createRedisClient();
+  if (!client) throw new Error("Redis is not configured.");
+  return client;
 }
 
 async function claimRedis(id: string): Promise<ResultsEmailClaim> {

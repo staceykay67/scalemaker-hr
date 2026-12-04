@@ -1,5 +1,4 @@
-import { Redis } from "@upstash/redis";
-import { hasRedisEnv } from "@/lib/assessment-rate-limit";
+import { createRedisClient, hasRedisEnv } from "@/lib/redis-client";
 import { publicResultsEmailError } from "@/lib/results-email-guard";
 
 const PREFIX = "results-record:";
@@ -25,16 +24,10 @@ function safeError(error: unknown): string {
   return publicResultsEmailError(error).replace(/\d{1,3}(?:\.\d{1,3}){3}/g, "[ip]");
 }
 
-function redisClient(): Redis {
-  const url = (process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || "").trim();
-  const token = (process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || "").trim();
-  return new Redis({
-    url,
-    token,
-    keepAlive: false,
-    enableAutoPipelining: false,
-    retry: { retries: 1, backoff: () => 50 },
-  });
+function redisClient() {
+  const client = createRedisClient();
+  if (!client) throw new Error("Redis is not configured.");
+  return client;
 }
 
 function normalize(record: StoredResults): StoredResults | null {

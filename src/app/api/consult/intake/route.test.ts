@@ -39,6 +39,9 @@ describe("POST /api/consult/intake", () => {
   beforeEach(() => {
     process.env.CONSULT_STORE = "memory";
     delete process.env.DATABASE_URL;
+    delete process.env.AI_GATEWAY_API_KEY;
+    delete process.env.VERCEL_OIDC_TOKEN;
+    delete (globalThis as unknown as Record<symbol, unknown>)[Symbol.for("@vercel/request-context")];
     clearMailEnv();
     process.env.FORMSPREE_ASSESSMENT_ID = "test-assessment-form";
     resetConsultStoreForTests();
