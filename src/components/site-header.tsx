@@ -3,21 +3,15 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import { isSiteNavActive, SITE_NAV_LINKS } from "@/lib/site-nav";
 import { cn } from "@/lib/utils";
-
-const links = [
-  { href: "/", label: "Home" },
-  { href: "/services", label: "Services" },
-  { href: "/approach", label: "Approach" },
-  { href: "/hris", label: "Scalemaker HRis" },
-  { href: "/about", label: "About" },
-  { href: "/contact", label: "Contact" },
-];
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname() || "/";
 
   return (
     <header className="border-b bg-white">
@@ -32,19 +26,25 @@ export function SiteHeader() {
             priority
           />
         </Link>
-        <nav className="hidden items-center gap-1 lg:flex">
-          {links.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className={cn(
-                buttonVariants({ variant: "ghost" }),
-                "h-10 px-3 text-sm"
-              )}
-            >
-              {link.label}
-            </Link>
-          ))}
+        <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary">
+          {SITE_NAV_LINKS.map((link) => {
+            const active = isSiteNavActive(pathname, link.href);
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  buttonVariants({ variant: "ghost" }),
+                  "h-10 px-3 text-sm",
+                  active &&
+                    "font-semibold text-forest underline decoration-forest decoration-2 underline-offset-8"
+                )}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
           <Link
             href="/assessment"
             className={cn(
@@ -66,17 +66,26 @@ export function SiteHeader() {
       </div>
       {open && (
         <div className="border-t bg-white px-4 py-4 lg:hidden">
-          <div className="flex flex-col gap-2">
-            {links.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-muted"
-                onClick={() => setOpen(false)}
-              >
-                {link.label}
-              </Link>
-            ))}
+          <nav className="flex flex-col gap-2" aria-label="Mobile">
+            {SITE_NAV_LINKS.map((link) => {
+              const active = isSiteNavActive(pathname, link.href);
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "rounded-lg px-3 py-2 text-sm",
+                    active
+                      ? "font-semibold text-forest underline decoration-forest decoration-2 underline-offset-4"
+                      : "font-medium hover:bg-muted"
+                  )}
+                  onClick={() => setOpen(false)}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
             <Link
               href="/assessment"
               className={cn(
@@ -87,7 +96,7 @@ export function SiteHeader() {
             >
               Begin the assessment
             </Link>
-          </div>
+          </nav>
         </div>
       )}
     </header>
