@@ -89,7 +89,7 @@ Stacey approved this wording.
 
 The price sentence is: "The plan is $249 for 2 areas, with a 60-minute walkthrough call. Three areas are $378, with a 90-minute walkthrough call. Four areas are $449, with a 120-minute walkthrough call."
 
-The credit line, before and after payment, is: "The amount you pay is credited toward future HR services with Scalemaker HR, including Fractional HR, if you continue working with us."
+Before payment, the credit line is: "The amount you pay is credited toward future HR services with Scalemaker HR, including Fractional HR, if you book within 30 days of your walkthrough call." After payment it uses "you paid".
 
 Compliance badge mapping: `wage`, `policies`, and `licenses` recommend HR Foundation and Compliance. `complaint` and `conflict` recommend Performance and Employee Relations. The badge is a recommendation only.
 

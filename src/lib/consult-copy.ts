@@ -12,7 +12,7 @@ export const CONSULT_REFUND_POLICY =
   "Full refund or reschedule up to 24 hours before your call. No refunds once your plan has been delivered.";
 
 export const CONSULT_CREDIT_NOTE =
-  "The amount you pay is credited toward future HR services with Scalemaker HR, including Fractional HR, if you continue working with us.";
+  "The amount you pay is credited toward future HR services with Scalemaker HR, including Fractional HR, if you book within 30 days of your walkthrough call.";
 
 export function consultGapNames(scores: AssessmentScores): string[] {
   if (!scores.overallAvailable) return [];

@@ -48,8 +48,7 @@ describe("plan email routing", () => {
     assert.equal(sent[1].to.includes(CONTACT_EMAIL), false);
     assert.match(sent[1].text, /including a 120-minute walkthrough call/);
     assert.match(sent[1].text, /https:\/\/example.com\/onetwenty/);
-    assert.match(sent[1].text, /The amount you pay is credited toward future HR services with Scalemaker HR, including Fractional HR, if you continue working with us\./);
-    assert.equal(sent[1].text.includes("30 days"), false);
+    assert.match(sent[1].text, /The amount you paid is credited toward future HR services with Scalemaker HR, including Fractional HR, if you book within 30 days of your walkthrough call\./);
     assert.match(sent[1].text, /Full refund or reschedule up to 24 hours before your call/);
     assert.equal(sent[1].text.includes(BOOKING_FALLBACK()), false);
   });

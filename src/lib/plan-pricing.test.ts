@@ -52,10 +52,12 @@ describe("plan pricing", () => {
     assert.equal(PLAN_RATE_LINE.includes("$507"), false);
     assert.equal(
       PLAN_CREDIT_PAY,
-      "The amount you pay is credited toward future HR services with Scalemaker HR, including Fractional HR, if you continue working with us."
+      "The amount you pay is credited toward future HR services with Scalemaker HR, including Fractional HR, if you book within 30 days of your walkthrough call."
     );
-    assert.equal(PLAN_CREDIT_PAID, PLAN_CREDIT_PAY);
-    assert.equal(PLAN_CREDIT_PAY.includes("30 days"), false);
+    assert.equal(
+      PLAN_CREDIT_PAID,
+      "The amount you paid is credited toward future HR services with Scalemaker HR, including Fractional HR, if you book within 30 days of your walkthrough call."
+    );
   });
 
   it("maps compliance risks to a recommendation and ignores business risks", () => {

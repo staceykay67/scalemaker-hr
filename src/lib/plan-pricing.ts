@@ -61,9 +61,10 @@ export const PLAN_BADGE_HELP =
   "This is a recommendation, not a requirement. You can leave this area unchecked.";
 
 export const PLAN_CREDIT_PAY =
-  "The amount you pay is credited toward future HR services with Scalemaker HR, including Fractional HR, if you continue working with us.";
+  "The amount you pay is credited toward future HR services with Scalemaker HR, including Fractional HR, if you book within 30 days of your walkthrough call.";
 
-export const PLAN_CREDIT_PAID = PLAN_CREDIT_PAY;
+export const PLAN_CREDIT_PAID =
+  "The amount you paid is credited toward future HR services with Scalemaker HR, including Fractional HR, if you book within 30 days of your walkthrough call.";
 
 export const PLAN_BOOKING_LATER = "We'll email you a booking link within one business day.";
 
