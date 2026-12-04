@@ -170,7 +170,7 @@ export function SystemsMap({
                             },
                           })
                         }
-                        placeholder="Type the tool name"
+                        placeholder="Vendor"
                         className="h-11 font-normal"
                         maxLength={80}
                         autoComplete="off"
