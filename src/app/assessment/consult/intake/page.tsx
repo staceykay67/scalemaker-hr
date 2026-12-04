@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { ConsultIntakeForm } from "@/components/consult-intake-form";
 
 export const metadata: Metadata = {
-  title: "Consult intake",
-  description: "Short intake for a Scalemaker HR 90-day project-plan consult.",
+  title: "Business Profile",
+  description: "Short Business Profile for a Scalemaker HR 90-day project-plan consult.",
   robots: { index: false, follow: false },
 };
 

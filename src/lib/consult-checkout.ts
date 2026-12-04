@@ -26,10 +26,10 @@ export function parseCheckoutRequest(body: unknown): CheckoutRequest {
     return { ok: false, error: "Open checkout from your assessment results." };
   }
   if (!isConsultEmail(email)) {
-    return { ok: false, error: "Enter the email address for your receipt and walkthrough." };
+    return { ok: false, error: "Enter the email address for your receipt and Project Plan Review." };
   }
   if (!name || name.length > 120) {
-    return { ok: false, error: "Enter the name to use on the walkthrough booking." };
+    return { ok: false, error: "Enter the name to use on the Project Plan Review booking." };
   }
   return { ok: true, assessmentId, email, name };
 }

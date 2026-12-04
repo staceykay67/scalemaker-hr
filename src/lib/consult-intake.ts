@@ -154,7 +154,7 @@ function requireText(
 
 export function validateIntake(input: unknown): IntakeValidation {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
-    return { ok: false, error: "Intake answers are missing.", fields: {} };
+    return { ok: false, error: "Business Profile answers are missing.", fields: {} };
   }
   const sensitive = sensitiveKeys(input);
   if (sensitive.length > 0) {

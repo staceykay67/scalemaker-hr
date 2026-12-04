@@ -115,21 +115,21 @@ export function ConsultIntakeForm({ initialAssessmentId = "" }: { initialAssessm
       };
       if (!response.ok || !body.ok) {
         setStatus("error");
-        setError(body.error || "We couldn't send the intake. Please try again.");
+        setError(body.error || "We couldn't send the Business Profile. Please try again.");
         setFields(body.fields ?? {});
         return;
       }
       setStatus("sent");
     } catch {
       setStatus("error");
-      setError("We couldn't send the intake. Please try again.");
+      setError("We couldn't send the Business Profile. Please try again.");
     }
   }
 
   if (!ready) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 text-sm text-muted-foreground">
-        Preparing the intake form…
+        Preparing the Business Profile…
       </div>
     );
   }
@@ -137,10 +137,10 @@ export function ConsultIntakeForm({ initialAssessmentId = "" }: { initialAssessm
   if (status === "sent") {
     return (
       <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
-        <h1 className="font-heading text-3xl font-bold text-forest">Intake received</h1>
+        <h1 className="font-heading text-3xl font-bold text-forest">Business Profile received</h1>
         <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-          Stacey has the assessment id and your intake summary. That note is what the consult-prep
-          step watches. You do not need to do anything else before the walkthrough.
+          Stacey has the assessment id and your Business Profile summary. That note is what the consult-prep
+          step watches. You do not need to do anything else before the Project Plan Review.
         </p>
         <Link href="/" className="mt-6 inline-block text-sm font-semibold text-forest underline-offset-4 hover:underline">
           Return home
@@ -153,7 +153,7 @@ export function ConsultIntakeForm({ initialAssessmentId = "" }: { initialAssessm
     <form onSubmit={onSubmit} className="mx-auto max-w-3xl space-y-8 px-4 py-8 sm:px-6 sm:py-12">
       <div>
         <p className="text-sm font-medium text-sage">Project-plan consult</p>
-        <h1 className="mt-2 font-heading text-3xl font-bold text-forest">Intake for your 90-day plan</h1>
+        <h1 className="mt-2 font-heading text-3xl font-bold text-forest">Business Profile for your 90-day plan</h1>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
           About 15 questions, under 10 minutes. Do not include Social Security numbers, employee
           names, medical information, or details of a claim or agency matter.
@@ -303,7 +303,7 @@ export function ConsultIntakeForm({ initialAssessmentId = "" }: { initialAssessm
       ) : null}
 
       <Button type="submit" className="h-11 px-5 font-semibold" disabled={status === "sending" || !assessmentId}>
-        {status === "sending" ? "Sending intake…" : "Send intake"}
+        {status === "sending" ? "Sending Business Profile…" : "Send Business Profile"}
       </Button>
       {!assessmentId ? (
         <p className="text-sm text-muted-foreground">

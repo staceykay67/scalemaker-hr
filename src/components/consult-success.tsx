@@ -105,12 +105,12 @@ export function ConsultSuccess({
             <h2 className="mt-1 font-heading text-xl font-semibold text-forest">Payment confirmed</h2>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               Your {CONSULT_PRICE_LABEL} project-plan consult is paid
-              {details.email ? ` for ${details.email}` : ""}. Next, book the walkthrough, then send the intake.
+              {details.email ? ` for ${details.email}` : ""}. Next, book your Project Plan Review, then send the Business Profile.
             </p>
           </li>
           <li className="rounded-xl border bg-white p-5">
             <p className="text-sm font-medium text-sage">Step 2</p>
-            <h2 className="mt-1 font-heading text-xl font-semibold text-forest">Book the walkthrough call</h2>
+            <h2 className="mt-1 font-heading text-xl font-semibold text-forest">Book your Project Plan Review</h2>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               Use {details.customerName || "your name"} and {details.email || "the email on the receipt"} if the
               booking page does not fill them in.
@@ -129,12 +129,12 @@ export function ConsultSuccess({
                 });
               }}
             >
-              Book the walkthrough
+              Book your Project Plan Review
             </a>
           </li>
           <li className="rounded-xl border bg-white p-5">
             <p className="text-sm font-medium text-sage">Step 3</p>
-            <h2 className="mt-1 font-heading text-xl font-semibold text-forest">Send the intake</h2>
+            <h2 className="mt-1 font-heading text-xl font-semibold text-forest">Send the Business Profile</h2>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               After you book, answer about 15 questions. It takes less than 10 minutes and does not ask for
               employee names or sensitive personal details.
@@ -146,7 +146,7 @@ export function ConsultSuccess({
                 "mt-4 inline-flex h-11 px-5 font-semibold"
               )}
             >
-              Continue to the intake form
+              Continue to the Business Profile
             </Link>
           </li>
         </ol>

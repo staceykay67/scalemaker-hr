@@ -14,13 +14,13 @@ export async function POST(request: NextRequest) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ ok: false, error: "Intake answers are missing." }, { status: 400 });
+    return NextResponse.json({ ok: false, error: "Business Profile answers are missing." }, { status: 400 });
   }
   const source = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
   const assessmentId = typeof source.assessmentId === "string" ? source.assessmentId.trim() : "";
   if (!isAssessmentId(assessmentId)) {
     return NextResponse.json(
-      { ok: false, error: "Open the intake form from your payment confirmation." },
+      { ok: false, error: "Open the Business Profile from your payment confirmation." },
       { status: 400 }
     );
   }
@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
   const saved = await store.saveIntake(assessmentId, validated.value);
   if (!saved) {
     return NextResponse.json(
-      { ok: false, error: "Complete payment before sending the intake." },
+      { ok: false, error: "Complete payment before sending the Business Profile." },
       { status: 409 }
     );
   }
@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: false, saved: true, error: SAVED_BUT_NOT_SENT }, { status: 502 });
     }
   } catch (error) {
-    console.warn("Consult intake notification failed.");
+    console.warn("Business Profile notification failed.");
     console.warn(error instanceof Error ? error.name : "Error");
     return NextResponse.json({ ok: false, saved: true, error: SAVED_BUT_NOT_SENT }, { status: 502 });
   }

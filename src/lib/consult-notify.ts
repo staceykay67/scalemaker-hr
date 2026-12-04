@@ -2,7 +2,7 @@ import { intakeSummary, type IntakeAnswers } from "@/lib/consult-intake";
 import { getFormspreeEndpoint, submitToFormspree } from "@/lib/formspree";
 
 export function consultIntakeSubject(assessmentId: string): string {
-  return `Plan B consult intake ${assessmentId}`;
+  return `Plan B Business Profile ${assessmentId}`;
 }
 
 export function consultIntakeMessage(input: {
@@ -12,7 +12,7 @@ export function consultIntakeMessage(input: {
   answers: IntakeAnswers;
 }): { subject: string; text: string } {
   const text = [
-    "Plan B consult intake",
+    "Plan B Business Profile",
     `Assessment ID: ${input.assessmentId}`,
     `Customer email: ${input.email}`,
     `Stripe session: ${input.stripeSessionId ?? "(not recorded)"}`,
@@ -35,13 +35,13 @@ export async function deliverConsultIntakeEmail(input: {
 }): Promise<{ ok: boolean; status: number; error?: string; skipped?: "not-configured" }> {
   const endpoint = consultNotifyEndpoint();
   if (!endpoint) {
-    console.warn("Consult intake notification skipped: Formspree is not configured.");
+    console.warn("Business Profile notification skipped: Formspree is not configured.");
     return { ok: false, status: 0, skipped: "not-configured" };
   }
 
   const message = consultIntakeMessage(input);
   const result = await submitToFormspree(endpoint, {
-    formType: "consult-intake",
+    formType: "business-profile",
     _subject: message.subject,
     email: input.email,
     _replyto: input.email,
@@ -49,7 +49,7 @@ export async function deliverConsultIntakeEmail(input: {
     message: message.text,
   });
   if (!result.ok) {
-    console.warn(`Consult intake notification failed with status ${result.status}.`);
+    console.warn(`Business Profile notification failed with status ${result.status}.`);
   }
   return result;
 }

@@ -7,8 +7,8 @@ Flow:
 1. Results page and results email offer a **$249** 90-day project-plan consult. The price is not shown on the other public pages.
 2. `/assessment/consult` shows the refund and reschedule policy, then starts Stripe Checkout.
 3. Stripe sends the customer to `/assessment/consult/success` after payment.
-4. The success page confirms the payment, then sends them to the existing Google appointment link, then to the intake form.
-5. Intake submit stores the answers and emails `staceykay@scalemakerhr.com` with the assessment id and a summary. That email is the hook for consult prep. This repo does not generate the 90-day plan.
+4. The success page confirms the payment, then sends them to the existing Google appointment link to book the Project Plan Review, then to the Business Profile.
+5. Business Profile submit stores the answers and emails `staceykay@scalemakerhr.com` with the assessment id and a summary. That email is the hook for consult prep. This repo does not generate the 90-day plan. The page URL stays `/assessment/consult/intake`.
 
 ## Environment variables
 
@@ -21,9 +21,11 @@ Add these in Vercel → **scalemaker-hr** → Settings → Environment Variables
 | `STRIPE_WEBHOOK_SECRET` | Signing secret from the Stripe webhook endpoint (`whsec_...`). |
 | `DATABASE_URL` | Postgres connection string for the `consults` table. Required on Vercel. |
 
-The intake notification uses the same Formspree path as assessment leads (`FORMSPREE_ASSESSMENT_ID`, or `FORMSPREE_CONTACT_ID` if the assessment form is unset). Both are already set on the Vercel project and already email `staceykay@scalemakerhr.com`. It does not use Resend.
+The Business Profile notification uses the same Formspree path as assessment leads (`FORMSPREE_ASSESSMENT_ID`, or `FORMSPREE_CONTACT_ID` if the assessment form is unset). Both are already set on the Vercel project and already email `staceykay@scalemakerhr.com`. It does not use Resend. The subject is `Plan B Business Profile` plus the assessment id.
 
-The visitor results email (`POST /api/results-email`) is a different path. It sends only through Resend when `RESEND_API_KEY` is set, from `results@scalemakerhr.com`. That variable is not set on the Vercel project **scalemaker-hr**, so the results email is not sending in production. The page still shows the score. Adding `RESEND_API_KEY` is what would turn that visitor email on. It is not required for the consult intake notification.
+The visitor results email (`POST /api/results-email`) is a different path. It sends only through Resend when `RESEND_API_KEY` is set, from `results@scalemakerhr.com`. That variable is not set on the Vercel project **scalemaker-hr**, so the results email is not sending in production. The page still shows the score. Adding `RESEND_API_KEY` is what would turn that visitor email on. It is not required for the Business Profile notification.
+
+Checkout charges `STRIPE_CONSULT_PRICE_ID` and does not pass a separate product name. The name Stripe shows on the payment page is the name on that Price in the Stripe Dashboard. The session metadata product value stays `plan-b-consult`.
 
 Local `npm run dev` without `DATABASE_URL` keeps consult rows in process memory. That memory is not shared across Vercel instances. Set `CONSULT_STORE=memory` only for local development and tests.
 
@@ -74,7 +76,7 @@ The customer-facing policy lives in one constant, `CONSULT_REFUND_POLICY` in `sr
 
 > Full refund or reschedule up to 24 hours before your call. No refunds once your plan has been delivered.
 
-**DRAFT.** Stacey still has to confirm this wording before it is treated as final policy.
+Stacey approved this wording.
 
 The $249 fee is described as fully credited toward a People Systems Diagnostic (audit) bought within 30 days. That sentence is `CONSULT_CREDIT_NOTE` in the same file.
 

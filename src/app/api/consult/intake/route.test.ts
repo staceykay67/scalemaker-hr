@@ -86,7 +86,7 @@ describe("POST /api/consult/intake", () => {
     assert.equal(body.ok, true);
     assert.equal(sent.length, 1);
     assert.equal(sent[0].url, "https://formspree.io/f/test-assessment-form");
-    assert.equal(sent[0].body._subject, `Plan B consult intake ${assessmentId}`);
+    assert.equal(sent[0].body._subject, `Plan B Business Profile ${assessmentId}`);
     assert.equal(sent[0].body.email, "jordan@example.com");
     assert.match(sent[0].body.message ?? "", new RegExp(`Assessment ID: ${assessmentId}`));
     assert.match(sent[0].body.message ?? "", /Headcount: 18 full-time/);
@@ -118,7 +118,7 @@ describe("POST /api/consult/intake", () => {
     assert.equal(body.ok, true);
     assert.equal(body.notified, false);
     assert.equal(calls, 0);
-    assert.match(warnings.join("\n"), /Formspree is not configured/);
+    assert.match(warnings.join("\n"), /Business Profile notification skipped: Formspree is not configured/);
     const stored = await getConsultStore().getByAssessmentId(assessmentId);
     assert.equal(stored?.intake?.legalName, "Jordan Lee");
   });

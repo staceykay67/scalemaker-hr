@@ -100,9 +100,9 @@ Manual check against a running app (`npm run dev`):
 What Stacey receives:
 
 - **Contact:** name, email, phone (if provided), business name (if provided), and message.
-- **Assessment:** name, email, phone (if provided), business, discussion preference, optional HR issue, overall score and band (Scale Ready / Developing / Growth Constrained / Foundation at Risk), category scores, risk/impact flags, profile answers, and scored-statement answers when they are already in the submitted record. If the visitor submits **Tell us what matters most** on the results page, or clicks **Get your 90-day plan and walkthrough** after choosing outcomes, a follow-up email includes those outcomes, any custom “Other” text, and the ideal start timeline. Opening the consult saves the answers without a separate submit. The same answers are not emailed again unless they change.
+- **Assessment:** name, email, phone (if provided), business, discussion preference, optional HR issue, overall score and band (Scale Ready / Developing / Growth Constrained / Foundation at Risk), category scores, risk/impact flags, profile answers, and scored-statement answers when they are already in the submitted record. If the visitor submits **Tell us what matters most** on the results page, or clicks **Get your 90-day plan and Project Plan Review** after choosing outcomes, a follow-up email includes those outcomes, any custom “Other” text, and the ideal start timeline. Opening the consult saves the answers without a separate submit. The same answers are not emailed again unless they change.
 
-The paid consult (checkout, webhook, intake, and the env vars it needs) is documented in [docs/plan-b-consult.md](docs/plan-b-consult.md).
+The paid consult (checkout, webhook, Business Profile, and the env vars it needs) is documented in [docs/plan-b-consult.md](docs/plan-b-consult.md).
 
 ## Run locally
 

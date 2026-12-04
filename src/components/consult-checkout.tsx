@@ -96,8 +96,8 @@ export function ConsultCheckout({
         <p className="font-heading text-3xl font-bold text-forest">{CONSULT_PRICE_LABEL}</p>
       </div>
       <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-        A 90-day plan for your two biggest gaps, in project format, plus a walkthrough call.
-        You pay on Stripe&apos;s secure page. The plan and the call come after you book.
+        A 90-day plan for your two biggest gaps, in project format, plus a Project Plan Review.
+        You pay on Stripe&apos;s secure page. The plan and the Project Plan Review come after you book.
       </p>
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{CONSULT_CREDIT_NOTE}</p>
 
@@ -127,7 +127,7 @@ export function ConsultCheckout({
           </section>
 
           <label className="block space-y-2 text-sm font-medium">
-            Name for the walkthrough
+            Name for the Project Plan Review
             <Input
               value={name}
               onChange={(event) => setName(event.target.value)}

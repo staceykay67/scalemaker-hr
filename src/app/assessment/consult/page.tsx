@@ -3,7 +3,7 @@ import { ConsultCheckout } from "@/components/consult-checkout";
 
 export const metadata: Metadata = {
   title: "Project-plan consult",
-  description: "Book a paid 90-day project-plan consult and walkthrough with Scalemaker HR.",
+  description: "Book a paid 90-day project-plan consult and Project Plan Review with Scalemaker HR.",
   robots: { index: false, follow: false },
 };
 
