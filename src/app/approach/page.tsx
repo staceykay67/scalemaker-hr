@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 export const metadata: Metadata = {
   title: "Approach",
   description:
-    "Start with a complimentary assessment and 30-minute results review, then choose consulting, Scalemaker HRis, or both.",
+    "Start with a complimentary assessment, then choose consulting, Scalemaker HRis, or both.",
 };
 
 const diagnosticIncludes = [
@@ -53,7 +53,7 @@ export default function ApproachPage() {
         </h2>
         <div className="mt-4 space-y-4 text-base leading-relaxed text-muted-foreground">
           <p>
-            Our People &amp; Growth Readiness Assessment takes just 5–7 minutes and evaluates 18 statements across six key areas of your business.
+            Our People &amp; Growth Readiness Assessment takes about 10 minutes and evaluates 18 statements across six key areas of your business.
           </p>
           <p>
             You&apos;ll receive an overall readiness score, a breakdown of your results, and recommended next steps, on screen and by email.
@@ -61,32 +61,17 @@ export default function ApproachPage() {
           <p>
             It&apos;s a starting point, not a comprehensive HR audit. The goal is to help you recognize strengths, spot potential gaps, and decide where to focus your attention.
           </p>
+          <p>
+            <Link href="/contact" className="font-semibold text-forest underline-offset-4 hover:underline">
+              Questions before you start? Contact us
+            </Link>
+          </p>
         </div>
       </section>
 
       <section className="mt-12 max-w-3xl" aria-labelledby="step-2">
         <h2 id="step-2" className="font-heading text-2xl font-bold text-forest">
-          2. Let&apos;s talk about your results
-        </h2>
-        <div className="mt-4 space-y-4 text-base leading-relaxed text-muted-foreground">
-          <p>
-            Schedule a complimentary 30-minute results review to discuss what your assessment revealed.
-          </p>
-          <p>
-            We&apos;ll explore your biggest challenges, what they&apos;re costing your business in time or effort, and what you&apos;d like to improve.
-          </p>
-          <p>
-            You&apos;ll leave with a clearer understanding of your options and our recommendation for what makes sense next.
-          </p>
-          <p>
-            No obligation. No sales pressure. Just a useful conversation.
-          </p>
-        </div>
-      </section>
-
-      <section className="mt-12 max-w-3xl" aria-labelledby="step-3">
-        <h2 id="step-3" className="font-heading text-2xl font-bold text-forest">
-          3. Choose what fits
+          2. Choose what fits
         </h2>
         <p className="mt-4 text-base leading-relaxed text-muted-foreground">
           Pick the support that matches your needs. Each option works on its own, and you can add the other later.
@@ -136,7 +121,7 @@ export default function ApproachPage() {
           People Systems Diagnostic and Growth Roadmap
         </p>
         <p className="mt-4 text-base leading-relaxed text-muted-foreground">
-          Some businesses want to go beyond the results review and understand the causes behind their challenges before deciding what to do. Our paid diagnostic is available when you ask for it, and it&apos;s part of how every fractional HR engagement begins. It&apos;s never required for Scalemaker HRis.
+          Some businesses want to understand the causes behind their challenges before deciding what to do. Our paid diagnostic is available when you ask for it, and it&apos;s part of how every fractional HR engagement begins. It&apos;s never required for Scalemaker HRis.
         </p>
         <p className="mt-4 font-medium text-muted-foreground">
           What the diagnostic includes
@@ -194,7 +179,7 @@ export default function ApproachPage() {
     </div>
       <CtaBand
         title="The first step is complimentary."
-        body="Begin the assessment → see your results → schedule a results review if you want to talk it through."
+        body="Begin the assessment, see your results, and use the recommended next steps."
       />
     </>
   );

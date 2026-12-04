@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { emptySystemsAnswers, readSystemsAnswers, type SystemsAnswers } from "@/lib/systems-data";
+import {
+  INCLUDED_WITH_HRIS,
+  emptySystemsAnswers,
+  readSystemsAnswers,
+  type SystemsAnswers,
+} from "@/lib/systems-data";
 import { systemsMapEnabled } from "@/lib/systems-flag";
 import {
   SYSTEMS_BAND_COPY,
@@ -24,6 +29,7 @@ function answers(partial: Partial<SystemsAnswers> = {}): SystemsAnswers {
     ...partial,
     tools: { ...emptySystemsAnswers().tools, ...partial.tools },
     toolsOther: { ...partial.toolsOther },
+    sheetTracksOther: partial.sheetTracksOther ?? "",
     renewals: { ...emptySystemsAnswers().renewals, ...partial.renewals },
   };
 }
@@ -215,7 +221,7 @@ describe("scoreSystems", () => {
     const fields = formatSystemsLead(
       answers({
         tools: { payroll: ["ADP"], records: ["BambooHR"] },
-        monthlySpend: "$250–$999",
+        monthlySpend: "$250 to $999",
         adminWho: "Owner",
         backup: "Partly",
         frustrations: ["Typing the same info twice"],
@@ -226,11 +232,122 @@ describe("scoreSystems", () => {
       }),
       { states: "Utah", q8: "agree", q21: "neither", now: new Date("2026-10-19T12:00:00Z") }
     );
-    assert.match(fields.systemsSummary, /Systems Score: \d+ — /);
+    assert.match(fields.systemsSummary, /Systems Score: \d+: /);
     assert.match(fields.systemsSummary, /Recommendation hypothesis: /);
     assert.match(fields.systemsSummary, /Renewal months: Payroll Mar; HR system No contract/);
     assert.equal(/savings|our pric|per employee/i.test(fields.systemsSummary), false);
     assert.equal(fields.systemsScore !== undefined, true);
+  });
+
+  it("treats an all-in-one HRIS as one connected system", () => {
+    const included = INCLUDED_WITH_HRIS;
+    const healthy = {
+      monthlySpend: "Under $250",
+      adminWho: "Office or operations manager",
+      backup: "Yes",
+      frustrations: ["Hard to use"],
+      hirePlaces: "1",
+      sharing: "Yes, mostly",
+      i9: "In an HR or payroll system",
+    };
+    const context = { states: "Arizona", q8: "strongly_agree" as const, q21: "strongly_agree" as const, risks: ["none"] };
+    const consolidated = scoreSystems(
+      answers({
+        ...healthy,
+        tools: {
+          hris: ["BambooHR"],
+          payroll: [included],
+          time: [included],
+          benefits: [included],
+          records: [included],
+          documents: [included],
+          hiring: [included],
+        },
+      }),
+      context
+    );
+    const separate = scoreSystems(
+      answers({
+        ...healthy,
+        tools: {
+          payroll: ["ADP"],
+          time: ["Homebase"],
+          benefits: ["Employee Navigator"],
+          records: ["BambooHR"],
+          documents: ["DocuSign"],
+          hiring: ["Indeed"],
+          spreadsheets: ["Excel"],
+        },
+      }),
+      context
+    );
+
+    assert.equal(consolidated.suppressed, false);
+    assert.equal(consolidated.band, "connected");
+    assert.ok((consolidated.score ?? 0) >= 75);
+    assert.equal(consolidated.subs.find((sub) => sub.id === "fragmentation")?.score, 100);
+    assert.equal(consolidated.subs.find((sub) => sub.id === "cost")?.score, 100);
+    const consolidatedRekey = consolidated.subs.find((sub) => sub.id === "rekeying")?.score ?? 0;
+    const separateRekey = separate.subs.find((sub) => sub.id === "rekeying")?.score ?? 0;
+    assert.equal(consolidatedRekey, separateRekey);
+    assert.ok(
+      (consolidated.subs.find((sub) => sub.id === "fragmentation")?.score ?? 0) >=
+        (separate.subs.find((sub) => sub.id === "fragmentation")?.score ?? 0)
+    );
+    assert.ok((consolidated.subs.find((sub) => sub.id === "cost")?.score ?? 0) > (separate.subs.find((sub) => sub.id === "cost")?.score ?? 0));
+  });
+
+  it("loads an older tools map that has no HRIS row and scores it the same way", () => {
+    const legacy = {
+      tools: { payroll: ["ADP"], records: ["BambooHR"] },
+      monthlySpend: "Under $250",
+      adminWho: "Office or operations manager",
+      backup: "Yes",
+      frustrations: ["Hard to use"],
+      hirePlaces: "1",
+      sharing: "Yes, mostly",
+      i9: "In an HR or payroll system",
+    };
+    const parsed = readSystemsAnswers(legacy);
+    assert.ok(parsed);
+    assert.deepEqual(parsed?.tools.hris, []);
+    assert.equal(parsed?.sheetTracksOther, "");
+    const context = { states: "Arizona", q8: "strongly_agree" as const, q21: "strongly_agree" as const, risks: ["none"] };
+    const fromLegacy = scoreSystems(parsed as SystemsAnswers, context);
+    const direct = scoreSystems(answers(legacy), context);
+    assert.equal(fromLegacy.score, 100);
+    assert.equal(fromLegacy.band, "connected");
+    assert.equal(fromLegacy.score, direct.score);
+    assert.deepEqual(
+      fromLegacy.subs.map((sub) => sub.score),
+      direct.subs.map((sub) => sub.score)
+    );
+  });
+
+  it("keeps a spreadsheet Other note to 50 characters and drops a password", () => {
+    const parsed = readSystemsAnswers({
+      tools: { spreadsheets: ["Excel"] },
+      sheetTracks: ["PTO", "Other"],
+      sheetTracksOther: "team password list",
+    });
+    assert.equal(parsed?.sheetTracksOther, "");
+    const kept = readSystemsAnswers({
+      tools: { spreadsheets: ["Excel"] },
+      sheetTracks: ["Other"],
+      sheetTracksOther: "b".repeat(60),
+    });
+    assert.equal(kept?.sheetTracksOther.length, 50);
+    const fields = formatSystemsLead(
+      answers({
+        tools: { hris: ["UKG"], payroll: [INCLUDED_WITH_HRIS] },
+        sheetTracks: ["Licenses", "Other"],
+        sheetTracksOther: "Training matrix",
+      })
+    );
+    assert.match(fields.systemsSummary, /Do you use an HRIS\/HCM\?: UKG/);
+    assert.match(fields.systemsSummary, /Payroll: Included with HRIS\/HCM/);
+    assert.match(fields.systemsSummary, /Benefits enrollment and administration/);
+    assert.match(fields.systemsSummary, /Spreadsheets track: Licenses, Other: Training matrix/);
   });
 
   it("drops passwords typed into an other-tool field", () => {

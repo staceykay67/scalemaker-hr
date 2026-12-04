@@ -244,6 +244,15 @@ export function AssessmentWizard() {
         {step === 0 && (
           <div className="space-y-6">
             <p className="text-muted-foreground">
+              Free, about 10 minutes. 18 statements across six areas. Instant scored results, yours to keep.
+            </p>
+            <p className="text-muted-foreground">
+              Developed by Stacey Kay, MHR, SPHR, SHRM-SCP, from more than two decades of leading HR in multi-site healthcare organizations.*
+            </p>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              *SHRM-SCP® is a registered certification mark of the Society for Human Resource Management. SPHR® is a registered mark of the Human Resource Certification Institute (HRCI). Stacey Kay holds these certifications personally; Scalemaker HR does not hold them and is not affiliated with, sponsored by or endorsed by SHRM or HRCI.
+            </p>
+            <p className="text-muted-foreground">
               These questions help us place your results in the context of your
               business.
             </p>
@@ -297,7 +306,7 @@ export function AssessmentWizard() {
                 </CardHeader>
                 <CardContent className="space-y-3 text-sm leading-relaxed text-muted-foreground">
                   <p>
-                    Consider how your business operates today—not how you intend
+                    Consider how your business operates today, not how you intend
                     for it to operate.
                   </p>
                   <p>

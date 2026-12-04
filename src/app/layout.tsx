@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     template: "%s | Scalemaker HR",
   },
   description:
-    "A complimentary 5–7 minute assessment to identify strengths, gaps, and the level of HR support your growing business may need next.",
+    "A complimentary assessment of about 10 minutes, with 18 statements, to identify strengths, gaps, and the level of HR support your growing business may need next.",
 };
 
 export default function RootLayout({

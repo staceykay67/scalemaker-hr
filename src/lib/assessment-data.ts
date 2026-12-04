@@ -1,5 +1,3 @@
-import { BOOKING_LABEL } from "@/lib/site-contact";
-
 export const QUESTION_HELPERS: Record<string, string> = {
   q20: "Payroll, time, benefits, records, hiring.",
 };
@@ -34,7 +32,7 @@ export const PROFILE_QUESTIONS = [
     id: "employees",
     label: "Approximately how many employees work in your organization?",
     type: "select" as const,
-    options: ["1–9", "10–24", "25–49", "50–99", "100–149", "150–199", "200 or more"],
+    options: ["1 to 9", "10 to 24", "25 to 49", "50 to 99", "100 to 149", "150 to 199", "200 or more"],
   },
   {
     id: "locations",
@@ -336,9 +334,9 @@ export const IMPACT_QUESTIONS = [
 export const SCHEDULE_OPTIONS = [
   {
     value: "yes",
-    label: "Yes, I would like to schedule a complimentary 30-minute results review",
+    label: "Yes, I would like to discuss a paid project-plan consult",
   },
-  { value: "possibly", label: "Possibly—please send me more information" },
+  { value: "possibly", label: "Possibly: please send me more information" },
   { value: "no", label: "Not at this time" },
 ] as const;
 
@@ -383,8 +381,6 @@ export const RESULT_COPY: Record<
     summary: string;
     nextSteps: string[];
     support: string;
-    cta: string;
-    ctaLabel: string;
   }
 > = {
   "scale-ready": {
@@ -398,8 +394,6 @@ export const RESULT_COPY: Record<
     ],
     support:
       "Your business may benefit from a targeted HR project, periodic advisory support or strategic workforce planning rather than extensive ongoing support.",
-    cta: BOOKING_LABEL,
-    ctaLabel: BOOKING_LABEL,
   },
   developing: {
     name: "Developing",
@@ -413,8 +407,6 @@ export const RESULT_COPY: Record<
     ],
     support:
       "Your business may benefit from internal HR development, a focused HR project or limited fractional HR support.",
-    cta: BOOKING_LABEL,
-    ctaLabel: BOOKING_LABEL,
   },
   "growth-constrained": {
     name: "Growth Constrained",
@@ -428,8 +420,6 @@ export const RESULT_COPY: Record<
     ],
     support:
       "Your business may benefit from an ongoing fractional HR partnership that provides both strategic guidance and practical implementation support.",
-    cta: BOOKING_LABEL,
-    ctaLabel: BOOKING_LABEL,
   },
   "foundation-at-risk": {
     name: "Foundation at Risk",
@@ -443,8 +433,6 @@ export const RESULT_COPY: Record<
     ],
     support:
       "Your business may benefit from immediate fractional HR leadership or a comprehensive HR diagnostic followed by hands-on implementation support.",
-    cta: BOOKING_LABEL,
-    ctaLabel: BOOKING_LABEL,
   },
 };
 

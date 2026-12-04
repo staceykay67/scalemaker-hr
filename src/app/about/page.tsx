@@ -31,7 +31,7 @@ export default function AboutPage() {
             For many growing businesses, HR develops a piece at a time. Payroll
             is in one system, recruiting in another, employee records somewhere
             else, and responsibilities are spread across owners, managers, and
-            administrative staff. It works—until growth makes it difficult to
+            administrative staff. It works until growth makes it difficult to
             manage.
           </p>
           <p>
@@ -72,7 +72,7 @@ export default function AboutPage() {
               He has led HR operations across multiple states and locations,
               supporting organizations with hundreds of employees. That
               experience provides a practical understanding of what works as
-              businesses grow—and where informal HR processes begin to break
+              businesses grow, and where informal HR processes begin to break
               down.
             </p>
             <p>

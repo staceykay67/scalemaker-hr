@@ -1,10 +1,13 @@
 import { Redis } from "@upstash/redis";
+import { createRedisClient, hasRedisEnv, noteRedisUnavailable } from "@/lib/redis-client";
+
+export { hasRedisEnv };
 
 export const ASSESSMENT_RATE_LIMITED_CODE = "assessment_rate_limited";
 export const CONTACT_PATH = "/contact";
 
 export const ASSESSMENT_RATE_LIMIT_MESSAGE =
-  "We've received several assessments from this connection recently. To keep follow-up personal, additional assessment submissions are paused for a little while. Please reach Stacey through the contact page — he'll be glad to help.";
+  "We've received several assessments from this connection recently. To keep follow-up personal, additional assessment submissions are paused for a little while. Please reach Stacey through the contact page. He'll be glad to help.";
 
 const DEFAULT_MAX = 3;
 const DEFAULT_WINDOW_HOURS = 24;
@@ -47,12 +50,6 @@ export function getAssessmentRateLimitConfig(env: EnvMap = process.env): {
   );
   const windowMs = windowMsFromMs > 0 ? windowMsFromMs : windowHours * 60 * 60 * 1000;
   return { max, windowMs };
-}
-
-export function hasRedisEnv(env: EnvMap = process.env): boolean {
-  const url = env.UPSTASH_REDIS_REST_URL || env.KV_REST_API_URL;
-  const token = env.UPSTASH_REDIS_REST_TOKEN || env.KV_REST_API_TOKEN;
-  return Boolean(url?.trim() && token?.trim());
 }
 
 export function normalizeIp(value: string): string {
@@ -119,12 +116,18 @@ let warnedAboutMemoryFallback = false;
 
 function getRedisClient(env: EnvMap = process.env): Redis | null {
   if (!hasRedisEnv(env)) return null;
-  if (redisClient) return redisClient;
-  redisClient = new Redis({
-    url: (env.UPSTASH_REDIS_REST_URL || env.KV_REST_API_URL) as string,
-    token: (env.UPSTASH_REDIS_REST_TOKEN || env.KV_REST_API_TOKEN) as string,
-  });
-  return redisClient;
+  if (env === process.env && redisClient) return redisClient;
+  const created = createRedisClient(env);
+  if (!created) return null;
+  if (env === process.env) redisClient = created;
+  return created;
+}
+
+export function resetRateLimitStoresForTests(): void {
+  memoryStore = undefined;
+  redisStore = undefined;
+  redisClient = undefined;
+  warnedAboutMemoryFallback = false;
 }
 
 export function createRedisRateLimitStore(
@@ -230,7 +233,15 @@ export async function consumeAssessmentRateLimit(
     );
     return toDecision(entry.count, entry.resetAt, max, now());
   } catch (error) {
-    console.error("Assessment rate-limit store failed; allowing this request.", error);
+    if (!noteRedisUnavailable(error)) {
+      const detail = error instanceof Error ? error.message : "Unknown error";
+      console.error(
+        `Assessment rate-limit store failed; allowing this request. ${detail}`
+          .replace(/Bearer\s+\S+/gi, "Bearer [redacted]")
+          .replace(/https?:\/\/\S+/gi, "[url]")
+          .slice(0, 240)
+      );
+    }
     return {
       limited: false,
       limit: max,

@@ -11,13 +11,14 @@ export const metadata: Metadata = {
 export default async function ResultsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ limited?: string }>;
+  searchParams: Promise<{ limited?: string; submission?: string }>;
 }) {
   const params = await searchParams;
   return (
     <ResultsView
       rateLimited={params.limited === "1"}
       systemsMapEnabled={systemsMapEnabled()}
+      submissionId={params.submission ?? ""}
     />
   );
 }

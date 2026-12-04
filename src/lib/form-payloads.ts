@@ -8,6 +8,7 @@ import {
   SCORED_QUESTIONS,
   type LikertValue,
 } from "@/lib/assessment-data";
+import { formatContactInterests } from "@/lib/contact-interest";
 import { contactTopicLabel, hrisInterestLabel } from "@/lib/hris-interest";
 import {
   coverageSummary,
@@ -25,7 +26,7 @@ export type ContactPayloadInput = {
   business?: string;
   message: string;
   topic?: string;
-  interest?: string;
+  interest?: string | readonly string[];
 };
 
 export type AssessmentLeadInput = {
@@ -102,13 +103,12 @@ export function buildContactFormspreePayload(
   const business = compact(input.business);
   const message = compact(input.message);
   const topic = contactTopicLabel(input.topic);
-  const interest = compact(input.interest);
-  const interestLabel = interest === "consulting" ? "Consulting" : interest === "hris" ? "Scalemaker HRis" : interest === "both" ? "Both" : "";
+  const interestLabel = formatContactInterests(input.interest);
 
   const payload: Record<string, string> = {
     formType: "contact",
     _subject: topic
-      ? `Scalemaker HR website contact — ${topic}`
+      ? `Scalemaker HR website contact: ${topic}`
       : "Scalemaker HR website contact",
     name,
     email,
@@ -153,8 +153,8 @@ export function buildAssessmentFormspreePayload(
     .map((item) => `${item.id}: ${item.text}`)
     .join("; ");
   const scoreLine = band
-    ? `Score: ${scores.displayPercent}% — ${band.name}`
-    : "Score: withheld — not enough information for an overall score";
+    ? `Score: ${scores.displayPercent}%: ${band.name}`
+    : "Score withheld: not enough information for an overall score";
   const scoreLabel = band ? `${band.name} (${scores.displayPercent}%)` : "not enough information";
 
   const profileLines = PROFILE_QUESTIONS.map((question) => {
@@ -189,8 +189,8 @@ export function buildAssessmentFormspreePayload(
   const systemsSubject = !systemsFields
     ? null
     : systemsFields.systemsScore
-      ? `People & Growth Assessment systems map — ${systemsFields.systemsBand} (${systemsFields.systemsScore})`
-      : "People & Growth Assessment systems map — needs review call";
+      ? `People & Growth Assessment systems map: ${systemsFields.systemsBand} (${systemsFields.systemsScore})`
+      : "People & Growth Assessment systems map: needs review call";
 
   const message = [
     "People & Growth Readiness Assessment lead",
@@ -244,8 +244,8 @@ export function buildAssessmentFormspreePayload(
 
   const readinessSubject =
     outcomes || timeline
-      ? `People & Growth Assessment priorities — ${scoreLabel}`
-      : `People & Growth Assessment — ${scoreLabel}`;
+      ? `People & Growth Assessment priorities: ${scoreLabel}`
+      : `People & Growth Assessment: ${scoreLabel}`;
 
   const payload: Record<string, string> = {
     formType: "assessment",

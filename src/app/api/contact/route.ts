@@ -12,7 +12,7 @@ export async function POST(request: NextRequest) {
     const phone = String(body?.phone ?? "").trim();
     const business = String(body?.business ?? body?.company ?? "").trim();
     const topic = String(body?.topic ?? "").trim();
-    const interest = String(body?.interest ?? "").trim();
+    const interest = body?.interest;
 
     if (!name || !email) {
       return NextResponse.json({ ok: false, error: "Missing required fields." }, { status: 400 });

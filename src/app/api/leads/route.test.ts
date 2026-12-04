@@ -132,7 +132,7 @@ describe("/api/leads assessment rate limit", () => {
       })
     );
     assert.equal(tagged.status, 200);
-    assert.equal(sent.body?._subject, "Scalemaker HR website contact — HRis walk through");
+    assert.equal(sent.body?._subject, "Scalemaker HR website contact: HRis walk through");
     assert.equal(sent.body?.topic, "HRis walk through");
     assert.equal(sent.body?.business, "Northwind");
     assert.equal(sent.body?.message, "");
@@ -186,6 +186,42 @@ describe("/api/leads assessment rate limit", () => {
       })
     );
     assert.equal(tooLong.status, 400);
+
+    const interests = await contactPost(
+      new NextRequest("http://localhost/api/contact", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-forwarded-for": `${ip}-interests`,
+        },
+        body: JSON.stringify({
+          name: "Jordan Lee",
+          email: "jordan@example.com",
+          message: "Looking at tools.",
+          interest: ["hris", "ats", "timekeeping"],
+        }),
+      })
+    );
+    assert.equal(interests.status, 200);
+    assert.equal(sent.body?.interest, "Scalemaker HRis, ATS, Time Keeping");
+
+    const legacy = await contactPost(
+      new NextRequest("http://localhost/api/contact", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-forwarded-for": `${ip}-legacy`,
+        },
+        body: JSON.stringify({
+          name: "Jordan Lee",
+          email: "jordan@example.com",
+          message: "Just consulting.",
+          interest: "consulting",
+        }),
+      })
+    );
+    assert.equal(legacy.status, 200);
+    assert.equal(sent.body?.interest, "Consulting");
   });
 
   it("does not apply the assessment limit to /api/contact", async () => {

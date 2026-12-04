@@ -3,8 +3,10 @@ import { isDontKnowAnswer, likertPoints } from "@/lib/scoring";
 import {
   DONT_KNOW,
   ESIGN_TOOLS,
+  INCLUDED_WITH_HRIS,
   NONE_PAPER,
   OTHER_TOOL,
+  SHEET_OTHER,
   RENEWAL_MONTHS,
   RENEWAL_ROWS,
   SYSTEMS_CATEGORIES,
@@ -25,7 +27,7 @@ export const SYSTEMS_DISPLAY_BANDS = {
 
 /**
  * Internal call recommendation only. Not shown on the results page.
- * Locked defaults: Full below 45, Partial 45–74, Stay at 75 and above.
+ * Locked defaults: Full below 45, Partial 45 to 74, Stay at 75 and above.
  */
 export const SYSTEMS_RECOMMENDATION_CUTOFFS = {
   fullBelow: 45,
@@ -269,23 +271,36 @@ export function countOperatingStates(text: string | undefined): number | null {
   return found.size;
 }
 
+function coveredByHris(categoryId: SystemsCategoryId, selected: string[]): boolean {
+  return categoryId !== "hris" && selected.includes(INCLUDED_WITH_HRIS);
+}
+
 function distinctTools(answers: SystemsAnswers): { count: number; unknown: boolean } {
   const labels = new Set<string>();
   let knownRows = 0;
+  let covered = false;
+  let namedHris = false;
   for (const category of SYSTEMS_CATEGORIES) {
     const selected = answers.tools[category.id];
     if (rowUnknown(selected)) continue;
     knownRows += 1;
+    if (coveredByHris(category.id, selected)) {
+      covered = true;
+      continue;
+    }
     for (const label of selected) {
-      if (label === DONT_KNOW) continue;
+      if (label === DONT_KNOW || label === INCLUDED_WITH_HRIS) continue;
       if (label === OTHER_TOOL) {
         const typed = answers.toolsOther[category.id]?.trim().toLowerCase();
         labels.add(typed ? `other:${category.id}:${typed}` : `other:${category.id}`);
+        if (category.id === "hris") namedHris = true;
         continue;
       }
       labels.add(label.toLowerCase());
+      if (category.id === "hris" && label !== NONE_PAPER) namedHris = true;
     }
   }
+  if (covered && !namedHris) labels.add("hris:included");
   if (knownRows === 0) return { count: 0, unknown: true };
   return { count: labels.size, unknown: false };
 }
@@ -359,7 +374,10 @@ function paidToolCount(answers: SystemsAnswers): { count: number; unknown: boole
   let count = 0;
   for (const category of SYSTEMS_CATEGORIES) {
     if (category.id === "payroll" || category.id === "spreadsheets") continue;
-    for (const label of answers.tools[category.id]) {
+    const selected = answers.tools[category.id];
+    if (coveredByHris(category.id, selected)) continue;
+    for (const label of selected) {
+      if (label === INCLUDED_WITH_HRIS) continue;
       if (toolChip(category.id, label)?.paid) count += 1;
       if (label === OTHER_TOOL && answers.toolsOther[category.id]?.trim()) count += 1;
     }
@@ -574,6 +592,46 @@ function toolLine(categoryId: SystemsCategoryId, answers: SystemsAnswers): strin
   return `${category.label}: ${labels.join(", ")}`;
 }
 
+function sheetTrackLine(answers: SystemsAnswers): string | null {
+  if (!answers.sheetTracks.length) return null;
+  const labels = answers.sheetTracks.map((label) =>
+    label === SHEET_OTHER && answers.sheetTracksOther ? `Other: ${answers.sheetTracksOther}` : label
+  );
+  return `Spreadsheets track: ${labels.join(", ")}`;
+}
+
+export function mappedToolsSummary(answers: SystemsAnswers): string {
+  const lines = [
+    ...SYSTEMS_CATEGORIES.map((category) => toolLine(category.id, answers)).filter(
+      (line) => !line.endsWith(": not answered")
+    ),
+    sheetTrackLine(answers),
+  ].filter((line): line is string => Boolean(line));
+  if (lines.length === 0) {
+    return "You already mapped your HR tools. No specific tools were selected.";
+  }
+  return lines.join("\n");
+}
+
+export function systemsConsultText(
+  answers: SystemsAnswers | null,
+  context: SystemsContext = {}
+): string {
+  if (!answers) return "No HR tools map was submitted.";
+  const result = scoreSystems(answers, context);
+  const scoreLine =
+    result.suppressed || result.score === null || result.band === null
+      ? "Systems Score: not shown"
+      : `Systems Score: ${result.score}: ${SYSTEMS_BAND_COPY[result.band].name}`;
+  const weak = result.weakSpots
+    .slice(0, 2)
+    .map((spot) => spot.phrase)
+    .join(" ");
+  return [scoreLine, weak ? `Weak spots: ${weak}` : "Weak spots: none", mappedToolsSummary(answers)].join(
+    "\n"
+  );
+}
+
 export function formatSystemsLead(
   answers: SystemsAnswers,
   context: SystemsContext = {}
@@ -582,9 +640,7 @@ export function formatSystemsLead(
   const lines = [
     "Systems map",
     ...SYSTEMS_CATEGORIES.map((category) => toolLine(category.id, answers)),
-    answers.sheetTracks.length
-      ? `Spreadsheets track: ${answers.sheetTracks.join(", ")}`
-      : null,
+    sheetTrackLine(answers),
     answers.monthlySpend
       ? `Their monthly spend on these tools: ${answers.monthlySpend}`
       : "Their monthly spend on these tools: not answered",
@@ -600,7 +656,7 @@ export function formatSystemsLead(
     `Renewal within 6 months: ${result.renewalWithinSixMonths}`,
     result.suppressed || result.score === null || result.band === null
       ? `Systems Score: not shown (${SYSTEMS_SUPPRESSED})`
-      : `Systems Score: ${result.score} — ${SYSTEMS_BAND_COPY[result.band].name}`,
+      : `Systems Score: ${result.score}: ${SYSTEMS_BAND_COPY[result.band].name}`,
     `Sub-scores: ${result.subs.map((sub) => `${sub.name} ${sub.score}`).join("; ")}`,
     result.weakSpots.length
       ? `Weak spots: ${result.weakSpots.map((spot) => spot.phrase).join(" ")}`
