@@ -1,6 +1,6 @@
 # Plan B project-plan consult
 
-Paid follow-up for someone who finished the free People & Growth Readiness Assessment. The free assessment, `/api/leads`, and the footer booking link stay in place.
+Paid follow-up for someone who finished the free People & Growth Readiness Assessment. The free assessment and `/api/leads` stay in place. The complimentary 30-minute review and its calendar link are removed.
 
 Flow:
 
@@ -8,7 +8,7 @@ Flow:
 2. The server prices the choice: 2 areas $249 (60 minutes), 3 areas $378 (90 minutes), 4 areas $449 (120 minutes). $507 is not a price. Public pages other than results, the results email, and the payment confirmation stay price-free.
 3. `/assessment/consult` shows that total, then starts Stripe Checkout. Checkout uses `price_data` and the product name Project Plan Review. The amount is not taken from the browser.
 4. Stripe sends the customer to `/assessment/consult/success` after payment.
-5. The success page confirms the payment, then links to `BOOKING_URL_60`, `BOOKING_URL_90`, or `BOOKING_URL_120`. Those do not fall back to the complimentary `BOOKING_URL`. If the matching variable is unset, the page says a booking link will be emailed within one business day.
+5. The success page confirms the payment, then links to `BOOKING_URL_60`, `BOOKING_URL_90`, or `BOOKING_URL_120`. There is no default calendar. If the matching variable is unset, the page says a booking link will be emailed within one business day.
 6. Business Profile submit stores the answers and emails `staceykay@scalemakerhr.com`. Company website is optional. When a public website is present, the server reads the homepage and asks Vercel AI Gateway for a draft. The draft email goes only to Stacey. A failed fetch or draft still sends the Business Profile note. The page URL stays `/assessment/consult/intake`.
 7. The payment webhook also emails the client a confirmation with the areas, price, call length, booking link or the one-business-day sentence, and the refund line. Google Calendar does not tell this site which time was booked, so the confirmation does not invent a date.
 
@@ -94,6 +94,6 @@ Compliance badge mapping: `wage`, `policies`, and `licenses` recommend HR Founda
 ## What stays unchanged
 
 - Home, services, approach, contact, and the footer do not show the $249 price.
-- Those pages still describe a complimentary results review, and the footer still links to `https://calendar.app.google/ZFCQCVsqrkq9RUTp6` with the label “Schedule a complimentary 30-minute results review.”
+- Those pages do not offer a complimentary 30-minute review. The footer, home, approach, services, and contact point to the assessment or Contact instead.
 - The assessment wizard no longer promises that free review. The yes option now says the person wants to discuss a paid project-plan consult.
 - `/api/leads` and `/api/contact` are unchanged aside from that schedule label flowing through the existing Formspree payload.

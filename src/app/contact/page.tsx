@@ -35,13 +35,12 @@ export default async function ContactPage({
           className="space-y-3 text-sm leading-relaxed text-muted-foreground"
           headingClassName="font-medium text-foreground"
           linkClassName="text-forest underline-offset-4 hover:underline"
-          showBookingLink={false}
         />
       </div>
     </div>
       <CtaBand
         title="Prefer to begin with data?"
-        body="Take the complimentary assessment, then schedule a complimentary 30-minute results review if you want to talk through the scores."
+        body="Take the complimentary assessment and see your scores and recommended next steps."
       />
     </>
   );

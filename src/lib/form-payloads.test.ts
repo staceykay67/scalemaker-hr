@@ -6,7 +6,6 @@ import {
   prioritiesFingerprint,
 } from "@/lib/assessment-lead";
 import { emptyRecord } from "@/lib/storage";
-import { BOOKING_LABEL, BOOKING_URL } from "@/lib/site-contact";
 import { buildAssessmentFormspreePayload, buildContactFormspreePayload } from "@/lib/form-payloads";
 import { readSystemsAnswers } from "@/lib/systems-data";
 
@@ -186,16 +185,6 @@ describe("assessment lead payload", () => {
     assert.match(payload.message, /HRis interest: No/);
     assert.equal(/savings/i.test(payload.message), false);
     assert.equal(payload.hrisInterest, "No");
-  });
-});
-
-describe("booking URL", () => {
-  it("uses the Google Appointment scheduling link and exact CTA label", () => {
-    assert.equal(
-      BOOKING_URL,
-      "https://calendar.app.google/ZFCQCVsqrkq9RUTp6"
-    );
-    assert.equal(BOOKING_LABEL, "Schedule a complimentary 30-minute results review");
   });
 });
 

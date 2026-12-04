@@ -1,5 +1,4 @@
 import type { AssessmentScores } from "@/lib/scoring";
-import { BOOKING_URL } from "@/lib/site-contact";
 
 export const CONSULT_PRICE_LABEL = "$249";
 export const CONSULT_BUTTON_LABEL = "Get your 90-day plan and Project Plan Review";
@@ -65,16 +64,6 @@ export function readConsultHash(hash: string): { email: string; name: string } {
     email: params.get("email")?.trim() ?? "",
     name: params.get("name")?.trim() ?? "",
   };
-}
-
-/** Adds name and email when the booking URL can carry them. Google may ignore unknown params. */
-export function bookingUrlWithGuest(input: { name?: string; email?: string; url?: string }): string {
-  const url = new URL(input.url?.trim() || BOOKING_URL);
-  const name = input.name?.trim();
-  const email = input.email?.trim();
-  if (name) url.searchParams.set("name", name);
-  if (email) url.searchParams.set("email", email);
-  return url.toString();
 }
 
 export function intakePathFor(assessmentId: string): string {

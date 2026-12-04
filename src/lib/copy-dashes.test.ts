@@ -39,6 +39,15 @@ describe("user-facing copy", () => {
     assert.match(home, /18 statements across six key areas/);
     assert.equal(home.includes("5-7"), false);
     assert.equal(DASH.test(home), false);
-    assert.match(home, /schedule a complimentary 30-minute results review/);
+    assert.equal(/30-minute results review/i.test(home), false);
+  });
+
+  it("does not offer the complimentary 30-minute review or its calendar", () => {
+    const pattern = /calendar\.app\.google|ZFCQCVsqrkq9RUTp6|complimentary 30-minute|30-minute results review/i;
+    const hits = sourceFiles(SRC).filter((file) => pattern.test(readFileSync(file, "utf8")));
+    assert.deepEqual(
+      hits.map((file) => path.relative(process.cwd(), file)),
+      []
+    );
   });
 });

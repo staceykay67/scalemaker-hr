@@ -180,8 +180,7 @@ export default function ServicesPage() {
         </h2>
         <div className="mt-6 space-y-4 text-sm leading-relaxed text-muted-foreground">
           <p><strong>1. Take the complimentary assessment.</strong> About 10 minutes, 18 statements. You&apos;ll see your results on screen and receive a copy by email.</p>
-          <p><strong>2. Schedule a complimentary 30-minute results review.</strong> We&apos;ll talk through your results and whether consulting, Scalemaker HRis, or both makes sense. No obligation.</p>
-          <p><strong>3. Choose what fits.</strong> We put the scope in writing before any work begins.</p>
+          <p><strong>2. Choose what fits.</strong> We&apos;ll look at whether consulting, Scalemaker HRis, or both makes sense, and we put the scope in writing before any work begins.</p>
         </div>
         <div className="mt-8 flex flex-wrap gap-4">
           <Link

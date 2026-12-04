@@ -1,4 +1,3 @@
-import { BookingLink } from "@/components/booking-cta";
 import {
   COMPANY_LOCATION,
   COMPANY_NAME,
@@ -12,12 +11,10 @@ export function ContactDetails({
   className,
   headingClassName,
   linkClassName,
-  showBookingLink = true,
 }: {
   className?: string;
   headingClassName?: string;
   linkClassName?: string;
-  showBookingLink?: boolean;
 }) {
   return (
     <div className={className}>
@@ -33,11 +30,6 @@ export function ContactDetails({
           {CONTACT_EMAIL}
         </a>
       </p>
-      {showBookingLink ? (
-        <p>
-          <BookingLink className={linkClassName} />
-        </p>
-      ) : null}
       <p>{CREDENTIALS_LINE}</p>
     </div>
   );

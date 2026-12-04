@@ -8,7 +8,7 @@ const BOOKING_ENV: Record<PlanCallMinutes, string> = {
 
 /**
  * Paid walkthrough links. 60, 90, and 120 minute URLs are separate.
- * This never reads BOOKING_URL, the complimentary 30-minute calendar.
+ * Each one comes only from its own env var. There is no default calendar.
  */
 export function paidBookingUrl(input: {
   callMinutes: PlanCallMinutes;

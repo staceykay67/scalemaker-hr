@@ -6,7 +6,7 @@ Pages:
 
 - Home: who we help, problems we address, and the assessment as the primary call to action
 - About: founder narrative, how Scalemaker HR works with growing businesses, and Stacey Kay’s credentials
-- Approach: assessment, complimentary results review, and paid diagnostic
+- Approach: assessment, then consulting, Scalemaker HRis, or both, and a paid diagnostic
 - Contact: message form and email
 - Assessment: scored survey and results
 
@@ -25,7 +25,7 @@ The assessment follows the company’s complimentary assessment spec: business-p
   - 45 to 64% Growth Constrained
   - Below 45% Foundation at Risk
 - Book a paid 90-day project plan from the results page (2 areas $249, 3 areas $378, 4 areas $449, shown only there, in the results email, and on the payment confirmation)
-- Use the footer scheduling link, which still opens the Google appointment page
+- Start from the assessment, or use Contact when you want to talk first
 
 This is the assessment experience itself. It does not replace ScoreApp’s email automations, CRM, or PDF reports. Results are calculated in the browser. Progress and results are also saved in the visitor’s browser so they can return to the results page.
 

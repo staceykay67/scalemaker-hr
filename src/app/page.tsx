@@ -192,7 +192,7 @@ export default function HomePage() {
           Start with the assessment
         </h2>
           <p className="mt-4 max-w-3xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-            The People &amp; Growth Readiness Assessment is complimentary and takes about 10 minutes. It covers 18 statements across six key areas. Once finished, you&apos;ll receive an overall score, results across six key areas, and recommended next steps, on screen and by email. You can also schedule a complimentary 30-minute results review to discuss your findings and explore opportunities for improvement.
+            The People &amp; Growth Readiness Assessment is complimentary and takes about 10 minutes. It covers 18 statements across six key areas. Once finished, you&apos;ll receive an overall score, results across six key areas, and recommended next steps, on screen and by email.
           </p>
         <div className="mt-8 grid gap-4 md:grid-cols-3">
           {[
@@ -206,7 +206,7 @@ export default function HomePage() {
             },
             {
               title: "Clear Next Steps",
-              body: "Receive practical recommendations based on your results, along with an invitation to a complimentary 30-minute review to discuss your findings and opportunities for improvement. No obligation or sales pressure.",
+              body: "Receive practical recommendations based on your results, so you can see where to focus next.",
             },
           ].map((item) => (
             <Card key={item.title}>
@@ -219,15 +219,23 @@ export default function HomePage() {
             </Card>
           ))}
         </div>
-        <Link
-          href="/assessment"
-          className={cn(
-            buttonVariants(),
-            "mt-8 inline-flex h-12 px-6 font-semibold"
-          )}
-        >
-          Begin the assessment
-        </Link>
+        <div className="mt-8 flex flex-wrap items-center gap-4">
+          <Link
+            href="/assessment"
+            className={cn(
+              buttonVariants(),
+              "inline-flex h-12 px-6 font-semibold"
+            )}
+          >
+            Begin the assessment
+          </Link>
+          <Link
+            href="/contact"
+            className="inline-flex text-sm font-semibold text-forest underline-offset-4 hover:underline"
+          >
+            Prefer to talk first? Contact us
+          </Link>
+        </div>
       </section>
 
       <section className="mx-auto max-w-6xl px-4 pb-4 sm:px-6">
