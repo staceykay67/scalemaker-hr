@@ -8,6 +8,9 @@ export type ConsultRecord = {
   stripeSessionId: string | null;
   paidAt: string | null;
   bookingClickedAt: string | null;
+  bookedAt: string | null;
+  bookingStart: string | null;
+  bookingEventId: string | null;
   intake: IntakeAnswers | null;
   selectedAreas: string[];
   amountCents: number | null;
@@ -39,6 +42,11 @@ export interface ConsultStore {
   getByAssessmentId(assessmentId: string): Promise<ConsultRecord | null>;
   getBySessionId(stripeSessionId: string): Promise<ConsultRecord | null>;
   markBookingClicked(assessmentId: string): Promise<ConsultRecord | null>;
+  bookConsult(input: {
+    assessmentId: string;
+    bookingStart: string;
+    bookingEventId: string;
+  }): Promise<{ record: ConsultRecord | null; booked: boolean }>;
   saveIntake(assessmentId: string, intake: IntakeAnswers): Promise<ConsultRecord | null>;
 }
 
@@ -58,6 +66,9 @@ export class MemoryConsultStore implements ConsultStore {
       stripeSessionId: existing?.paidAt ? existing.stripeSessionId : input.stripeSessionId,
       paidAt: existing?.paidAt ?? null,
       bookingClickedAt: existing?.bookingClickedAt ?? null,
+      bookedAt: existing?.bookedAt ?? null,
+      bookingStart: existing?.bookingStart ?? null,
+      bookingEventId: existing?.bookingEventId ?? null,
       intake: existing?.intake ?? null,
       selectedAreas: existing?.paidAt ? existing.selectedAreas : input.selectedAreas,
       amountCents: existing?.paidAt ? existing.amountCents : input.amountCents,
@@ -82,6 +93,9 @@ export class MemoryConsultStore implements ConsultStore {
       stripeSessionId: input.stripeSessionId,
       paidAt: now,
       bookingClickedAt: existing?.bookingClickedAt ?? null,
+      bookedAt: existing?.bookedAt ?? null,
+      bookingStart: existing?.bookingStart ?? null,
+      bookingEventId: existing?.bookingEventId ?? null,
       intake: existing?.intake ?? null,
       selectedAreas: input.selectedAreas?.length ? input.selectedAreas : existing?.selectedAreas ?? [],
       amountCents: input.amountCents ?? existing?.amountCents ?? null,
@@ -109,6 +123,27 @@ export class MemoryConsultStore implements ConsultStore {
     return record;
   }
 
+  async bookConsult(input: {
+    assessmentId: string;
+    bookingStart: string;
+    bookingEventId: string;
+  }): Promise<{ record: ConsultRecord | null; booked: boolean }> {
+    const existing = this.byAssessment.get(input.assessmentId);
+    if (!existing?.paidAt) return { record: null, booked: false };
+    if (existing.bookedAt) {
+      return { record: existing, booked: false };
+    }
+    const record: ConsultRecord = {
+      ...existing,
+      bookedAt: new Date().toISOString(),
+      bookingStart: input.bookingStart,
+      bookingEventId: input.bookingEventId,
+      updatedAt: new Date().toISOString(),
+    };
+    this.save(record);
+    return { record, booked: true };
+  }
+
   async saveIntake(assessmentId: string, intake: IntakeAnswers): Promise<ConsultRecord | null> {
     const existing = this.byAssessment.get(assessmentId);
     if (!existing?.paidAt) return null;
@@ -130,6 +165,9 @@ type ConsultRow = {
   stripe_session_id: string | null;
   paid_at: Date | string | null;
   booking_clicked_at: Date | string | null;
+  booked_at: Date | string | null;
+  booking_start: Date | string | null;
+  booking_event_id: string | null;
   intake: IntakeAnswers | string | null;
   selected_areas: string | null;
   amount_cents: number | null;
@@ -163,6 +201,9 @@ function mapRow(row: ConsultRow): ConsultRecord {
     stripeSessionId: row.stripe_session_id,
     paidAt: iso(row.paid_at),
     bookingClickedAt: iso(row.booking_clicked_at),
+    bookedAt: iso(row.booked_at),
+    bookingStart: iso(row.booking_start),
+    bookingEventId: row.booking_event_id,
     intake: readIntake(row.intake),
     selectedAreas: (row.selected_areas ?? "")
       .split(",")
@@ -312,6 +353,30 @@ export class PostgresConsultStore implements ConsultStore {
       [assessmentId]
     );
     return result.rows[0] ? mapRow(result.rows[0]) : null;
+  }
+
+  async bookConsult(input: {
+    assessmentId: string;
+    bookingStart: string;
+    bookingEventId: string;
+  }): Promise<{ record: ConsultRecord | null; booked: boolean }> {
+    const result = await this.pool.query<ConsultRow>(
+      `UPDATE consults
+       SET booked_at = now(),
+           booking_start = $2::timestamptz,
+           booking_event_id = $3,
+           updated_at = now()
+       WHERE assessment_id = $1
+         AND paid_at IS NOT NULL
+         AND booked_at IS NULL
+       RETURNING *`,
+      [input.assessmentId, input.bookingStart, input.bookingEventId]
+    );
+    if (!result.rows[0]) {
+      const existing = await this.getByAssessmentId(input.assessmentId);
+      return { record: existing, booked: false };
+    }
+    return { record: mapRow(result.rows[0]), booked: true };
   }
 
   async saveIntake(assessmentId: string, intake: IntakeAnswers): Promise<ConsultRecord | null> {

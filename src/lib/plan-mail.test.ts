@@ -13,7 +13,7 @@ describe("plan email routing", () => {
 
   it("sends the draft only to Stacey and the confirmation only to the client", async () => {
     process.env.RESEND_API_KEY = "test-key";
-    process.env.BOOKING_URL_120 = "https://example.com/onetwenty";
+    process.env.GOOGLE_CALENDAR_MOCK = "1";
     const sent: Array<{ to: string[]; subject: string; text: string }> = [];
     const fetchImpl = (async (_url: string | URL, init?: RequestInit) => {
       const body = JSON.parse(String(init?.body)) as { to: string[]; subject: string; text: string };
@@ -47,7 +47,7 @@ describe("plan email routing", () => {
     assert.deepEqual(sent[1].to, ["jordan@example.com"]);
     assert.equal(sent[1].to.includes(CONTACT_EMAIL), false);
     assert.match(sent[1].text, /including a 120-minute walkthrough call/);
-    assert.match(sent[1].text, /https:\/\/example.com\/onetwenty/);
+    assert.match(sent[1].text, /\/assessment\/consult\/book\?session_id=/);
     assert.match(sent[1].text, /The amount you paid is credited toward future HR services with Scalemaker HR, including Fractional HR, if you book within 30 days of your walkthrough call\./);
     assert.match(sent[1].text, /Full refund or reschedule up to 24 hours before your call/);
     assert.equal(sent[1].text.includes(BOOKING_FALLBACK()), false);

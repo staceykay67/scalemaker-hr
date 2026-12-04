@@ -1,32 +1,43 @@
-import type { PlanCallMinutes } from "@/lib/plan-pricing";
-
-const BOOKING_ENV: Record<PlanCallMinutes, string> = {
-  60: "BOOKING_URL_60",
-  90: "BOOKING_URL_90",
-  120: "BOOKING_URL_120",
-};
+import type { ConsultRecord } from "@/lib/consult-store";
+import { CONSULT_SITE_ORIGIN } from "@/lib/consult-copy";
 
 /**
- * Paid walkthrough links. 60, 90, and 120 minute URLs are separate.
- * Each one comes only from its own env var. There is no default calendar.
+ * Relative path to the site-owned booking page for a paid consult.
  */
-export function paidBookingUrl(input: {
-  callMinutes: PlanCallMinutes;
-  name?: string;
-  email?: string;
+export function consultBookingPath(input: {
+  sessionId?: string | null;
+  assessmentId?: string | null;
 }): string | null {
-  const raw = process.env[BOOKING_ENV[input.callMinutes]]?.trim() ?? "";
-  if (!raw) return null;
-  let url: URL;
-  try {
-    url = new URL(raw);
-  } catch {
-    return null;
+  const sessionId = input.sessionId?.trim();
+  if (sessionId) {
+    return `/assessment/consult/book?session_id=${encodeURIComponent(sessionId)}`;
   }
-  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
-  const name = input.name?.trim();
-  const email = input.email?.trim();
-  if (name) url.searchParams.set("name", name);
-  if (email) url.searchParams.set("email", email);
-  return url.toString();
+  const assessmentId = input.assessmentId?.trim();
+  if (assessmentId) {
+    return `/assessment/consult/book?assessmentId=${encodeURIComponent(assessmentId)}`;
+  }
+  return null;
+}
+
+export function consultBookingUrl(input: {
+  origin?: string;
+  sessionId?: string | null;
+  assessmentId?: string | null;
+}): string | null {
+  const path = consultBookingPath(input);
+  if (!path) return null;
+  const origin = (input.origin ?? CONSULT_SITE_ORIGIN).replace(/\/$/, "");
+  return `${origin}${path}`;
+}
+
+export function consultBookingLinkForRecord(
+  record: ConsultRecord,
+  origin?: string
+): string | null {
+  if (!record.paidAt) return null;
+  return consultBookingUrl({
+    origin,
+    sessionId: record.stripeSessionId,
+    assessmentId: record.assessmentId,
+  });
 }

@@ -1,0 +1,128 @@
+/**
+ * Local-only Playwright screenshots for paid consult booking.
+ * Uses mocked Google Calendar and in-memory consult store.
+ */
+import { spawn } from "node:child_process";
+import { mkdir } from "node:fs/promises";
+import { setTimeout as sleep } from "node:timers/promises";
+import { chromium } from "playwright";
+
+const PORT = 43127;
+const BASE = `http://127.0.0.1:${PORT}`;
+const OUT = "/opt/cursor/artifacts";
+const ROOT = new URL("..", import.meta.url).pathname;
+
+async function startServer(extraEnv) {
+  const env = { ...process.env, ...extraEnv, NODE_ENV: "development" };
+  if (!extraEnv.GOOGLE_CALENDAR_MOCK) {
+    delete env.GOOGLE_CALENDAR_MOCK;
+  }
+  const server = spawn("npm", ["run", "dev"], {
+    cwd: ROOT,
+    env,
+    stdio: "ignore",
+  });
+  await waitForServer();
+  return server;
+}
+
+async function waitForServer() {
+  for (let i = 0; i < 60; i += 1) {
+    try {
+      const response = await fetch(`${BASE}/`);
+      if (response.ok) return;
+    } catch {
+      // still starting
+    }
+    await sleep(1000);
+  }
+  throw new Error("Dev server did not start.");
+}
+
+async function seed(body) {
+  const response = await fetch(`${BASE}/api/dev/seed-paid-consult`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    throw new Error(`Seed failed: ${response.status}`);
+  }
+  return response.json();
+}
+
+async function main() {
+  await mkdir(OUT, { recursive: true });
+  const browser = await chromium.launch({ channel: "chrome" });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+
+  const runId = Date.now().toString(36);
+  const mockEnv = {
+    CONSULT_STORE: "memory",
+    CONSULT_BOOKING_FIXTURES: "1",
+    GOOGLE_CALENDAR_MOCK: "1",
+    BOOKING_MIN_NOTICE_HOURS: "0",
+  };
+  const server = await startServer(mockEnv);
+
+  try {
+    const unbooked = await seed({
+      assessmentId: `assessment-shot-${runId}a`,
+      sessionId: `cs_screen_unbooked_${runId}`,
+    });
+    const booked = await seed({
+      assessmentId: `assessment-shot-${runId}b`,
+      sessionId: `cs_screen_booked_${runId}`,
+      booked: true,
+    });
+
+    await page.goto(`${BASE}${unbooked.successUrl}`, { waitUntil: "networkidle" });
+    await page.waitForSelector("text=Thank you. Your plan is paid.", { timeout: 60000 });
+    await page.waitForSelector("text=Book your", { timeout: 60000 });
+    await page.screenshot({ path: `${OUT}/success-before-booking.png`, fullPage: true });
+
+    await page.goto(`${BASE}${unbooked.bookUrl}`, { waitUntil: "networkidle" });
+    await page.waitForSelector("text=Book your walkthrough");
+    await page.screenshot({ path: `${OUT}/booking-slots.png`, fullPage: true });
+
+    const slotButton = page.locator("button").filter({ hasText: /^\d{1,2}:/ }).first();
+    if (await slotButton.count()) {
+      await slotButton.click();
+      await page.getByRole("button", { name: "Confirm this time" }).click();
+      await page.waitForSelector("text=You're booked");
+      await page.screenshot({ path: `${OUT}/booking-confirmed.png`, fullPage: true });
+    }
+
+    await page.goto(`${BASE}${booked.bookUrl}`, { waitUntil: "networkidle" });
+    await page.waitForSelector("text=You're booked");
+    await page.screenshot({ path: `${OUT}/revisit-after-booking.png`, fullPage: true });
+  } finally {
+    server.kill("SIGTERM");
+  }
+
+  const plainEnv = {
+    CONSULT_STORE: "memory",
+    CONSULT_BOOKING_FIXTURES: "1",
+    BOOKING_MIN_NOTICE_HOURS: "0",
+  };
+  const serverPlain = await startServer(plainEnv);
+  try {
+    const disconnected = await seed({
+      assessmentId: `assessment-shot-${runId}c`,
+      sessionId: `cs_screen_nocal_${runId}`,
+    });
+    await page.goto(`${BASE}${disconnected.bookUrl}`, { waitUntil: "networkidle" });
+    await page.waitForSelector("text=within one business day");
+    await page.screenshot({ path: `${OUT}/booking-not-connected.png`, fullPage: true });
+  } finally {
+    serverPlain.kill("SIGTERM");
+    await browser.close();
+  }
+
+  console.log("Screenshots saved to", OUT);
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});
