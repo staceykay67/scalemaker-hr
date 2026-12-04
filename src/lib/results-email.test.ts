@@ -22,12 +22,12 @@ describe("prospect results email", () => {
     const scores = scoreAssessment(fill("agree", { q9: "unsure" }), []);
     const email = renderProspectResultsEmail({ firstName: "Jordan", scores });
     assert.equal(email.kind, "results");
-    assert.match(email.text, /Your People & Growth Readiness Score is 80% — Scale Ready/);
+    assert.match(email.text, /Your People & Growth Readiness Score is 80%: Scale Ready/);
     assert.match(email.text, /Areas worth exploring:/);
     assert.match(email.text, /based on 2 of 3 statements/);
     assert.match(email.text, new RegExp(RESULTS_CAVEAT.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
     assert.match(email.text, /Don't know \/ not enough information/);
-    assert.match(email.html, /80% — Scale Ready/);
+    assert.match(email.html, /80%: Scale Ready/);
     assert.match(email.text, /If you want a 90-day HR project plan for HR Foundation and Compliance and Leadership and Accountability, plus a 60-minute walkthrough call, the fee is \$249\./);
     assert.match(email.text, /Three areas are \$378, with a 90-minute walkthrough call\./);
     assert.match(email.text, /Four areas are \$449, including a 120-minute walkthrough call\./);
@@ -53,7 +53,7 @@ describe("prospect results email", () => {
     assert.match(email.text, /HR Foundation and Compliance \(1 of 3 statements scored\)/);
     assert.equal(email.text.includes("Areas worth exploring"), false);
     assert.equal(email.text.includes("Scale Ready"), false);
-    assert.equal(email.text.includes("% —"), false);
+    assert.equal(/[—–]/.test(email.text), false);
     assert.match(email.text, /When you have a moment, you can go back and answer more of the statements/);
     assert.match(email.text, /call \(707\) 722-5347/);
     assert.equal(email.text.includes("$249"), false);

@@ -215,7 +215,7 @@ describe("scoreSystems", () => {
     const fields = formatSystemsLead(
       answers({
         tools: { payroll: ["ADP"], records: ["BambooHR"] },
-        monthlySpend: "$250–$999",
+        monthlySpend: "$250 to $999",
         adminWho: "Owner",
         backup: "Partly",
         frustrations: ["Typing the same info twice"],
@@ -226,7 +226,7 @@ describe("scoreSystems", () => {
       }),
       { states: "Utah", q8: "agree", q21: "neither", now: new Date("2026-10-19T12:00:00Z") }
     );
-    assert.match(fields.systemsSummary, /Systems Score: \d+ — /);
+    assert.match(fields.systemsSummary, /Systems Score: \d+: /);
     assert.match(fields.systemsSummary, /Recommendation hypothesis: /);
     assert.match(fields.systemsSummary, /Renewal months: Payroll Mar; HR system No contract/);
     assert.equal(/savings|our pric|per employee/i.test(fields.systemsSummary), false);

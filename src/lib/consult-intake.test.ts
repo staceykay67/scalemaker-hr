@@ -20,14 +20,14 @@ describe("consult intake validation", () => {
   it("prefills size, locations, and states from the assessment", () => {
     const prefill = prefillIntakeFromProfile(
       {
-        employees: "10–24",
+        employees: "10 to 24",
         locations: "Two",
         states: "Arizona and Nevada",
         hrOwner: "Owner or founder",
       },
       { firstName: "Jordan", lastName: "Lee" }
     );
-    assert.equal(prefill.sizeFromAssessment, "10–24");
+    assert.equal(prefill.sizeFromAssessment, "10 to 24");
     assert.equal(prefill.statesLocations, "Arizona and Nevada; Two locations");
     assert.equal(prefill.hrWho, "Owner or founder");
     assert.equal(prefill.legalName, "Jordan Lee");

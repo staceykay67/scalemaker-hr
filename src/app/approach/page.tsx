@@ -53,7 +53,7 @@ export default function ApproachPage() {
         </h2>
         <div className="mt-4 space-y-4 text-base leading-relaxed text-muted-foreground">
           <p>
-            Our People &amp; Growth Readiness Assessment takes just 5–7 minutes and evaluates 18 statements across six key areas of your business.
+            Our People &amp; Growth Readiness Assessment takes about 10 minutes and evaluates 18 statements across six key areas of your business.
           </p>
           <p>
             You&apos;ll receive an overall readiness score, a breakdown of your results, and recommended next steps, on screen and by email.

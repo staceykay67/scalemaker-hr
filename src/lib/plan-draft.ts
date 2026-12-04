@@ -8,18 +8,22 @@ export type PageReader = (
 
 export type DraftGenerator = (prompt: string) => Promise<string>;
 
+/** Cheap language model from the installed AI Gateway catalog. */
+export const DEFAULT_PLAN_DRAFT_MODEL = "openai/gpt-5-mini";
+
+export function planDraftModel(): string {
+  return process.env.AI_GATEWAY_MODEL?.trim() || DEFAULT_PLAN_DRAFT_MODEL;
+}
+
 export function planDraftConfigured(): boolean {
-  return Boolean(
-    process.env.AI_GATEWAY_MODEL?.trim() &&
-      (process.env.AI_GATEWAY_API_KEY?.trim() || process.env.VERCEL_OIDC_TOKEN?.trim())
-  );
+  return Boolean(process.env.AI_GATEWAY_API_KEY?.trim() || process.env.VERCEL_OIDC_TOKEN?.trim());
 }
 
 export async function defaultDraftGenerator(prompt: string): Promise<string> {
-  const model = process.env.AI_GATEWAY_MODEL?.trim();
-  if (!model || !planDraftConfigured()) {
+  if (!planDraftConfigured()) {
     throw new Error("The plan draft model is not configured.");
   }
+  const model = planDraftModel();
   const { generateText } = await import("ai");
   const result = await generateText({ model, prompt });
   return result.text.trim();

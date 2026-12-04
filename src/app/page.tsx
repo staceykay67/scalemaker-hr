@@ -59,7 +59,7 @@ export default function HomePage() {
           never prepared to do. Policies, records, hiring, and performance
           conversations become inconsistent. We do not begin with a catalog of
           HR tasks. We begin with whether your current approach is still
-          enough—and what would actually help next.
+          enough, and what would actually help next.
         </p>
         <div className="mt-8 grid gap-4 md:grid-cols-3">
           {[
@@ -192,7 +192,7 @@ export default function HomePage() {
           Start with the assessment
         </h2>
           <p className="mt-4 max-w-3xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-            The People &amp; Growth Readiness Assessment is complimentary and takes just 5–7 minutes to complete. Once finished, you&apos;ll receive an overall score, results across six key areas, and recommended next steps, on screen and by email. You can also schedule a complimentary 30-minute results review to discuss your findings and explore opportunities for improvement.
+            The People &amp; Growth Readiness Assessment is complimentary and takes about 10 minutes. It covers 18 statements across six key areas. Once finished, you&apos;ll receive an overall score, results across six key areas, and recommended next steps, on screen and by email. You can also schedule a complimentary 30-minute results review to discuss your findings and explore opportunities for improvement.
           </p>
         <div className="mt-8 grid gap-4 md:grid-cols-3">
           {[

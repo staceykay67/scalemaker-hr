@@ -306,7 +306,7 @@ export function AssessmentWizard() {
                 </CardHeader>
                 <CardContent className="space-y-3 text-sm leading-relaxed text-muted-foreground">
                   <p>
-                    Consider how your business operates today—not how you intend
+                    Consider how your business operates today, not how you intend
                     for it to operate.
                   </p>
                   <p>

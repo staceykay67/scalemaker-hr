@@ -25,7 +25,7 @@ export const SYSTEMS_DISPLAY_BANDS = {
 
 /**
  * Internal call recommendation only. Not shown on the results page.
- * Locked defaults: Full below 45, Partial 45–74, Stay at 75 and above.
+ * Locked defaults: Full below 45, Partial 45 to 74, Stay at 75 and above.
  */
 export const SYSTEMS_RECOMMENDATION_CUTOFFS = {
   fullBelow: 45,
@@ -600,7 +600,7 @@ export function formatSystemsLead(
     `Renewal within 6 months: ${result.renewalWithinSixMonths}`,
     result.suppressed || result.score === null || result.band === null
       ? `Systems Score: not shown (${SYSTEMS_SUPPRESSED})`
-      : `Systems Score: ${result.score} — ${SYSTEMS_BAND_COPY[result.band].name}`,
+      : `Systems Score: ${result.score}: ${SYSTEMS_BAND_COPY[result.band].name}`,
     `Sub-scores: ${result.subs.map((sub) => `${sub.name} ${sub.score}`).join("; ")}`,
     result.weakSpots.length
       ? `Weak spots: ${result.weakSpots.map((spot) => spot.phrase).join(" ")}`

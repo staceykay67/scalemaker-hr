@@ -4,11 +4,11 @@ A simple professional website for **Scalemaker HR**, including a working **Peopl
 
 Pages:
 
-- Home — who we help, problems we address, and the assessment as the primary call to action
-- About — founder narrative, how Scalemaker HR works with growing businesses, and Stacey Kay’s credentials
-- Approach — assessment, complimentary results review, and paid diagnostic
-- Contact — message form and email
-- Assessment — scored survey and results
+- Home: who we help, problems we address, and the assessment as the primary call to action
+- About: founder narrative, how Scalemaker HR works with growing businesses, and Stacey Kay’s credentials
+- Approach: assessment, complimentary results review, and paid diagnostic
+- Contact: message form and email
+- Assessment: scored survey and results
 
 There is no industry-specific landing page. The main site uses growing-business language.
 
@@ -17,12 +17,12 @@ The assessment follows the company’s complimentary assessment spec: business-p
 ## What visitors can do
 
 - Read who Scalemaker HR helps
-- Complete the 5–7 minute assessment on desktop or phone
+- Complete the assessment on desktop or phone. It takes about 10 minutes and covers 18 statements.
 - See an overall readiness score and six category scores
 - Receive recommended next steps based on the score band:
-  - 80–100% Scale Ready
-  - 65–79% Developing
-  - 45–64% Growth Constrained
+  - 80 to 100% Scale Ready
+  - 65 to 79% Developing
+  - 45 to 64% Growth Constrained
   - Below 45% Foundation at Risk
 - Book a paid 90-day project plan from the results page (2 areas $249, 3 areas $378, 4 areas $449, shown only there, in the results email, and on the payment confirmation)
 - Use the footer scheduling link, which still opens the Google appointment page
@@ -127,4 +127,4 @@ Colors, voice, and logo files follow the Scalemaker HR brand standards:
 
 ## Scoring
 
-Questions 7–24 are scored. Strongly disagree = 1 through strongly agree = 5. Unsure = 3. There are 90 possible points, 15 per category. Risk flags do not change the percentage; they add extra guidance on the results page.
+Questions 7 to 24 are scored. Strongly disagree = 1 through strongly agree = 5. Unsure = 3. There are 90 possible points, 15 per category. Risk flags do not change the percentage; they add extra guidance on the results page.

@@ -101,7 +101,7 @@ describe("POST /api/results-email", () => {
     assert.equal(message.from, "Scalemaker HR <results@scalemakerhr.com>");
     assert.equal(message.reply_to, "staceykay@scalemakerhr.com");
     assert.deepEqual(message.to, ["jordan@example.com"]);
-    assert.match(message.html, /80% — Scale Ready/);
+    assert.match(message.html, /80%: Scale Ready/);
   });
 
   it("allows one retry after Resend fails", async () => {

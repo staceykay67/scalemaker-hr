@@ -130,9 +130,9 @@ export const SHEET_TRACKS = [
 
 export const SPEND_OPTIONS = [
   "Under $250",
-  "$250–$999",
-  "$1,000–$2,499",
-  "$2,500–$4,999",
+  "$250 to $999",
+  "$1,000 to $2,499",
+  "$2,500 to $4,999",
   "$5,000+",
   DONT_KNOW,
 ] as const;

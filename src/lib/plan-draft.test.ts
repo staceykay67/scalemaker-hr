@@ -1,9 +1,36 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { sampleIntake } from "@/lib/consult-intake";
-import { planDraftPrompt, preparePlanDraft } from "@/lib/plan-draft";
+import {
+  DEFAULT_PLAN_DRAFT_MODEL,
+  planDraftConfigured,
+  planDraftModel,
+  planDraftPrompt,
+  preparePlanDraft,
+} from "@/lib/plan-draft";
 
 describe("plan draft", () => {
+  it("defaults to the cheap gateway model when AI_GATEWAY_MODEL is unset", () => {
+    const previous = process.env.AI_GATEWAY_MODEL;
+    const key = process.env.AI_GATEWAY_API_KEY;
+    const oidc = process.env.VERCEL_OIDC_TOKEN;
+    delete process.env.AI_GATEWAY_MODEL;
+    delete process.env.AI_GATEWAY_API_KEY;
+    process.env.VERCEL_OIDC_TOKEN = "oidc-test";
+    try {
+      assert.equal(DEFAULT_PLAN_DRAFT_MODEL, "openai/gpt-5-mini");
+      assert.equal(planDraftModel(), "openai/gpt-5-mini");
+      assert.equal(planDraftConfigured(), true);
+    } finally {
+      if (previous === undefined) delete process.env.AI_GATEWAY_MODEL;
+      else process.env.AI_GATEWAY_MODEL = previous;
+      if (key === undefined) delete process.env.AI_GATEWAY_API_KEY;
+      else process.env.AI_GATEWAY_API_KEY = key;
+      if (oidc === undefined) delete process.env.VERCEL_OIDC_TOKEN;
+      else process.env.VERCEL_OIDC_TOKEN = oidc;
+    }
+  });
+
   it("does not fetch a private site and still returns a failure note", async () => {
     let calls = 0;
     const result = await preparePlanDraft({

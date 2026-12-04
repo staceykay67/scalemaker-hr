@@ -2,8 +2,8 @@ import { normalizeCompanyWebsite } from "@/lib/company-website";
 
 export const BUDGET_OPTIONS = [
   "Under $2,500",
-  "$2,500–$7,500",
-  "$7,500–$15,000",
+  "$2,500 to $7,500",
+  "$7,500 to $15,000",
   "Over $15,000",
   "Not sure yet",
   "Prefer not to say",
@@ -271,7 +271,7 @@ export function sampleIntake(overrides: Partial<IntakeAnswers> = {}): IntakeAnsw
     website: "example.com",
     industry: "Specialty trades",
     statesLocations: "Arizona; Two locations",
-    sizeFromAssessment: "10–24",
+    sizeFromAssessment: "10 to 24",
     headcountFullTime: "18",
     headcountPartTime: "4",
     headcountSeasonal: "0",

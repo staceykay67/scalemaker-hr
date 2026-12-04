@@ -30,7 +30,7 @@ describe("contact form payload", () => {
     });
 
     assert.equal(payload.topic, "HRis walk through");
-    assert.equal(payload._subject, "Scalemaker HR website contact — HRis walk through");
+    assert.equal(payload._subject, "Scalemaker HR website contact: HRis walk through");
   });
 
   it("leaves the topic off a general message", () => {
@@ -128,7 +128,7 @@ describe("assessment lead payload", () => {
     assert.equal(payload.outcomes, "");
     assert.equal(payload.timeline, "");
     assert.equal(
-      payload._subject.startsWith("People & Growth Assessment — "),
+      payload._subject.startsWith("People & Growth Assessment: "),
       true
     );
     assert.equal(payload.message.includes("What matters most:"), false);
@@ -170,7 +170,7 @@ describe("assessment lead payload", () => {
       likert: { q8: "agree", q21: "agree" },
       systems: readSystemsAnswers({
         tools: { payroll: ["ADP"], records: ["BambooHR"] },
-        monthlySpend: "$250–$999",
+        monthlySpend: "$250 to $999",
         adminWho: "Office or operations manager",
         backup: "Yes",
         frustrations: ["Hard to use"],

@@ -34,7 +34,7 @@ export const PROFILE_QUESTIONS = [
     id: "employees",
     label: "Approximately how many employees work in your organization?",
     type: "select" as const,
-    options: ["1–9", "10–24", "25–49", "50–99", "100–149", "150–199", "200 or more"],
+    options: ["1 to 9", "10 to 24", "25 to 49", "50 to 99", "100 to 149", "150 to 199", "200 or more"],
   },
   {
     id: "locations",
@@ -338,7 +338,7 @@ export const SCHEDULE_OPTIONS = [
     value: "yes",
     label: "Yes, I would like to discuss a paid project-plan consult",
   },
-  { value: "possibly", label: "Possibly—please send me more information" },
+  { value: "possibly", label: "Possibly: please send me more information" },
   { value: "no", label: "Not at this time" },
 ] as const;
 

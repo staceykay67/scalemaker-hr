@@ -172,7 +172,7 @@ export function renderProspectResultsEmail(input: {
   }
 
   const band = resultCopy(scores.tier);
-  const scoreLine = `Your People & Growth Readiness Score is ${scores.displayPercent}% — ${band.name}`;
+  const scoreLine = `Your People & Growth Readiness Score is ${scores.displayPercent}%: ${band.name}`;
   const subject = scoreLine;
   const text = [
     `Hello ${greetingName},`,

@@ -618,8 +618,8 @@ export function ResultsView({
           <form onSubmit={submitPriorities} className="mt-2">
             <p className="text-sm text-muted-foreground">
               Select up to three outcomes that would be most valuable to your
-              business. Opening the project-plan consult also saves these answers
-              — you do not need a separate submit first.
+              business. Opening the project-plan consult also saves these answers.
+              You do not need a separate submit first.
             </p>
             <div className="mt-4 space-y-2">
               {OUTCOME_OPTIONS.map((option) => {
