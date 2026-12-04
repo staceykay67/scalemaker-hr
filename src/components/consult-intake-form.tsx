@@ -14,6 +14,8 @@ import {
   type IntakeField,
 } from "@/lib/consult-intake";
 import { loadResults } from "@/lib/storage";
+import { readSystemsAnswers } from "@/lib/systems-data";
+import { mappedToolsSummary } from "@/lib/systems-score";
 
 function Field({
   label,
@@ -73,6 +75,7 @@ export function ConsultIntakeForm({ initialAssessmentId = "" }: { initialAssessm
   const [fields, setFields] = useState<Partial<Record<IntakeField, string>>>({});
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [error, setError] = useState("");
+  const [toolsSummary, setToolsSummary] = useState<string | null>(null);
 
   useEffect(() => {
     const record = loadResults();
@@ -85,9 +88,28 @@ export function ConsultIntakeForm({ initialAssessmentId = "" }: { initialAssessm
         ...current,
         ...prefillIntakeFromProfile(record.profile, record.contact),
       }));
+      if (record.systemsSubmittedAt && record.systems) {
+        setToolsSummary(mappedToolsSummary(record.systems));
+      }
     }
     setAssessmentId(nextId);
     setReady(true);
+    if (!nextId) return;
+    let cancelled = false;
+    void fetch(`/api/results-record?submission=${encodeURIComponent(nextId)}`)
+      .then(async (response) => {
+        if (!response.ok) return null;
+        return (await response.json()) as { record?: { systems?: unknown } };
+      })
+      .then((body) => {
+        if (cancelled) return;
+        const systems = readSystemsAnswers(body?.record?.systems);
+        if (systems) setToolsSummary(mappedToolsSummary(systems));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
   }, [initialAssessmentId]);
 
   function setValue<K extends IntakeField>(key: K, value: IntakeAnswers[K]) {
@@ -212,9 +234,18 @@ export function ConsultIntakeForm({ initialAssessmentId = "" }: { initialAssessm
       <Field label="About how many hours a week does that take?" error={fields.hrHoursPerWeek}>
         <Input value={values.hrHoursPerWeek} onChange={(event) => setValue("hrHoursPerWeek", event.target.value)} className="h-11" />
       </Field>
-      <Field label="6. Payroll, HRis, and time tools in use" error={fields.tools} hint="Name the tools, not the logins.">
-        <Textarea value={values.tools} onChange={(event) => setValue("tools", event.target.value)} />
-      </Field>
+      {toolsSummary ? (
+        <div className="space-y-2">
+          <p className="text-sm font-medium">6. Payroll, HRis, and time tools in use</p>
+          <p className="whitespace-pre-line rounded-lg border bg-secondary/40 px-4 py-3 text-sm leading-relaxed text-muted-foreground">
+            {toolsSummary}
+          </p>
+        </div>
+      ) : (
+        <Field label="6. Payroll, HRis, and time tools in use" error={fields.tools} hint="Name the tools, not the logins.">
+          <Textarea value={values.tools} onChange={(event) => setValue("tools", event.target.value)} />
+        </Field>
+      )}
       <Field label="7. Turnover over the last 12 months" error={fields.turnover}>
         <Textarea value={values.turnover} onChange={(event) => setValue("turnover", event.target.value)} />
       </Field>

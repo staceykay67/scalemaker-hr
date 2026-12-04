@@ -2,6 +2,7 @@ import { intakeSummary, type IntakeAnswers } from "@/lib/consult-intake";
 import { getFormspreeEndpoint, submitToFormspree } from "@/lib/formspree";
 import { readResultsRecord } from "@/lib/results-record";
 import { scoreAssessment } from "@/lib/scoring";
+import { systemsConsultText, systemsContextFromLead } from "@/lib/systems-score";
 
 export function consultIntakeSubject(assessmentId: string): string {
   return `Plan B Business Profile ${assessmentId}`;
@@ -13,6 +14,7 @@ export function consultIntakeMessage(input: {
   stripeSessionId: string | null;
   answers: IntakeAnswers;
   scoresText?: string;
+  systemsText?: string;
   draftNote?: string;
 }): { subject: string; text: string } {
   const text = [
@@ -23,6 +25,9 @@ export function consultIntakeMessage(input: {
     "",
     "Category scores:",
     input.scoresText?.trim() || "Scores were not available.",
+    "",
+    "HR tools map:",
+    input.systemsText?.trim() || "No HR tools map was submitted.",
     "",
     intakeSummary(input.answers),
     "",
@@ -55,6 +60,15 @@ export async function scoresTextForConsult(
     .join("\n");
 }
 
+export async function systemsTextForConsult(assessmentId: string): Promise<string> {
+  const stored = await readResultsRecord(assessmentId);
+  if (!stored?.systems) return "No HR tools map was submitted.";
+  return systemsConsultText(
+    stored.systems,
+    systemsContextFromLead({ likert: stored.likert, risks: stored.risks })
+  );
+}
+
 /** Assessment form first, then the contact form. Both already email Stacey. */
 export function consultNotifyEndpoint(): string | null {
   return getFormspreeEndpoint("assessment") ?? getFormspreeEndpoint("contact");
@@ -66,6 +80,7 @@ export async function deliverConsultIntakeEmail(input: {
   stripeSessionId: string | null;
   answers: IntakeAnswers;
   scoresText?: string;
+  systemsText?: string;
   draftNote?: string;
 }): Promise<{ ok: boolean; status: number; error?: string; skipped?: "not-configured" }> {
   const endpoint = consultNotifyEndpoint();

@@ -1,5 +1,6 @@
 import { createRedisClient, hasRedisEnv, noteRedisUnavailable } from "@/lib/redis-client";
 import { publicResultsEmailError } from "@/lib/results-email-guard";
+import { readSystemsAnswers, type SystemsAnswers } from "@/lib/systems-data";
 
 const PREFIX = "results-record:";
 const TTL_SECONDS = 60 * 60 * 24 * 30;
@@ -12,6 +13,7 @@ export type StoredResults = {
   lastName: string;
   email: string;
   savedAt: string;
+  systems?: SystemsAnswers | null;
 };
 
 const memory = new Map<string, StoredResults>();
@@ -30,7 +32,7 @@ function redisClient() {
   return client;
 }
 
-function normalize(record: StoredResults): StoredResults | null {
+function normalize(record: StoredResults, prior: StoredResults | null = null): StoredResults | null {
   const submissionId = record.submissionId.trim().slice(0, 80);
   if (!submissionId) return null;
   const likert: Record<string, string> = {};
@@ -44,12 +46,14 @@ function normalize(record: StoredResults): StoredResults | null {
     firstName: record.firstName.slice(0, 80),
     lastName: record.lastName.slice(0, 80),
     email: record.email.slice(0, 200),
-    savedAt: record.savedAt || new Date().toISOString(),
+    savedAt: record.savedAt || prior?.savedAt || new Date().toISOString(),
+    systems: readSystemsAnswers(record.systems) ?? prior?.systems ?? null,
   };
 }
 
 export async function saveResultsRecord(record: StoredResults): Promise<void> {
-  const stored = normalize(record);
+  const prior = await readResultsRecord(record.submissionId);
+  const stored = normalize(record, prior);
   if (!stored) return;
   const payload = JSON.stringify(stored);
   if (payload.length > 100_000) return;
@@ -82,4 +86,18 @@ export async function readResultsRecord(submissionId: string): Promise<StoredRes
     }
   }
   return memory.get(id) ?? null;
+}
+
+export async function saveResultsSystems(submissionId: string, systems: SystemsAnswers): Promise<void> {
+  const existing = await readResultsRecord(submissionId);
+  await saveResultsRecord({
+    submissionId,
+    likert: existing?.likert ?? {},
+    risks: existing?.risks ?? [],
+    firstName: existing?.firstName ?? "",
+    lastName: existing?.lastName ?? "",
+    email: existing?.email ?? "",
+    savedAt: existing?.savedAt ?? new Date().toISOString(),
+    systems,
+  });
 }

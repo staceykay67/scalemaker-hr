@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import { sampleIntake } from "@/lib/consult-intake";
-import { consultIntakeMessage, scoresTextForConsult } from "@/lib/consult-notify";
+import { consultIntakeMessage, scoresTextForConsult, systemsTextForConsult } from "@/lib/consult-notify";
+import { emptySystemsAnswers } from "@/lib/systems-data";
 import { resetResultsRecordForTests, saveResultsRecord } from "@/lib/results-record";
 
 const REDIS_KEYS = ["KV_REST_API_URL", "KV_REST_API_TOKEN", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"] as const;
@@ -67,5 +68,44 @@ describe("Business Profile notification", () => {
       answers: sampleIntake({ website: "" }),
     });
     assert.match(message.text, /Category scores:\nScores were not available\./);
+    assert.match(message.text, /No HR tools map was submitted\./);
+  });
+
+  it("includes the Systems Score and mapped tools from the stored record", async () => {
+    for (const key of REDIS_KEYS) delete process.env[key];
+    const systems = emptySystemsAnswers();
+    systems.tools.hris = ["BambooHR"];
+    systems.tools.payroll = ["Included with HRIS/HCM"];
+    systems.monthlySpend = "Under $250";
+    systems.adminWho = "Office or operations manager";
+    systems.backup = "Yes";
+    systems.frustrations = ["Hard to use"];
+    systems.hirePlaces = "1";
+    systems.sharing = "Yes, mostly";
+    systems.i9 = "In an HR or payroll system";
+    await saveResultsRecord({
+      submissionId: "assessment-systems",
+      likert: likert("agree"),
+      risks: [],
+      firstName: "Jordan",
+      lastName: "Lee",
+      email: "jordan@example.com",
+      savedAt: "2026-12-04T00:00:00.000Z",
+      systems,
+    });
+    const systemsText = await systemsTextForConsult("assessment-systems");
+    const message = consultIntakeMessage({
+      assessmentId: "assessment-systems",
+      email: "jordan@example.com",
+      stripeSessionId: "cs_test_local",
+      answers: sampleIntake({ tools: "" }),
+      scoresText: "HR Foundation and Compliance: 80%",
+      systemsText,
+    });
+    assert.match(message.text, /Systems Score: \d+: /);
+    assert.match(message.text, /Weak spots:/);
+    assert.match(message.text, /Do you use an HRIS\/HCM\?: BambooHR/);
+    assert.match(message.text, /Payroll: Included with HRIS\/HCM/);
+    assert.equal(await systemsTextForConsult("missing-map"), "No HR tools map was submitted.");
   });
 });

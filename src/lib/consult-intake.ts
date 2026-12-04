@@ -154,7 +154,10 @@ function requireText(
   return value;
 }
 
-export function validateIntake(input: unknown): IntakeValidation {
+export function validateIntake(
+  input: unknown,
+  options?: { toolsOptional?: boolean }
+): IntakeValidation {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     return { ok: false, error: "Business Profile answers are missing.", fields: {} };
   }
@@ -197,7 +200,8 @@ export function validateIntake(input: unknown): IntakeValidation {
 
   value.hrWho = requireText(fields, source, "hrWho", "who handles HR", 300);
   value.hrHoursPerWeek = requireText(fields, source, "hrHoursPerWeek", "HR hours per week", 80);
-  value.tools = requireText(fields, source, "tools", "the payroll, HRis, and time tools", 500);
+  if (options?.toolsOptional) value.tools = text(source.tools).slice(0, 500);
+  else value.tools = requireText(fields, source, "tools", "the payroll, HRis, and time tools", 500);
   value.turnover = requireText(fields, source, "turnover", "12-month turnover", 300);
   value.turnoverRoles = requireText(
     fields,
@@ -321,7 +325,9 @@ export function intakeSummary(answers: IntakeAnswers): string {
     `Headcount: ${answers.headcountFullTime} full-time, ${answers.headcountPartTime} part-time, ${answers.headcountSeasonal} seasonal, ${answers.headcountContractors} contractors`,
     `Who does HR: ${answers.hrWho}`,
     `HR hours per week: ${answers.hrHoursPerWeek}`,
-    `Payroll, HRis, and time tools: ${answers.tools}`,
+    answers.tools.trim()
+      ? `Payroll, HRis, and time tools: ${answers.tools}`
+      : "Payroll, HRis, and time tools: answered on the HR tools map.",
     `12-month turnover: ${answers.turnover}`,
     `Roles that turn over most: ${answers.turnoverRoles}`,
     `Open or hard-to-fill roles: ${answers.openRoles}`,

@@ -15,9 +15,11 @@ import {
   RENEWAL_EXTRA,
   RENEWAL_MONTHS,
   RENEWAL_ROWS,
-  ROW_END_CHIPS,
   SHARING_OPTIONS,
+  SHEET_OTHER,
+  SHEET_OTHER_MAX,
   SHEET_TRACKS,
+  rowEndChips,
   SPEND_OPTIONS,
   SYSTEMS_CATEGORIES,
   systemsIntro,
@@ -130,7 +132,7 @@ export function SystemsMap({
         <Question prompt={systemsQuestions.tools.prompt} helper={systemsQuestions.tools.helper}>
           <div className="space-y-5">
             {SYSTEMS_CATEGORIES.map((category) => {
-              const selected = answers.tools[category.id];
+              const selected = answers.tools[category.id] ?? [];
               return (
                 <div key={category.id}>
                   <p className="text-sm font-medium text-foreground">{category.label}</p>
@@ -144,7 +146,7 @@ export function SystemsMap({
                         {chip.label}
                       </Chip>
                     ))}
-                    {ROW_END_CHIPS.map((chip) => (
+                    {rowEndChips(category).map((chip) => (
                       <Chip
                         key={chip}
                         selected={selected.includes(chip)}
@@ -199,6 +201,24 @@ export function SystemsMap({
                 </Chip>
               ))}
             </div>
+            {answers.sheetTracks.includes(SHEET_OTHER) ? (
+              <label className="mt-3 block space-y-2 text-sm font-medium">
+                Other
+                <Input
+                  value={answers.sheetTracksOther ?? ""}
+                  onChange={(event) =>
+                    onChange({
+                      ...answers,
+                      sheetTracksOther: event.target.value.slice(0, SHEET_OTHER_MAX),
+                    })
+                  }
+                  placeholder="Type what else you track"
+                  className="h-11 font-normal"
+                  maxLength={SHEET_OTHER_MAX}
+                  autoComplete="off"
+                />
+              </label>
+            ) : null}
           </Question>
         )}
 

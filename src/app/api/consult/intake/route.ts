@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { deliverConsultIntakeEmail, scoresTextForConsult } from "@/lib/consult-notify";
+import { deliverConsultIntakeEmail, scoresTextForConsult, systemsTextForConsult } from "@/lib/consult-notify";
+import { readResultsRecord } from "@/lib/results-record";
 import { isAssessmentId, validateIntake, type IntakeAnswers } from "@/lib/consult-intake";
 import { logPlanDraft, preparePlanDraft } from "@/lib/plan-draft";
 import { sendPlanDraftToStacey } from "@/lib/plan-mail";
@@ -28,7 +29,8 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const validated = validateIntake(source.intake);
+  const storedResults = await readResultsRecord(assessmentId).catch(() => null);
+  const validated = validateIntake(source.intake, { toolsOptional: Boolean(storedResults?.systems) });
   if (!validated.ok) {
     return NextResponse.json(
       { ok: false, error: validated.error, fields: validated.fields },
@@ -46,12 +48,14 @@ export async function POST(request: NextRequest) {
   }
 
   let scoresText = "";
+  let systemsText = "No HR tools map was submitted.";
   try {
     scoresText = await scoresTextForConsult(saved.assessmentId, source);
+    systemsText = await systemsTextForConsult(saved.assessmentId);
   } catch {
     scoresText = "";
   }
-  const draft = await buildDraft(saved.selectedAreas, validated.value, scoresText);
+  const draft = await buildDraft(saved.selectedAreas, validated.value, scoresText, systemsText);
   if (draft.draft) {
     try {
       const mailed = await sendPlanDraftToStacey({
@@ -79,6 +83,7 @@ export async function POST(request: NextRequest) {
       stripeSessionId: saved.stripeSessionId,
       answers: validated.value,
       scoresText,
+      systemsText,
       draftNote: draft.note,
     });
     if (sent.skipped === "not-configured") {
@@ -99,7 +104,8 @@ export async function POST(request: NextRequest) {
 async function buildDraft(
   areas: string[],
   answers: IntakeAnswers,
-  scoresText: string
+  scoresText: string,
+  systemsText: string
 ): Promise<{ draft: string | null; note: string }> {
   try {
     const quoted = quotePlanAreas(areas);
@@ -107,6 +113,7 @@ async function buildDraft(
       answers,
       areaNames: quoted.ok ? quoted.quote.areaNames : [],
       scoresText,
+      systemsText,
     });
   } catch {
     const note = "The plan draft was not generated.";

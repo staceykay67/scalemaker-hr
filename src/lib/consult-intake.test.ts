@@ -59,6 +59,15 @@ describe("consult intake validation", () => {
     if (!result.ok) assert.match(result.error, /Social Security numbers/);
   });
 
+  it("does not require the tools question when the tools map was already submitted", () => {
+    const skipped = validateIntake(sampleIntake({ tools: "" }));
+    assert.equal(skipped.ok, false);
+    const mapped = validateIntake(sampleIntake({ tools: "" }), { toolsOptional: true });
+    assert.equal(mapped.ok, true);
+    if (!mapped.ok) return;
+    assert.match(intakeSummary(mapped.value), /answered on the HR tools map/);
+  });
+
   it("allows an empty budget and an empty optional note", () => {
     const result = validateIntake(sampleIntake({ budgetRange: "", anythingElse: "" }));
     assert.equal(result.ok, true);

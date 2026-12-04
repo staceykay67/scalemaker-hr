@@ -2,8 +2,12 @@ export const DONT_KNOW = "I don't know";
 export const OTHER_TOOL = "Other (type it)";
 export const NONE_PAPER = "None / paper";
 export const SPREADSHEET_CHIP = "Spreadsheet";
+export const INCLUDED_WITH_HRIS = "Included with HRIS/HCM";
+export const SHEET_OTHER = "Other";
+export const SHEET_OTHER_MAX = 50;
 
 export const SYSTEMS_CATEGORY_IDS = [
+  "hris",
   "payroll",
   "time",
   "benefits",
@@ -30,6 +34,23 @@ export type SystemsCategory = {
 export const ROW_END_CHIPS = [OTHER_TOOL, NONE_PAPER, SPREADSHEET_CHIP, DONT_KNOW] as const;
 
 export const SYSTEMS_CATEGORIES: SystemsCategory[] = [
+  {
+    id: "hris",
+    label: "Do you use an HRIS/HCM?",
+    chips: [
+      { label: "ADP Workforce Now", paid: true },
+      { label: "Paychex Flex", paid: true },
+      { label: "Paylocity", paid: true },
+      { label: "Paycom", paid: true },
+      { label: "Paycor", paid: true },
+      { label: "UKG", paid: true },
+      { label: "Rippling", paid: true },
+      { label: "BambooHR", paid: true },
+      { label: "Gusto", paid: true },
+      { label: "Zenefits/TriNet", paid: true },
+      { label: "Namely", paid: true },
+    ],
+  },
   {
     id: "payroll",
     label: "Payroll",
@@ -60,7 +81,7 @@ export const SYSTEMS_CATEGORIES: SystemsCategory[] = [
   },
   {
     id: "benefits",
-    label: "Benefits",
+    label: "Benefits enrollment and administration",
     chips: [
       { label: "Broker portal", paid: true },
       { label: "Carrier websites", paid: true },
@@ -125,6 +146,7 @@ export const SHEET_TRACKS = [
   "Onboarding",
   "Org chart",
   "Headcount",
+  SHEET_OTHER,
   DONT_KNOW,
 ] as const;
 
@@ -268,6 +290,7 @@ export type SystemsAnswers = {
   tools: Record<SystemsCategoryId, string[]>;
   toolsOther: Partial<Record<SystemsCategoryId, string>>;
   sheetTracks: string[];
+  sheetTracksOther: string;
   monthlySpend: string;
   adminWho: string;
   backup: string;
@@ -281,6 +304,7 @@ export type SystemsAnswers = {
 export function emptySystemsAnswers(): SystemsAnswers {
   return {
     tools: {
+      hris: [],
       payroll: [],
       time: [],
       benefits: [],
@@ -291,6 +315,7 @@ export function emptySystemsAnswers(): SystemsAnswers {
     },
     toolsOther: {},
     sheetTracks: [],
+    sheetTracksOther: "",
     monthlySpend: "",
     adminWho: "",
     backup: "",
@@ -302,9 +327,9 @@ export function emptySystemsAnswers(): SystemsAnswers {
   };
 }
 
-function cleanFreeText(value: unknown): string {
+function cleanFreeText(value: unknown, max = 80): string {
   if (typeof value !== "string") return "";
-  const trimmed = value.replace(/\s+/g, " ").trim().slice(0, 80);
+  const trimmed = value.replace(/\s+/g, " ").trim().slice(0, max);
   if (/password|passwd|social security|\bssn\b|\blogins?\b/i.test(trimmed)) return "";
   return trimmed;
 }
@@ -326,8 +351,13 @@ function pickMany(value: unknown, allowed: readonly string[], max?: number): str
   return typeof max === "number" ? deduped.slice(0, max) : deduped;
 }
 
+export function rowEndChips(category: SystemsCategory): string[] {
+  if (category.id === "hris") return [OTHER_TOOL, NONE_PAPER, DONT_KNOW];
+  return [INCLUDED_WITH_HRIS, ...ROW_END_CHIPS];
+}
+
 function chipsFor(category: SystemsCategory): string[] {
-  return [...category.chips.map((chip) => chip.label), ...ROW_END_CHIPS];
+  return [...category.chips.map((chip) => chip.label), ...rowEndChips(category)];
 }
 
 export function categoryById(id: SystemsCategoryId): SystemsCategory {
@@ -358,6 +388,10 @@ export function readSystemsAnswers(value: unknown): SystemsAnswers | null {
   }
 
   answers.sheetTracks = pickMany(raw.sheetTracks, SHEET_TRACKS);
+  if (answers.sheetTracks.includes(SHEET_OTHER)) {
+    const typed = cleanFreeText(raw.sheetTracksOther, SHEET_OTHER_MAX);
+    if (typed) answers.sheetTracksOther = typed;
+  }
   answers.monthlySpend = pickAllowed(raw.monthlySpend, SPEND_OPTIONS);
   answers.adminWho = pickAllowed(raw.adminWho, ADMIN_OPTIONS);
   answers.backup = pickAllowed(raw.backup, BACKUP_OPTIONS);

@@ -180,6 +180,8 @@ describe("assessment lead payload", () => {
     });
 
     assert.match(payload._subject, /systems map/);
+    assert.match(payload.message, /Do you use an HRIS\/HCM\?: not answered/);
+    assert.match(payload.message, /Benefits enrollment and administration/);
     assert.match(payload.message, /Systems Score:/);
     assert.match(payload.message, /Recommendation hypothesis:/);
     assert.match(payload.message, /HRis interest: No/);

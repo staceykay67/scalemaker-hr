@@ -69,6 +69,7 @@ export function planDraftPrompt(input: {
   areaNames: string[];
   scoresText: string;
   homepageText: string;
+  systemsText?: string;
 }): string {
   const areas = input.areaNames.length ? input.areaNames.join(", ") : "Not recorded";
   return [
@@ -82,6 +83,9 @@ export function planDraftPrompt(input: {
     "Assessment notes:",
     input.scoresText || "Scores were not available.",
     "",
+    "HR tools map:",
+    input.systemsText?.trim() || "No HR tools map was submitted.",
+    "",
     "Business Profile:",
     input.intakeText,
     "",
@@ -94,6 +98,7 @@ export async function preparePlanDraft(input: {
   answers: IntakeAnswers;
   areaNames: string[];
   scoresText: string;
+  systemsText?: string;
   generate?: DraftGenerator;
   readPage?: PageReader;
 }): Promise<{ draft: string | null; note: string }> {
@@ -126,6 +131,7 @@ export async function preparePlanDraft(input: {
           intakeText: intakeSummary(input.answers),
           areaNames: input.areaNames,
           scoresText: input.scoresText,
+          systemsText: input.systemsText,
           homepageText,
         })
       )

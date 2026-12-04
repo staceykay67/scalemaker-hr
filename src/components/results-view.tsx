@@ -307,6 +307,13 @@ export function ResultsView({
       systemsDismissed: false,
     };
     persist(next);
+    if (next.submissionId && next.systems) {
+      void fetch("/api/results-record", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ submissionId: next.submissionId, systems: next.systems }),
+      });
+    }
     if (current.systemsFingerprint === fingerprint && current.systemsSubmittedAt) {
       setSystemsStatus("idle");
       setSystemsError("");
