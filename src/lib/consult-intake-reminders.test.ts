@@ -24,6 +24,7 @@ function record(overrides: Partial<ConsultRecord>): ConsultRecord {
     intakeResumeToken: "abc123resume",
     intakeReminder72hSentAt: null,
     intakeReminder24hSentAt: null,
+    planGoogleDocId: null,
     selectedAreas: ["foundation", "leadership"],
     amountCents: 24900,
     createdAt: "2026-01-01T12:00:00.000Z",
