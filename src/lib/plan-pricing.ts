@@ -70,7 +70,7 @@ export const PLAN_BOOKING_LATER = "We'll email you a booking link within one bus
 
 /** Shown on the site booking page when Google Calendar is not connected yet. */
 export const PLAN_BOOKING_NOT_CONNECTED =
-  "Stacey will email you within one business day to schedule.";
+  "We will email you within one business day to schedule.";
 
 export const PLAN_QUESTIONS_BEFORE =
   "Questions before you decide? Email staceykay@scalemakerhr.com or call (707) 722-5347.";

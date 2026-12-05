@@ -95,13 +95,13 @@ async function main() {
 
     await page.goto(`${BASE}${unbooked.bookUrl}`, { waitUntil: "networkidle" });
     await page.waitForSelector("text=Book your walkthrough");
-    await page.waitForSelector("text=Help Stacey prepare for your call");
+    await page.waitForSelector("text=Help us prepare for your call");
     await fillPrebookForm(page);
     await page.getByRole("button", { name: "Select a time to book" }).waitFor();
     await page.screenshot({ path: `${OUT}/booking-desktop-before-time.png`, fullPage: false });
     const mobile = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await mobile.goto(`${BASE}${unbooked.bookUrl}`, { waitUntil: "networkidle" });
-    await mobile.waitForSelector("text=Help Stacey prepare for your call");
+    await mobile.waitForSelector("text=Help us prepare for your call");
     await fillPrebookForm(mobile);
     await mobile.getByRole("button", { name: "Select a time to book" }).waitFor();
     await mobile.screenshot({ path: `${OUT}/booking-mobile-before-time.png`, fullPage: false });

@@ -97,7 +97,7 @@ export function ConsultRemainingIntake({
   if (status === "sent") {
     return (
       <p className="text-sm leading-relaxed text-muted-foreground">
-        Thank you. Stacey has your updated answers for the walkthrough.
+        Thank you. We have your updated answers for the walkthrough.
       </p>
     );
   }
@@ -114,7 +114,7 @@ export function ConsultRemainingIntake({
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <Button type="submit" className="h-11 px-5 font-semibold" disabled={status === "sending"}>
-          {status === "sending" ? "Sending…" : "Send to Stacey"}
+          {status === "sending" ? "Sending…" : "Send answers"}
         </Button>
         {showFinishLaterLink && resumePath ? (
           <Link href={resumePath} className="text-center text-sm font-semibold text-sage underline-offset-4 hover:underline sm:text-left">

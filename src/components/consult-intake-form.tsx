@@ -196,7 +196,7 @@ export function ConsultIntakeForm({ initialAssessmentId = "" }: { initialAssessm
       <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
         <h1 className="font-heading text-3xl font-bold text-forest">Business Profile received</h1>
         <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-          Stacey has your Business Profile. You do not need to do anything else before the walkthrough.
+          We have your Business Profile. You do not need to do anything else before the walkthrough.
         </p>
         {bookingPath && !booked ? (
           <Link

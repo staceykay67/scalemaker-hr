@@ -20,7 +20,7 @@ export function AssessmentRateLimitNotice({
           href={CONTACT_PATH}
           className="font-medium text-forest underline-offset-4 hover:underline"
         >
-          Contact Stacey
+          Contact us
         </Link>{" "}
         instead of sending another assessment.
       </p>

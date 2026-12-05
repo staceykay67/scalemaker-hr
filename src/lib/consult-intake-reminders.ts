@@ -89,7 +89,7 @@ export function renderIntakeReminderEmail(input: {
     "",
     `Your Scalemaker HR walkthrough is scheduled for ${callWhen}.`,
     "",
-    "When you have about three minutes, you can answer a few more short questions so Stacey can prepare:",
+    "When you have about three minutes, you can answer a few more short questions so we can prepare:",
     resume,
     "",
     "If you already finished them, you can ignore this note.",
@@ -103,7 +103,7 @@ export function renderIntakeReminderEmail(input: {
 <tr><td style="padding:24px;font-size:16px;line-height:1.5;font-family:Georgia,serif;">
 <p>Hello ${escapeHtml(name)},</p>
 <p>Your walkthrough is scheduled for <strong>${escapeHtml(callWhen)}</strong>.</p>
-<p>When you have about three minutes, you can answer a few more short questions so Stacey can prepare:</p>
+<p>When you have about three minutes, you can answer a few more short questions so we can prepare:</p>
 <p><a href="${escapeHtml(resume)}" style="display:inline-block;background:#0b422c;color:#ffffff;text-decoration:none;padding:12px 18px;border-radius:8px;font-family:Arial,sans-serif;font-weight:700;">Open your questions</a></p>
 <p style="color:#85956f;font-size:14px;">If you already finished them, you can ignore this note.</p>
 </td></tr></table></td></tr></table></body></html>`;
