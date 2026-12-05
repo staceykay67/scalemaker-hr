@@ -62,7 +62,7 @@ export async function POST(request: NextRequest) {
 
   if (!(await isGoogleCalendarConnected())) {
     return NextResponse.json(
-      { ok: false, error: "Online booking is not available yet. Stacey will email you to schedule." },
+      { ok: false, error: "Online booking is not available yet. We will email you to schedule." },
       { status: 503 }
     );
   }
@@ -115,7 +115,7 @@ export async function POST(request: NextRequest) {
     eventId = created.id;
   } catch {
     return NextResponse.json(
-      { ok: false, error: "We could not create the calendar event. Try again or email Stacey." },
+      { ok: false, error: "We could not create the calendar event. Try again or contact us." },
       { status: 502 }
     );
   }

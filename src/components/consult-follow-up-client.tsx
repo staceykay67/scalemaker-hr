@@ -69,7 +69,7 @@ export function ConsultFollowUpClient({ token }: { token: string }) {
       {status === "ready" && payload ? (
         payload.intakeComplete ? (
           <p className="mt-6 text-sm text-muted-foreground">
-            Stacey already has your answers for this call.{" "}
+            We already have your answers for this call.{" "}
             <Link href="/" className="font-semibold text-forest underline-offset-4 hover:underline">
               Return home
             </Link>

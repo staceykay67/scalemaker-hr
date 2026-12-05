@@ -69,7 +69,7 @@ export function PreBookIntakeFields({
   return (
     <section className="space-y-5 rounded-xl border bg-white p-4 sm:p-5">
       <div>
-        <h2 className="font-heading text-lg font-semibold text-forest">Help Stacey prepare for your call</h2>
+        <h2 className="font-heading text-lg font-semibold text-forest">Help us prepare for your call</h2>
         <p className="mt-1 text-xs text-muted-foreground">
           A few details now make your walkthrough more useful. Do not include Social Security numbers, employee names, or claim details.
         </p>

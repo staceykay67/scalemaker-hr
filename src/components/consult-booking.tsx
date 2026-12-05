@@ -218,7 +218,7 @@ export function ConsultBooking({
           <p className="mt-3">
             Questions?{" "}
             <Link href="/contact" className="text-forest underline-offset-4 hover:underline">
-              Contact Stacey
+              Contact us
             </Link>
             .
           </p>
@@ -234,7 +234,7 @@ export function ConsultBooking({
               local timezone after you book.
             </p>
             {payload.days.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No open slots right now. Email Stacey to schedule.</p>
+              <p className="text-sm text-muted-foreground">No open slots right now. Email us to schedule.</p>
             ) : (
               <div className="space-y-5">
                 {payload.days.map((day) => (
@@ -378,7 +378,7 @@ function BookedConfirmation({
         <p>
           To reschedule,{" "}
           <Link href="/contact" className="text-forest underline-offset-4 hover:underline">
-            contact Stacey
+            contact us
           </Link>
           .
         </p>
