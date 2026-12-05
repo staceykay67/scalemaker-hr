@@ -5,8 +5,8 @@ import Link from "next/link";
 import { PreBookIntakeFields } from "@/components/consult-intake-fields";
 import { ConsultRemainingIntake } from "@/components/consult-remaining-intake";
 import { buttonVariants } from "@/components/ui/button";
-import { emptyIntake, type IntakeAnswers, type IntakeField } from "@/lib/consult-intake";
-import { preBookIntakeReady } from "@/lib/consult-intake-phases";
+import { emptyIntake, validatePreBookIntake, type IntakeAnswers, type IntakeField } from "@/lib/consult-intake";
+import { PREBOOK_INTAKE_FIELDS } from "@/lib/consult-intake-phases";
 import { PLAN_BOOKING_NOT_CONNECTED } from "@/lib/plan-pricing";
 import { cn } from "@/lib/utils";
 
@@ -143,10 +143,27 @@ export function ConsultBooking({
     setIntakeFields((current) => ({ ...current, [key]: undefined }));
   }
 
-  const preBookReady = preBookIntakeReady(intakeValues);
+  function focusFirstIntakeError(fields: Partial<Record<IntakeField, string>>) {
+    for (const key of PREBOOK_INTAKE_FIELDS) {
+      if (!fields[key]) continue;
+      const root = document.querySelector(`[data-intake-field="${key}"]`);
+      if (!root) continue;
+      root.scrollIntoView({ behavior: "smooth", block: "center" });
+      const focusable = root.querySelector<HTMLElement>("input, textarea, select, button[type='button']");
+      focusable?.focus();
+      break;
+    }
+  }
 
   async function confirmBooking() {
-    if (!selected || !preBookReady) return;
+    if (!selected) return;
+    const validated = validatePreBookIntake(intakeValues);
+    if (!validated.ok) {
+      setIntakeFields(validated.fields);
+      setError("");
+      focusFirstIntakeError(validated.fields);
+      return;
+    }
     setBooking("sending");
     setError("");
     setIntakeFields({});
@@ -275,7 +292,6 @@ export function ConsultBooking({
           {payload.days.length > 0 ? (
             <ConsultBookingStickyBar
               selected={selected}
-              preBookReady={preBookReady}
               timeZone={payload.timezone}
               booking={booking}
               onConfirm={() => void confirmBooking()}
@@ -289,27 +305,23 @@ export function ConsultBooking({
 
 function ConsultBookingStickyBar({
   selected,
-  preBookReady,
   timeZone,
   booking,
   onConfirm,
 }: {
   selected: string;
-  preBookReady: boolean;
   timeZone: string;
   booking: "idle" | "sending" | "done";
   onConfirm: () => void;
 }) {
   const hasSlot = Boolean(selected);
-  const ready = hasSlot && preBookReady;
+  const ready = hasSlot;
   const label =
     booking === "sending"
       ? "Booking…"
-      : ready
+      : hasSlot
         ? formatBookButtonLabel(selected, timeZone)
-        : hasSlot
-          ? "Answer the questions above"
-          : "Select a time to book";
+        : "Select a time to book";
 
   return (
     <div
@@ -318,11 +330,9 @@ function ConsultBookingStickyBar({
     >
       <div className="mx-auto flex max-w-3xl flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6">
         <p className="text-center text-xs font-medium text-sage sm:text-left sm:text-sm">
-          {ready
-            ? "Ready when you are."
-            : hasSlot
-              ? "Finish the short answers above to book."
-              : "Pick a time slot above. This button stays on screen."}
+          {hasSlot
+            ? "Required questions are marked with *."
+            : "Pick a time slot above. This button stays on screen."}
         </p>
         <button
           type="button"

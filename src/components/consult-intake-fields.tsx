@@ -13,20 +13,43 @@ export function IntakeField({
   label,
   hint,
   error,
+  required,
+  optional,
+  fieldKey,
   children,
 }: {
   label: string;
   hint?: string;
   error?: string;
+  required?: boolean;
+  optional?: boolean;
+  fieldKey?: IntakeField;
   children: ReactNode;
 }) {
+  const labelId = fieldKey ? `intake-label-${fieldKey}` : undefined;
   return (
-    <label className="block space-y-2 text-sm font-medium">
-      <span>{label}</span>
+    <h3 className="block space-y-2 text-sm font-medium" data-intake-field={fieldKey}>
+      <span id={labelId}>
+        {label}
+        {required ? (
+          <>
+            <span aria-hidden="true" className="text-destructive">
+              {" "}
+              *
+            </span>
+            <span className="sr-only"> (required)</span>
+          </>
+        ) : null}
+        {optional ? <span className="font-normal text-muted-foreground"> (optional)</span> : null}
+      </span>
       {hint ? <span className="block text-xs font-normal text-muted-foreground">{hint}</span> : null}
       {children}
-      {error ? <span className="block text-xs font-normal text-destructive">{error}</span> : null}
-    </label>
+      {error ? (
+        <span className="block text-xs font-normal text-destructive" role="alert">
+          {error}
+        </span>
+      ) : null}
+    </h3>
   );
 }
 
@@ -73,18 +96,30 @@ export function PreBookIntakeFields({
         <p className="mt-1 text-xs text-muted-foreground">
           A few details now make your walkthrough more useful. Do not include Social Security numbers, employee names, or claim details.
         </p>
+        <p className="mt-2 text-xs text-muted-foreground">
+          <span aria-hidden="true" className="text-destructive">
+            *
+          </span>{" "}
+          Required
+        </p>
       </div>
 
-      <IntakeField label="Legal business name" error={fields.legalName}>
+      <IntakeField label="Legal business name" required fieldKey="legalName" error={fields.legalName}>
         <Input
           value={values.legalName}
           onChange={(event) => setValue("legalName", event.target.value)}
           className="h-11"
           autoComplete="organization"
+          required
+          aria-required="true"
+          aria-invalid={fields.legalName ? true : undefined}
+          aria-labelledby="intake-label-legalName"
         />
       </IntakeField>
       <IntakeField
-        label="Company website (optional)"
+        label="Company website"
+        optional
+        fieldKey="website"
         hint="A domain is enough, such as example.com."
         error={fields.website}
       >
@@ -93,28 +128,56 @@ export function PreBookIntakeFields({
           onChange={(event) => setValue("website", event.target.value)}
           className="h-11"
           autoComplete="url"
+          aria-invalid={fields.website ? true : undefined}
+          aria-labelledby="intake-label-website"
         />
       </IntakeField>
-      <IntakeField label="Industry" error={fields.industry}>
-        <Input value={values.industry} onChange={(event) => setValue("industry", event.target.value)} className="h-11" />
+      <IntakeField label="Industry" required fieldKey="industry" error={fields.industry}>
+        <Input
+          value={values.industry}
+          onChange={(event) => setValue("industry", event.target.value)}
+          className="h-11"
+          required
+          aria-required="true"
+          aria-invalid={fields.industry ? true : undefined}
+          aria-labelledby="intake-label-industry"
+        />
       </IntakeField>
       <IntakeField
         label="States and locations"
+        required
+        fieldKey="statesLocations"
         hint="From your assessment when we have it. Edit if anything changed."
         error={fields.statesLocations}
       >
-        <Textarea value={values.statesLocations} onChange={(event) => setValue("statesLocations", event.target.value)} />
+        <Textarea
+          value={values.statesLocations}
+          onChange={(event) => setValue("statesLocations", event.target.value)}
+          required
+          aria-required="true"
+          aria-invalid={fields.statesLocations ? true : undefined}
+          aria-labelledby="intake-label-statesLocations"
+        />
       </IntakeField>
-      <IntakeField label="Team size from your assessment" hint="Edit if the range is no longer right.">
+      <IntakeField
+        label="Team size from your assessment"
+        optional
+        fieldKey="sizeFromAssessment"
+        hint="Edit if the range is no longer right."
+      >
         <Input
           value={values.sizeFromAssessment}
           onChange={(event) => setValue("sizeFromAssessment", event.target.value)}
           className="h-11"
+          aria-labelledby="intake-label-sizeFromAssessment"
         />
       </IntakeField>
 
       <fieldset className="space-y-3">
-        <legend className="text-sm font-medium">Headcount today</legend>
+        <legend className="text-sm font-medium">
+          Headcount today<span className="text-destructive"> *</span>
+          <span className="sr-only"> (required)</span>
+        </legend>
         <div className="grid gap-3 grid-cols-2">
           {(
             [
@@ -124,35 +187,58 @@ export function PreBookIntakeFields({
               ["headcountContractors", "Contractors"],
             ] as const
           ).map(([key, label]) => (
-            <IntakeField key={key} label={label} error={fields[key]}>
+            <IntakeField key={key} label={label} required fieldKey={key} error={fields[key]}>
               <Input
                 inputMode="numeric"
                 value={values[key]}
                 onChange={(event) => setValue(key, event.target.value)}
                 className="h-11"
+                required
+                aria-required="true"
+                aria-invalid={fields[key] ? true : undefined}
+                aria-labelledby={`intake-label-${key}`}
               />
             </IntakeField>
           ))}
         </div>
       </fieldset>
 
-      <IntakeField label="Who handles HR today?" error={fields.hrWho}>
-        <Input value={values.hrWho} onChange={(event) => setValue("hrWho", event.target.value)} className="h-11" />
+      <IntakeField label="Who handles HR today?" required fieldKey="hrWho" error={fields.hrWho}>
+        <Input
+          value={values.hrWho}
+          onChange={(event) => setValue("hrWho", event.target.value)}
+          className="h-11"
+          required
+          aria-required="true"
+          aria-invalid={fields.hrWho ? true : undefined}
+          aria-labelledby="intake-label-hrWho"
+        />
       </IntakeField>
-      <IntakeField label="About how many hours a week does that take?" error={fields.hrHoursPerWeek}>
+      <IntakeField
+        label="About how many hours a week does that take?"
+        required
+        fieldKey="hrHoursPerWeek"
+        error={fields.hrHoursPerWeek}
+      >
         <Input
           value={values.hrHoursPerWeek}
           onChange={(event) => setValue("hrHoursPerWeek", event.target.value)}
           className="h-11"
+          required
+          aria-required="true"
+          aria-invalid={fields.hrHoursPerWeek ? true : undefined}
+          aria-labelledby="intake-label-hrHoursPerWeek"
         />
       </IntakeField>
 
-      <fieldset className="space-y-3">
-        <legend className="text-sm font-medium">
+      <fieldset className="space-y-3" data-intake-field="employeeRelationsMatter">
+        <legend id="intake-label-employeeRelationsMatter" className="text-sm font-medium">
           Any current employee-relations issue, claim, or agency matter?
+          <span className="text-destructive"> *</span>
+          <span className="sr-only"> (required)</span>
         </legend>
         <p className="text-xs text-muted-foreground">Yes or no only. Do not describe it.</p>
-        <div className="flex gap-4">
+        <div className="flex gap-4" role="radiogroup" aria-required="true" aria-labelledby="intake-label-employeeRelationsMatter">
           <IntakeChoice
             name="employeeRelationsMatter"
             value="yes"
@@ -169,12 +255,21 @@ export function PreBookIntakeFields({
           />
         </div>
         {fields.employeeRelationsMatter ? (
-          <p className="text-xs text-destructive">{fields.employeeRelationsMatter}</p>
+          <p className="text-xs text-destructive" role="alert">
+            {fields.employeeRelationsMatter}
+          </p>
         ) : null}
       </fieldset>
 
-      <IntakeField label="What would a 90-day win look like?" error={fields.ninetyDayWin}>
-        <Textarea value={values.ninetyDayWin} onChange={(event) => setValue("ninetyDayWin", event.target.value)} />
+      <IntakeField label="What would a 90-day win look like?" required fieldKey="ninetyDayWin" error={fields.ninetyDayWin}>
+        <Textarea
+          value={values.ninetyDayWin}
+          onChange={(event) => setValue("ninetyDayWin", event.target.value)}
+          required
+          aria-required="true"
+          aria-invalid={fields.ninetyDayWin ? true : undefined}
+          aria-labelledby="intake-label-ninetyDayWin"
+        />
       </IntakeField>
     </section>
   );

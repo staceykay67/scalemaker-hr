@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { consultBookingPath } from "@/lib/paid-booking";
-import { intakePathFor } from "@/lib/consult-copy";
 import { isAssessmentId } from "@/lib/consult-intake";
 import { isGoogleCalendarConnected } from "@/lib/google-calendar-client";
 import { quotePlanAreas } from "@/lib/plan-pricing";
@@ -48,6 +47,5 @@ export async function GET(request: NextRequest) {
     booked: Boolean(record.bookedAt),
     bookingStart: record.bookingStart,
     calendarConnected,
-    intakePath: intakePathFor(record.assessmentId),
   });
 }
