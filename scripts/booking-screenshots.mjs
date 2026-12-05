@@ -7,7 +7,7 @@ import { mkdir } from "node:fs/promises";
 import { setTimeout as sleep } from "node:timers/promises";
 import { chromium } from "playwright";
 
-const PORT = 43127;
+const PORT = Number(process.env.SCREENSHOT_PORT || 43128);
 const BASE = `http://127.0.0.1:${PORT}`;
 const OUT = "/opt/cursor/artifacts";
 const ROOT = new URL("..", import.meta.url).pathname;
@@ -17,7 +17,7 @@ async function startServer(extraEnv) {
   if (!extraEnv.GOOGLE_CALENDAR_MOCK) {
     delete env.GOOGLE_CALENDAR_MOCK;
   }
-  const server = spawn("npm", ["run", "dev"], {
+  const server = spawn("npx", ["next", "dev", "--turbopack", "--port", String(PORT)], {
     cwd: ROOT,
     env,
     stdio: "ignore",
@@ -90,32 +90,38 @@ async function main() {
 
     await page.goto(`${BASE}${unbooked.successUrl}`, { waitUntil: "networkidle" });
     await page.waitForSelector("text=Thank you. Your plan is paid.", { timeout: 60000 });
-    await page.waitForSelector("text=Book your", { timeout: 60000 });
+    await page.getByRole("link", { name: /Pick your call time|Book your/ }).waitFor({ timeout: 60000 });
     await page.screenshot({ path: `${OUT}/success-before-booking.png`, fullPage: true });
 
     await page.goto(`${BASE}${unbooked.bookUrl}`, { waitUntil: "networkidle" });
     await page.waitForSelector("text=Book your walkthrough");
     await page.waitForSelector("text=Help us prepare for your call");
-    await fillPrebookForm(page);
+    await page.waitForSelector("text=Required");
     await page.getByRole("button", { name: "Select a time to book" }).waitFor();
-    await page.screenshot({ path: `${OUT}/booking-desktop-before-time.png`, fullPage: false });
+    await page.screenshot({ path: `${OUT}/booking-desktop-required-markers.png`, fullPage: false });
+
     const mobile = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await mobile.goto(`${BASE}${unbooked.bookUrl}`, { waitUntil: "networkidle" });
     await mobile.waitForSelector("text=Help us prepare for your call");
-    await fillPrebookForm(mobile);
+    await mobile.waitForSelector("text=Required");
     await mobile.getByRole("button", { name: "Select a time to book" }).waitFor();
-    await mobile.screenshot({ path: `${OUT}/booking-mobile-before-time.png`, fullPage: false });
+    await mobile.screenshot({ path: `${OUT}/booking-mobile-required-markers.png`, fullPage: false });
 
     const slotButton = page.locator("button").filter({ hasText: /^\d{1,2}:/ }).first();
     const slotButtonMobile = mobile.locator("button").filter({ hasText: /^\d{1,2}:/ }).first();
     if (await slotButton.count()) {
       await slotButton.click();
       await page.getByRole("button", { name: /^Book / }).waitFor();
-      await page.screenshot({ path: `${OUT}/booking-desktop-after-time.png`, fullPage: false });
+      await page.getByRole("button", { name: /^Book / }).click();
+      await page.getByRole("alert").first().waitFor({ timeout: 10000 });
+      await page.screenshot({ path: `${OUT}/booking-desktop-inline-errors.png`, fullPage: false });
+
+      await fillPrebookForm(page);
       if (await slotButtonMobile.count()) {
         await slotButtonMobile.click();
         await mobile.getByRole("button", { name: /^Book / }).waitFor();
-        await mobile.screenshot({ path: `${OUT}/booking-mobile-after-time.png`, fullPage: false });
+        await fillPrebookForm(mobile);
+        await mobile.getByRole("button", { name: /^Book / }).click();
       }
       await page.getByRole("button", { name: /^Book / }).click();
       await page.waitForSelector("text=You're booked");
@@ -147,7 +153,7 @@ async function main() {
       sessionId: `cs_screen_nocal_${runId}`,
     });
     await page.goto(`${BASE}${disconnected.bookUrl}`, { waitUntil: "networkidle" });
-    await page.waitForSelector("text=within one business day");
+    await page.waitForSelector("text=email you within one business day");
     await page.screenshot({ path: `${OUT}/booking-not-connected.png`, fullPage: true });
   } finally {
     serverPlain.kill("SIGTERM");

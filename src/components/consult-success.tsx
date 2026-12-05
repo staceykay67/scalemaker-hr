@@ -25,7 +25,6 @@ type PaidDetails = {
   booked?: boolean;
   bookingStart?: string | null;
   calendarConnected?: boolean;
-  intakePath?: string;
 };
 
 export function ConsultSuccess({
@@ -55,7 +54,7 @@ export function ConsultSuccess({
         const response = await fetch(`/api/consult/session?${params.toString()}`);
         const body = (await response.json()) as PaidDetails;
         if (cancelled) return;
-        if (body.paid && body.intakePath) {
+        if (body.paid) {
           setDetails(body);
           setStatus("paid");
           return;
@@ -81,6 +80,9 @@ export function ConsultSuccess({
   }, [sessionId, assessmentId]);
 
   const showBookCta = details && !details.booked && details.bookingPath && details.calendarConnected;
+  const bookCtaLabel = details?.booked
+    ? "View booking details"
+    : details?.bookLabel || "Pick your call time";
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
@@ -112,7 +114,7 @@ export function ConsultSuccess({
         </div>
       ) : null}
 
-      {status === "paid" && details?.intakePath ? (
+      {status === "paid" && details ? (
         <div className="mt-8 space-y-6">
           <section className="rounded-xl border bg-white p-5">
             <h2 className="font-heading text-xl font-semibold text-forest">Thank you. Your plan is paid.</h2>
@@ -142,7 +144,7 @@ export function ConsultSuccess({
                 href={details.bookingPath!}
                 className={cn(buttonVariants(), "mt-4 inline-flex h-auto min-h-11 whitespace-normal px-5 py-2.5 font-semibold")}
               >
-                {details.bookLabel || "Book your walkthrough"}
+                {bookCtaLabel}
               </Link>
             ) : (
               <p className="mt-4 text-sm leading-relaxed">{PLAN_BOOKING_NOT_CONNECTED}</p>
@@ -159,12 +161,6 @@ export function ConsultSuccess({
               .
             </p>
           </section>
-          <Link
-            href={details.intakePath}
-            className={cn(buttonVariants({ variant: "outline" }), "inline-flex h-11 px-5 font-semibold")}
-          >
-            Continue to your intake
-          </Link>
         </div>
       ) : null}
     </div>
