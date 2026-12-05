@@ -5,12 +5,18 @@ import {
   generateCandidateSlots,
   groupSlotsByDay,
 } from "@/lib/consult-booking-slots";
+import { bookingMinNoticeHours } from "@/lib/google-calendar-config";
 
 const original = { ...process.env };
 
 describe("consult booking slots", () => {
   afterEach(() => {
     process.env = { ...original };
+  });
+
+  it("defaults booking min notice to 48 hours", () => {
+    delete process.env.BOOKING_MIN_NOTICE_HOURS;
+    assert.equal(bookingMinNoticeHours(), 48);
   });
 
   it("generates weekday slots within configured hours", () => {

@@ -49,6 +49,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const profile =
+      body?.profile && typeof body.profile === "object" && !Array.isArray(body.profile)
+        ? (body.profile as Record<string, string>)
+        : undefined;
+
     await saveResultsRecord({
       submissionId,
       likert,
@@ -57,6 +62,7 @@ export async function POST(request: NextRequest) {
       lastName: typeof contact.lastName === "string" ? contact.lastName : "",
       email,
       savedAt: new Date().toISOString(),
+      profile,
     });
 
     const claim = await claimResultsEmail(submissionId);

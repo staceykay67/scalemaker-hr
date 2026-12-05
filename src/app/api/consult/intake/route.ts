@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { deliverConsultIntakeEmail, scoresTextForConsult, systemsTextForConsult } from "@/lib/consult-notify";
-import { readResultsRecord } from "@/lib/results-record";
+import { runIntakeNotifyAndDraft } from "@/lib/consult-intake-pipeline";
+import {
+  isRemainingIntakeComplete,
+  mergeIntake,
+  validateRemainingIntake,
+} from "@/lib/consult-intake-phases";
 import { isAssessmentId, validateIntake, type IntakeAnswers } from "@/lib/consult-intake";
-import { logPlanDraft, preparePlanDraft } from "@/lib/plan-draft";
-import { sendPlanDraftToStacey } from "@/lib/plan-mail";
-import { quotePlanAreas } from "@/lib/plan-pricing";
+import { consultIntakeSubject } from "@/lib/consult-notify";
+import { readResultsRecord } from "@/lib/results-record";
 import { getConsultStore } from "@/lib/consult-store";
 
 export const dynamic = "force-dynamic";
@@ -18,19 +21,52 @@ export async function POST(request: NextRequest) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ ok: false, error: "Business Profile answers are missing." }, { status: 400 });
+    return NextResponse.json({ ok: false, error: "Answers are missing." }, { status: 400 });
   }
   const source = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
-  const assessmentId = typeof source.assessmentId === "string" ? source.assessmentId.trim() : "";
+  const phase = typeof source.phase === "string" ? source.phase.trim() : "full";
+  const resumeToken = typeof source.resumeToken === "string" ? source.resumeToken.trim() : "";
+
+  let assessmentId = typeof source.assessmentId === "string" ? source.assessmentId.trim() : "";
+  const store = getConsultStore();
+
+  if (resumeToken) {
+    const byToken = await store.getByResumeToken(resumeToken);
+    if (!byToken?.paidAt) {
+      return NextResponse.json({ ok: false, error: "This link is not valid." }, { status: 404 });
+    }
+    assessmentId = byToken.assessmentId;
+  }
+
   if (!isAssessmentId(assessmentId)) {
     return NextResponse.json(
-      { ok: false, error: "Open the Business Profile from your payment confirmation." },
+      { ok: false, error: "Open this form from your booking confirmation or reminder email." },
       { status: 400 }
     );
   }
 
+  const existing = await store.getByAssessmentId(assessmentId);
+  if (!existing?.paidAt) {
+    return NextResponse.json(
+      { ok: false, error: "Complete payment before sending answers." },
+      { status: 409 }
+    );
+  }
+
   const storedResults = await readResultsRecord(assessmentId).catch(() => null);
-  const validated = validateIntake(source.intake, { toolsOptional: Boolean(storedResults?.systems) });
+  const toolsOptional = Boolean(storedResults?.systems);
+
+  let validated:
+    | { ok: true; value: IntakeAnswers }
+    | { ok: false; error: string; fields: Partial<Record<keyof IntakeAnswers, string>> };
+
+  if (phase === "remaining") {
+    const base = mergeIntake(null, existing.intake ?? {});
+    validated = validateRemainingIntake(source.intake, base, { toolsOptional });
+  } else {
+    validated = validateIntake(source.intake, { toolsOptional });
+  }
+
   if (!validated.ok) {
     return NextResponse.json(
       { ok: false, error: validated.error, fields: validated.fields },
@@ -38,86 +74,35 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const store = getConsultStore();
-  const saved = await store.saveIntake(assessmentId, validated.value);
+  const markComplete =
+    phase === "full" || isRemainingIntakeComplete(validated.value, { toolsOptional });
+
+  const saved = await store.saveIntake(assessmentId, validated.value, { markComplete });
   if (!saved) {
     return NextResponse.json(
-      { ok: false, error: "Complete payment before sending the Business Profile." },
+      { ok: false, error: "Complete payment before sending answers." },
       { status: 409 }
     );
   }
 
-  let scoresText = "";
-  let systemsText = "No HR tools map was submitted.";
-  try {
-    scoresText = await scoresTextForConsult(saved.assessmentId, source);
-    systemsText = await systemsTextForConsult(saved.assessmentId);
-  } catch {
-    scoresText = "";
-  }
-  const draft = await buildDraft(saved.selectedAreas, validated.value, scoresText, systemsText);
-  if (draft.draft) {
-    try {
-      const mailed = await sendPlanDraftToStacey({
-        assessmentId,
-        customerEmail: saved.email,
-        draft: draft.draft,
-      });
-      if (mailed.ok) {
-        draft.note = "A plan draft was emailed to Stacey only.";
-        logPlanDraft("emailed");
-      } else {
-        draft.note = `${draft.note} The draft email did not send.`;
-        logPlanDraft("skipped", "The draft email did not send.");
-      }
-    } catch {
-      draft.note = "The plan draft was written, but the draft email did not send.";
-      logPlanDraft("skipped", "The draft email did not send.");
-    }
-  }
+  const isUpdate = Boolean(existing.intake && existing.bookedAt);
+  const notify = await runIntakeNotifyAndDraft({
+    record: saved,
+    answers: validated.value,
+    likertSource: source,
+    emailSubject: isUpdate
+      ? `${consultIntakeSubject(assessmentId)} (updated)`
+      : consultIntakeSubject(assessmentId),
+    draftNotePrefix: isUpdate ? "Updated after booking." : undefined,
+  });
 
-  try {
-    const sent = await deliverConsultIntakeEmail({
-      assessmentId,
-      email: saved.email,
-      stripeSessionId: saved.stripeSessionId,
-      answers: validated.value,
-      scoresText,
-      systemsText,
-      draftNote: draft.note,
-    });
-    if (sent.skipped === "not-configured") {
-      return NextResponse.json({ ok: true, notified: false });
-    }
-    if (!sent.ok) {
-      return NextResponse.json({ ok: false, saved: true, error: SAVED_BUT_NOT_SENT }, { status: 502 });
-    }
-  } catch (error) {
-    console.warn("Business Profile notification failed.");
-    console.warn(error instanceof Error ? error.name : "Error");
+  if (notify.notifyError) {
     return NextResponse.json({ ok: false, saved: true, error: SAVED_BUT_NOT_SENT }, { status: 502 });
   }
 
-  return NextResponse.json({ ok: true });
-}
-
-async function buildDraft(
-  areas: string[],
-  answers: IntakeAnswers,
-  scoresText: string,
-  systemsText: string
-): Promise<{ draft: string | null; note: string }> {
-  try {
-    const quoted = quotePlanAreas(areas);
-    return await preparePlanDraft({
-      answers,
-      areaNames: quoted.ok ? quoted.quote.areaNames : [],
-      scoresText,
-      systemsText,
-    });
-  } catch {
-    const note = "The plan draft was not generated.";
-    logPlanDraft("skipped", note);
-    return { draft: null, note };
-  }
+  return NextResponse.json({
+    ok: true,
+    notified: notify.notified,
+    intakeComplete: markComplete,
+  });
 }

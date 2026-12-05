@@ -39,6 +39,18 @@ async function waitForServer() {
   throw new Error("Dev server did not start.");
 }
 
+async function fillPrebookForm(target) {
+  await target.getByLabel("Legal business name").fill("Screenshot Client LLC");
+  await target.getByLabel("Industry").fill("Professional services");
+  await target.getByLabel("States and locations").fill("Arizona; One location");
+  for (const label of ["Full-time", "Part-time", "Seasonal", "Contractors"]) {
+    await target.getByLabel(label).fill("1");
+  }
+  await target.getByLabel("Who handles HR today?").fill("Owner");
+  await target.getByLabel("About how many hours a week does that take?").fill("5");
+  await target.getByLabel("What would a 90-day win look like?").fill("A written plan the owner can run.");
+}
+
 async function seed(body) {
   const response = await fetch(`${BASE}/api/dev/seed-paid-consult`, {
     method: "POST",
@@ -83,10 +95,14 @@ async function main() {
 
     await page.goto(`${BASE}${unbooked.bookUrl}`, { waitUntil: "networkidle" });
     await page.waitForSelector("text=Book your walkthrough");
+    await page.waitForSelector("text=Help Stacey prepare for your call");
+    await fillPrebookForm(page);
     await page.getByRole("button", { name: "Select a time to book" }).waitFor();
     await page.screenshot({ path: `${OUT}/booking-desktop-before-time.png`, fullPage: false });
     const mobile = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await mobile.goto(`${BASE}${unbooked.bookUrl}`, { waitUntil: "networkidle" });
+    await mobile.waitForSelector("text=Help Stacey prepare for your call");
+    await fillPrebookForm(mobile);
     await mobile.getByRole("button", { name: "Select a time to book" }).waitFor();
     await mobile.screenshot({ path: `${OUT}/booking-mobile-before-time.png`, fullPage: false });
 
@@ -103,6 +119,11 @@ async function main() {
       }
       await page.getByRole("button", { name: /^Book / }).click();
       await page.waitForSelector("text=You're booked");
+      await page.waitForSelector("text=A few more questions for your call");
+      await page.screenshot({
+        path: `${OUT}/booking-confirmation-remaining-questions-desktop.png`,
+        fullPage: false,
+      });
       await page.screenshot({ path: `${OUT}/booking-confirmed.png`, fullPage: true });
     }
     await mobile.close();

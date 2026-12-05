@@ -1,4 +1,5 @@
 import { Pool, type PoolClient } from "pg";
+import { newIntakeResumeToken } from "@/lib/consult-resume-token";
 import { PG_POOL_OPTIONS } from "@/lib/pg-pool";
 import type { IntakeAnswers } from "@/lib/consult-intake";
 
@@ -13,6 +14,10 @@ export type ConsultRecord = {
   bookingStart: string | null;
   bookingEventId: string | null;
   intake: IntakeAnswers | null;
+  intakeCompleteAt: string | null;
+  intakeResumeToken: string | null;
+  intakeReminder72hSentAt: string | null;
+  intakeReminder24hSentAt: string | null;
   selectedAreas: string[];
   amountCents: number | null;
   createdAt: string;
@@ -48,10 +53,30 @@ export interface ConsultStore {
     bookingStart: string;
     bookingEventId: string;
   }): Promise<{ record: ConsultRecord | null; booked: boolean }>;
-  saveIntake(assessmentId: string, intake: IntakeAnswers): Promise<ConsultRecord | null>;
+  saveIntake(
+    assessmentId: string,
+    intake: IntakeAnswers,
+    options?: { markComplete?: boolean }
+  ): Promise<ConsultRecord | null>;
+  ensureResumeToken(assessmentId: string): Promise<ConsultRecord | null>;
+  getByResumeToken(token: string): Promise<ConsultRecord | null>;
+  listBookedIncompleteIntake(): Promise<ConsultRecord[]>;
+  markIntakeReminderSent(
+    assessmentId: string,
+    kind: "72h" | "24h"
+  ): Promise<ConsultRecord | null>;
 }
 
 type MemoryRow = ConsultRecord;
+
+function intakeMeta(existing?: Partial<ConsultRecord>) {
+  return {
+    intakeCompleteAt: existing?.intakeCompleteAt ?? null,
+    intakeResumeToken: existing?.intakeResumeToken ?? null,
+    intakeReminder72hSentAt: existing?.intakeReminder72hSentAt ?? null,
+    intakeReminder24hSentAt: existing?.intakeReminder24hSentAt ?? null,
+  };
+}
 
 export class MemoryConsultStore implements ConsultStore {
   private byAssessment = new Map<string, MemoryRow>();
@@ -71,6 +96,7 @@ export class MemoryConsultStore implements ConsultStore {
       bookingStart: existing?.bookingStart ?? null,
       bookingEventId: existing?.bookingEventId ?? null,
       intake: existing?.intake ?? null,
+      ...intakeMeta(existing ?? undefined),
       selectedAreas: existing?.paidAt ? existing.selectedAreas : input.selectedAreas,
       amountCents: existing?.paidAt ? existing.amountCents : input.amountCents,
       createdAt: existing?.createdAt ?? now,
@@ -98,6 +124,7 @@ export class MemoryConsultStore implements ConsultStore {
       bookingStart: existing?.bookingStart ?? null,
       bookingEventId: existing?.bookingEventId ?? null,
       intake: existing?.intake ?? null,
+      ...intakeMeta(existing ?? undefined),
       selectedAreas: input.selectedAreas?.length ? input.selectedAreas : existing?.selectedAreas ?? [],
       amountCents: input.amountCents ?? existing?.amountCents ?? null,
       createdAt: existing?.createdAt ?? now,
@@ -145,10 +172,68 @@ export class MemoryConsultStore implements ConsultStore {
     return { record, booked: true };
   }
 
-  async saveIntake(assessmentId: string, intake: IntakeAnswers): Promise<ConsultRecord | null> {
+  async saveIntake(
+    assessmentId: string,
+    intake: IntakeAnswers,
+    options?: { markComplete?: boolean }
+  ): Promise<ConsultRecord | null> {
     const existing = this.byAssessment.get(assessmentId);
     if (!existing?.paidAt) return null;
-    const record = { ...existing, intake, updatedAt: new Date().toISOString() };
+    const now = new Date().toISOString();
+    const record = {
+      ...existing,
+      intake,
+      intakeCompleteAt: options?.markComplete ? now : existing.intakeCompleteAt,
+      updatedAt: now,
+    };
+    this.save(record);
+    return record;
+  }
+
+  async ensureResumeToken(assessmentId: string): Promise<ConsultRecord | null> {
+    const existing = this.byAssessment.get(assessmentId);
+    if (!existing?.paidAt) return null;
+    if (existing.intakeResumeToken) return existing;
+    const record = {
+      ...existing,
+      intakeResumeToken: newIntakeResumeToken(),
+      updatedAt: new Date().toISOString(),
+    };
+    this.save(record);
+    return record;
+  }
+
+  async getByResumeToken(token: string): Promise<ConsultRecord | null> {
+    const trimmed = token.trim();
+    if (!trimmed) return null;
+    for (const record of this.byAssessment.values()) {
+      if (record.intakeResumeToken === trimmed && record.paidAt) return record;
+    }
+    return null;
+  }
+
+  async listBookedIncompleteIntake(): Promise<ConsultRecord[]> {
+    return [...this.byAssessment.values()].filter(
+      (record) =>
+        Boolean(record.paidAt && record.bookedAt && record.bookingStart && !record.intakeCompleteAt)
+    );
+  }
+
+  async markIntakeReminderSent(
+    assessmentId: string,
+    kind: "72h" | "24h"
+  ): Promise<ConsultRecord | null> {
+    const existing = this.byAssessment.get(assessmentId);
+    if (!existing) return null;
+    const now = new Date().toISOString();
+    const record = {
+      ...existing,
+      intakeReminder72hSentAt:
+        kind === "72h" ? now : existing.intakeReminder72hSentAt,
+      intakeReminder24hSentAt:
+        kind === "24h" ? now : existing.intakeReminder24hSentAt,
+      updatedAt: now,
+    };
     this.save(record);
     return record;
   }
@@ -170,6 +255,10 @@ type ConsultRow = {
   booking_start: Date | string | null;
   booking_event_id: string | null;
   intake: IntakeAnswers | string | null;
+  intake_complete_at: Date | string | null;
+  intake_resume_token: string | null;
+  intake_reminder_72h_sent_at: Date | string | null;
+  intake_reminder_24h_sent_at: Date | string | null;
   selected_areas: string | null;
   amount_cents: number | null;
   created_at: Date | string;
@@ -206,6 +295,10 @@ function mapRow(row: ConsultRow): ConsultRecord {
     bookingStart: iso(row.booking_start),
     bookingEventId: row.booking_event_id,
     intake: readIntake(row.intake),
+    intakeCompleteAt: iso(row.intake_complete_at),
+    intakeResumeToken: row.intake_resume_token,
+    intakeReminder72hSentAt: iso(row.intake_reminder_72h_sent_at),
+    intakeReminder24hSentAt: iso(row.intake_reminder_24h_sent_at),
     selectedAreas: (row.selected_areas ?? "")
       .split(",")
       .map((area) => area.trim())
@@ -216,14 +309,43 @@ function mapRow(row: ConsultRow): ConsultRecord {
   };
 }
 
+function isPgMissingColumn(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    (error as { code: string }).code === "42703"
+  );
+}
+
 export class PostgresConsultStore implements ConsultStore {
   private pool: Pool;
+  private followUpColumnsReady: boolean | null = null;
 
   constructor(connectionString: string) {
     this.pool = new Pool({
       connectionString,
       ...PG_POOL_OPTIONS,
     });
+  }
+
+  private async followUpColumnsAvailable(): Promise<boolean> {
+    if (this.followUpColumnsReady !== null) return this.followUpColumnsReady;
+    try {
+      await this.pool.query(
+        `SELECT intake_complete_at, intake_resume_token,
+                intake_reminder_72h_sent_at, intake_reminder_24h_sent_at
+         FROM consults WHERE false`
+      );
+      this.followUpColumnsReady = true;
+    } catch (error) {
+      if (isPgMissingColumn(error)) {
+        this.followUpColumnsReady = false;
+      } else {
+        throw error;
+      }
+    }
+    return this.followUpColumnsReady;
   }
 
   async upsertPending(input: PendingConsult): Promise<ConsultRecord> {
@@ -379,7 +501,23 @@ export class PostgresConsultStore implements ConsultStore {
     return { record: mapRow(result.rows[0]), booked: true };
   }
 
-  async saveIntake(assessmentId: string, intake: IntakeAnswers): Promise<ConsultRecord | null> {
+  async saveIntake(
+    assessmentId: string,
+    intake: IntakeAnswers,
+    options?: { markComplete?: boolean }
+  ): Promise<ConsultRecord | null> {
+    if (await this.followUpColumnsAvailable()) {
+      const result = await this.pool.query<ConsultRow>(
+        `UPDATE consults
+         SET intake = $2::jsonb,
+             intake_complete_at = CASE WHEN $3 THEN now() ELSE intake_complete_at END,
+             updated_at = now()
+         WHERE assessment_id = $1 AND paid_at IS NOT NULL
+         RETURNING *`,
+        [assessmentId, JSON.stringify(intake), Boolean(options?.markComplete)]
+      );
+      return result.rows[0] ? mapRow(result.rows[0]) : null;
+    }
     const result = await this.pool.query<ConsultRow>(
       `UPDATE consults
        SET intake = $2::jsonb,
@@ -387,6 +525,64 @@ export class PostgresConsultStore implements ConsultStore {
        WHERE assessment_id = $1 AND paid_at IS NOT NULL
        RETURNING *`,
       [assessmentId, JSON.stringify(intake)]
+    );
+    return result.rows[0] ? mapRow(result.rows[0]) : null;
+  }
+
+  async ensureResumeToken(assessmentId: string): Promise<ConsultRecord | null> {
+    if (!(await this.followUpColumnsAvailable())) {
+      return this.getByAssessmentId(assessmentId);
+    }
+    const result = await this.pool.query<ConsultRow>(
+      `UPDATE consults
+       SET intake_resume_token = COALESCE(intake_resume_token, $2),
+           updated_at = now()
+       WHERE assessment_id = $1 AND paid_at IS NOT NULL
+       RETURNING *`,
+      [assessmentId, newIntakeResumeToken()]
+    );
+    return result.rows[0] ? mapRow(result.rows[0]) : null;
+  }
+
+  async getByResumeToken(token: string): Promise<ConsultRecord | null> {
+    const trimmed = token.trim();
+    if (!trimmed) return null;
+    if (!(await this.followUpColumnsAvailable())) return null;
+    const result = await this.pool.query<ConsultRow>(
+      `SELECT * FROM consults WHERE intake_resume_token = $1 AND paid_at IS NOT NULL`,
+      [trimmed]
+    );
+    return result.rows[0] ? mapRow(result.rows[0]) : null;
+  }
+
+  async listBookedIncompleteIntake(): Promise<ConsultRecord[]> {
+    if (!(await this.followUpColumnsAvailable())) return [];
+    const result = await this.pool.query<ConsultRow>(
+      `SELECT * FROM consults
+       WHERE paid_at IS NOT NULL
+         AND booked_at IS NOT NULL
+         AND booking_start IS NOT NULL
+         AND intake_complete_at IS NULL`
+    );
+    return result.rows.map(mapRow);
+  }
+
+  async markIntakeReminderSent(
+    assessmentId: string,
+    kind: "72h" | "24h"
+  ): Promise<ConsultRecord | null> {
+    if (!(await this.followUpColumnsAvailable())) {
+      return this.getByAssessmentId(assessmentId);
+    }
+    const column =
+      kind === "72h" ? "intake_reminder_72h_sent_at" : "intake_reminder_24h_sent_at";
+    const result = await this.pool.query<ConsultRow>(
+      `UPDATE consults
+       SET ${column} = now(),
+           updated_at = now()
+       WHERE assessment_id = $1
+       RETURNING *`,
+      [assessmentId]
     );
     return result.rows[0] ? mapRow(result.rows[0]) : null;
   }

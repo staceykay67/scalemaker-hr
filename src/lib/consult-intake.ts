@@ -154,6 +154,68 @@ function requireText(
   return value;
 }
 
+export function validatePreBookIntake(input: unknown): IntakeValidation {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    return { ok: false, error: "Answers are missing.", fields: {} };
+  }
+  const sensitive = sensitiveKeys(input);
+  if (sensitive.length > 0) {
+    return {
+      ok: false,
+      error:
+        "Remove sensitive personal data. Do not send Social Security numbers, employee names, or claim details.",
+      fields: {},
+    };
+  }
+  const source = input as Record<string, unknown>;
+  const fields: Partial<Record<IntakeField, string>> = {};
+  const value = emptyIntake();
+
+  value.legalName = requireText(fields, source, "legalName", "the legal name", 200);
+  const website = normalizeCompanyWebsite(text(source.website));
+  if (!website.ok) fields.website = website.error;
+  else value.website = website.url;
+  value.industry = requireText(fields, source, "industry", "the industry", 200);
+  value.statesLocations = requireText(
+    fields,
+    source,
+    "statesLocations",
+    "the states and locations",
+    500
+  );
+  value.sizeFromAssessment = text(source.sizeFromAssessment).slice(0, 80);
+
+  for (const key of COUNT_FIELDS) {
+    const count = text(source[key]);
+    if (!/^\d{1,6}$/.test(count)) {
+      fields[key] = "Enter a whole number, or 0.";
+    } else {
+      value[key] = count;
+    }
+  }
+
+  value.hrWho = requireText(fields, source, "hrWho", "who handles HR", 300);
+  value.hrHoursPerWeek = requireText(fields, source, "hrHoursPerWeek", "HR hours per week", 80);
+
+  const matter = text(source.employeeRelationsMatter);
+  if (!YES_NO.includes(matter as YesNo)) {
+    fields.employeeRelationsMatter = "Answer yes or no only. Do not include details.";
+  } else {
+    value.employeeRelationsMatter = matter as YesNo;
+  }
+
+  value.ninetyDayWin = requireText(fields, source, "ninetyDayWin", "what a 90-day win looks like", 2000);
+
+  if (Object.keys(fields).length > 0) {
+    return {
+      ok: false,
+      error: "Check the highlighted answers and try again.",
+      fields,
+    };
+  }
+  return { ok: true, value };
+}
+
 export function validateIntake(
   input: unknown,
   options?: { toolsOptional?: boolean }

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import { NextRequest } from "next/server";
 import { POST } from "@/app/api/consult/book/route";
+import { sampleIntake } from "@/lib/consult-intake";
 import { resetConsultStoreForTests } from "@/lib/consult-store";
 
 const original = { ...process.env };
@@ -34,7 +35,11 @@ describe("POST /api/consult/book", () => {
       new NextRequest("http://localhost:43127/api/consult/book", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ session_id: "cs_test_book", start: slot.start }),
+        body: JSON.stringify({
+          session_id: "cs_test_book",
+          start: slot.start,
+          intake: sampleIntake(),
+        }),
       })
     );
     const firstBody = (await first.json()) as { booked?: boolean };
@@ -44,7 +49,11 @@ describe("POST /api/consult/book", () => {
       new NextRequest("http://localhost:43127/api/consult/book", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ session_id: "cs_test_book", start: slot.start }),
+        body: JSON.stringify({
+          session_id: "cs_test_book",
+          start: slot.start,
+          intake: sampleIntake(),
+        }),
       })
     );
     const secondBody = (await second.json()) as { alreadyBooked?: boolean };
