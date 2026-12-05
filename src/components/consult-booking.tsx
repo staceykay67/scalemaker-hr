@@ -31,6 +31,18 @@ type SlotsPayload =
       days: Array<{ dayKey: string; label: string; slots: Array<{ start: string; end: string }> }>;
     };
 
+function formatBookButtonLabel(iso: string, timeZone: string): string {
+  const date = new Date(iso);
+  const weekday = new Intl.DateTimeFormat("en-US", { timeZone, weekday: "short" }).format(date);
+  const monthDay = new Intl.DateTimeFormat("en-US", { timeZone, month: "short", day: "numeric" }).format(date);
+  const time = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(date);
+  return `Book ${weekday}, ${monthDay} at ${time}`;
+}
+
 function formatWhen(iso: string, timeZone: string): { arizona: string; local: string } {
   const date = new Date(iso);
   const arizona = new Intl.DateTimeFormat("en-US", {
@@ -167,59 +179,109 @@ export function ConsultBooking({
       ) : null}
 
       {status === "ready" && payload && !payload.booked && payload.calendarConnected ? (
-        <div className="mt-6 space-y-6">
-          <p className="text-sm text-muted-foreground">
-            Choose one time for your {payload.callLabel || "walkthrough"} call. Times are shown in Arizona and your
-            local timezone after you book.
-          </p>
-          {payload.days.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No open slots right now. Email Stacey to schedule.</p>
-          ) : (
-            <div className="space-y-5">
-              {payload.days.map((day) => (
-                <section key={day.dayKey} className="rounded-xl border bg-white p-5">
-                  <h2 className="font-heading text-lg font-semibold text-forest">{day.label}</h2>
-                  <ul className="mt-3 flex flex-wrap gap-2">
-                    {day.slots.map((slot) => {
-                      const label = new Intl.DateTimeFormat("en-US", {
-                        timeZone: payload.timezone,
-                        hour: "numeric",
-                        minute: "2-digit",
-                      }).format(new Date(slot.start));
-                      const active = selected === slot.start;
-                      return (
-                        <li key={slot.start}>
-                          <button
-                            type="button"
-                            className={cn(
-                              "rounded-md border px-3 py-2 text-sm font-medium",
-                              active
-                                ? "border-forest bg-forest text-white"
-                                : "border-border bg-white text-foreground hover:border-forest"
-                            )}
-                            onClick={() => setSelected(slot.start)}
-                          >
-                            {label}
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </section>
-              ))}
-            </div>
-          )}
-          {error ? <p className="text-sm text-destructive">{error}</p> : null}
-          <button
-            type="button"
-            disabled={!selected || booking === "sending"}
-            className={cn(buttonVariants(), "h-11 px-5 font-semibold disabled:opacity-50")}
-            onClick={() => void confirmBooking()}
-          >
-            {booking === "sending" ? "Booking…" : "Confirm this time"}
-          </button>
-        </div>
+        <>
+          <div className="mt-6 space-y-6 pb-36 sm:pb-40">
+            <p className="text-sm text-muted-foreground">
+              Choose one time for your {payload.callLabel || "walkthrough"} call. Times are shown in Arizona and your
+              local timezone after you book.
+            </p>
+            {payload.days.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No open slots right now. Email Stacey to schedule.</p>
+            ) : (
+              <div className="space-y-5">
+                {payload.days.map((day) => (
+                  <section key={day.dayKey} className="rounded-xl border bg-white p-5">
+                    <h2 className="font-heading text-lg font-semibold text-forest">{day.label}</h2>
+                    <ul className="mt-3 flex flex-wrap gap-2">
+                      {day.slots.map((slot) => {
+                        const label = new Intl.DateTimeFormat("en-US", {
+                          timeZone: payload.timezone,
+                          hour: "numeric",
+                          minute: "2-digit",
+                        }).format(new Date(slot.start));
+                        const active = selected === slot.start;
+                        return (
+                          <li key={slot.start}>
+                            <button
+                              type="button"
+                              className={cn(
+                                "rounded-md border px-3 py-2 text-sm font-medium",
+                                active
+                                  ? "border-forest bg-forest text-white"
+                                  : "border-border bg-white text-foreground hover:border-forest"
+                              )}
+                              onClick={() => setSelected(slot.start)}
+                            >
+                              {label}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+            )}
+            {error ? <p className="text-sm text-destructive">{error}</p> : null}
+          </div>
+          {payload.days.length > 0 ? (
+            <ConsultBookingStickyBar
+              selected={selected}
+              timeZone={payload.timezone}
+              booking={booking}
+              onConfirm={() => void confirmBooking()}
+            />
+          ) : null}
+        </>
       ) : null}
+    </div>
+  );
+}
+
+function ConsultBookingStickyBar({
+  selected,
+  timeZone,
+  booking,
+  onConfirm,
+}: {
+  selected: string;
+  timeZone: string;
+  booking: "idle" | "sending" | "done";
+  onConfirm: () => void;
+}) {
+  const hasSlot = Boolean(selected);
+  const label =
+    booking === "sending"
+      ? "Booking…"
+      : hasSlot
+        ? formatBookButtonLabel(selected, timeZone)
+        : "Select a time to book";
+
+  return (
+    <div
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-forest/15 bg-white/95 shadow-[0_-8px_32px_rgba(11,66,44,0.12)] backdrop-blur-md"
+      style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
+    >
+      <div className="mx-auto flex max-w-3xl flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6">
+        <p className="text-center text-xs font-medium text-sage sm:text-left sm:text-sm">
+          {hasSlot ? "Ready when you are." : "Pick a time slot above. This button stays on screen."}
+        </p>
+        <button
+          type="button"
+          disabled={!hasSlot || booking === "sending"}
+          aria-disabled={!hasSlot || booking === "sending"}
+          className={cn(
+            buttonVariants(),
+            "font-heading h-11 w-full shrink-0 px-5 text-sm font-semibold sm:min-w-[16rem] sm:w-auto",
+            hasSlot && booking !== "sending"
+              ? "bg-forest text-white hover:bg-forest/90"
+              : "cursor-not-allowed border-sage/35 bg-sage/15 text-sage hover:bg-sage/15"
+          )}
+          onClick={onConfirm}
+        >
+          {label}
+        </button>
+      </div>
     </div>
   );
 }

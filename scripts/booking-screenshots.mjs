@@ -83,15 +83,29 @@ async function main() {
 
     await page.goto(`${BASE}${unbooked.bookUrl}`, { waitUntil: "networkidle" });
     await page.waitForSelector("text=Book your walkthrough");
-    await page.screenshot({ path: `${OUT}/booking-slots.png`, fullPage: true });
+    await page.getByRole("button", { name: "Select a time to book" }).waitFor();
+    await page.screenshot({ path: `${OUT}/booking-desktop-before-time.png`, fullPage: false });
+    const mobile = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await mobile.goto(`${BASE}${unbooked.bookUrl}`, { waitUntil: "networkidle" });
+    await mobile.getByRole("button", { name: "Select a time to book" }).waitFor();
+    await mobile.screenshot({ path: `${OUT}/booking-mobile-before-time.png`, fullPage: false });
 
     const slotButton = page.locator("button").filter({ hasText: /^\d{1,2}:/ }).first();
+    const slotButtonMobile = mobile.locator("button").filter({ hasText: /^\d{1,2}:/ }).first();
     if (await slotButton.count()) {
       await slotButton.click();
-      await page.getByRole("button", { name: "Confirm this time" }).click();
+      await page.getByRole("button", { name: /^Book / }).waitFor();
+      await page.screenshot({ path: `${OUT}/booking-desktop-after-time.png`, fullPage: false });
+      if (await slotButtonMobile.count()) {
+        await slotButtonMobile.click();
+        await mobile.getByRole("button", { name: /^Book / }).waitFor();
+        await mobile.screenshot({ path: `${OUT}/booking-mobile-after-time.png`, fullPage: false });
+      }
+      await page.getByRole("button", { name: /^Book / }).click();
       await page.waitForSelector("text=You're booked");
       await page.screenshot({ path: `${OUT}/booking-confirmed.png`, fullPage: true });
     }
+    await mobile.close();
 
     await page.goto(`${BASE}${booked.bookUrl}`, { waitUntil: "networkidle" });
     await page.waitForSelector("text=You're booked");
