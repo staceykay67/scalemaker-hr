@@ -53,6 +53,8 @@ describe("consult plan doc artifacts", () => {
       customerEmail: record.email,
       draft: "Days 1-30\nKickoff and hiring plan.\nDays 31-60\nManager training.\nDays 61-90\nReview metrics.",
       planDocUrl: docUrl,
+      stage: "complete",
+      companyName: "Tester Company",
     });
     assert.match(email.text, /Plan draft \(internal\):/);
     await writeFile(`${OUT}/stacey-plan-draft-email.txt`, email.text, "utf8");

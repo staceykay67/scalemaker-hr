@@ -119,7 +119,17 @@ export function calendarPlanDocLine(docUrl: string | null | undefined): string |
 }
 
 /** HTML preview for screenshots and tests (not sent to clients). */
-export function consultPlanDocHtmlPreview(blocks: PlanDocBlock[]): string {
+export function consultPlanDocHtmlPreview(
+  blocks: PlanDocBlock[],
+  options?: { documentTitle?: string }
+): string {
+  const titleBlock =
+    options?.documentTitle?.trim() ?
+      `<h1 style="font-family:Georgia,serif;color:#0b422c;margin:0 0 20px;font-size:22px;">${options.documentTitle
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")}</h1>`
+    : "";
   const parts = blocks.map((block) => {
     const escaped = block.text
       .replace(/&/g, "&amp;")
@@ -136,5 +146,5 @@ export function consultPlanDocHtmlPreview(blocks: PlanDocBlock[]): string {
     }
     return `<p style="font-family:Georgia,serif;line-height:1.5;margin:0 0 12px;white-space:pre-wrap;">${escaped}</p>`;
   });
-  return `<!DOCTYPE html><html lang="en"><body style="margin:24px;color:#1c1c1c;">${parts.join("")}</body></html>`;
+  return `<!DOCTYPE html><html lang="en"><body style="margin:24px;color:#1c1c1c;max-width:720px;">${titleBlock}${parts.join("")}</body></html>`;
 }

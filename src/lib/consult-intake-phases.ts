@@ -28,7 +28,15 @@ export const PREBOOK_INTAKE_FIELDS = [
 
 export type PrebookIntakeField = (typeof PREBOOK_INTAKE_FIELDS)[number];
 
+/** Optional on the booking page; everything else in PREBOOK_INTAKE_FIELDS is required server-side. */
+export const PREBOOK_OPTIONAL_INTAKE_FIELDS = ["website", "sizeFromAssessment"] as const satisfies readonly PrebookIntakeField[];
+
 const PREBOOK_SET = new Set<IntakeField>(PREBOOK_INTAKE_FIELDS);
+const PREBOOK_OPTIONAL_SET = new Set<IntakeField>(PREBOOK_OPTIONAL_INTAKE_FIELDS);
+
+export function isPrebookRequiredField(field: IntakeField): boolean {
+  return PREBOOK_SET.has(field) && !PREBOOK_OPTIONAL_SET.has(field);
+}
 
 export function mergeIntake(
   base: IntakeAnswers | null | undefined,
