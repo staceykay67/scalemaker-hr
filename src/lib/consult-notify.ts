@@ -16,6 +16,7 @@ export function consultIntakeMessage(input: {
   scoresText?: string;
   systemsText?: string;
   draftNote?: string;
+  subjectOverride?: string;
 }): { subject: string; text: string } {
   const text = [
     "Plan B Business Profile",
@@ -33,7 +34,10 @@ export function consultIntakeMessage(input: {
     "",
     input.draftNote?.trim() || "The plan draft was not generated.",
   ].join("\n");
-  return { subject: consultIntakeSubject(input.assessmentId), text };
+  return {
+    subject: input.subjectOverride?.trim() || consultIntakeSubject(input.assessmentId),
+    text,
+  };
 }
 
 function answeredLikert(value: unknown): Record<string, string> {
@@ -82,6 +86,7 @@ export async function deliverConsultIntakeEmail(input: {
   scoresText?: string;
   systemsText?: string;
   draftNote?: string;
+  subject?: string;
 }): Promise<{ ok: boolean; status: number; error?: string; skipped?: "not-configured" }> {
   const endpoint = consultNotifyEndpoint();
   if (!endpoint) {
@@ -89,7 +94,7 @@ export async function deliverConsultIntakeEmail(input: {
     return { ok: false, status: 0, skipped: "not-configured" };
   }
 
-  const message = consultIntakeMessage(input);
+  const message = consultIntakeMessage({ ...input, subjectOverride: input.subject });
   const result = await submitToFormspree(endpoint, {
     formType: "business-profile",
     _subject: message.subject,

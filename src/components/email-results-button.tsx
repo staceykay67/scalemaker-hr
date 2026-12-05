@@ -40,6 +40,7 @@ export function EmailResultsButton({
           contact: record.contact,
           likert: record.likert,
           risks: record.risks,
+          profile: record.profile,
         }),
       });
       const data = (await response.json().catch(() => null)) as {

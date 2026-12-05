@@ -14,6 +14,7 @@ export type StoredResults = {
   email: string;
   savedAt: string;
   systems?: SystemsAnswers | null;
+  profile?: Record<string, string>;
 };
 
 const memory = new Map<string, StoredResults>();
@@ -39,6 +40,13 @@ function normalize(record: StoredResults, prior: StoredResults | null = null): S
   for (const [key, value] of Object.entries(record.likert ?? {})) {
     if (typeof value === "string" && value.trim()) likert[key.slice(0, 12)] = value.slice(0, 40);
   }
+  const profile: Record<string, string> = {};
+  const sourceProfile = record.profile ?? prior?.profile;
+  if (sourceProfile && typeof sourceProfile === "object") {
+    for (const [key, value] of Object.entries(sourceProfile)) {
+      if (typeof value === "string" && value.trim()) profile[key.slice(0, 40)] = value.slice(0, 200);
+    }
+  }
   return {
     submissionId,
     likert,
@@ -48,6 +56,7 @@ function normalize(record: StoredResults, prior: StoredResults | null = null): S
     email: record.email.slice(0, 200),
     savedAt: record.savedAt || prior?.savedAt || new Date().toISOString(),
     systems: readSystemsAnswers(record.systems) ?? prior?.systems ?? null,
+    profile: Object.keys(profile).length ? profile : prior?.profile,
   };
 }
 

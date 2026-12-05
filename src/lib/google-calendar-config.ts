@@ -28,7 +28,7 @@ export function bookingHourEnd(): number {
 }
 
 export function bookingMinNoticeHours(): number {
-  return readIntEnv("BOOKING_MIN_NOTICE_HOURS", 24, 0, 168);
+  return readIntEnv("BOOKING_MIN_NOTICE_HOURS", 48, 0, 168);
 }
 
 export function bookingWindowDays(): number {

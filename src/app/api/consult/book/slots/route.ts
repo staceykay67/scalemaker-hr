@@ -5,8 +5,11 @@ import {
   generateCandidateSlots,
   groupSlotsByDay,
 } from "@/lib/consult-booking-slots";
+import { mergeIntake } from "@/lib/consult-intake-phases";
+import { emptyIntake, prefillIntakeFromProfile } from "@/lib/consult-intake";
 import { bookingTimezone } from "@/lib/google-calendar-config";
 import { isGoogleCalendarConnected, queryFreeBusy } from "@/lib/google-calendar-client";
+import { readResultsRecord } from "@/lib/results-record";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -21,6 +24,14 @@ export async function GET(request: NextRequest) {
 
   const { record, quote } = loaded;
   const connected = await isGoogleCalendarConnected();
+  const storedResults = await readResultsRecord(record.assessmentId).catch(() => null);
+  const prefill = mergeIntake(emptyIntake(), {
+    ...prefillIntakeFromProfile(storedResults?.profile, {
+      firstName: storedResults?.firstName,
+      lastName: storedResults?.lastName,
+    }),
+    ...(record.intake ?? {}),
+  });
 
   if (record.bookedAt && record.bookingStart) {
     return NextResponse.json({
@@ -31,6 +42,11 @@ export async function GET(request: NextRequest) {
       callLabel: quote.callLabel,
       calendarConnected: connected,
       timezone: bookingTimezone(),
+      assessmentId: record.assessmentId,
+      intakePrefill: prefill,
+      intakeComplete: Boolean(record.intakeCompleteAt),
+      followUpToken: record.intakeResumeToken,
+      toolsFromAssessment: Boolean(storedResults?.systems),
     });
   }
 
@@ -58,5 +74,9 @@ export async function GET(request: NextRequest) {
     callLabel: quote.callLabel,
     timezone: tz,
     days: groupSlotsByDay(available, tz),
+    assessmentId: record.assessmentId,
+    intakePrefill: prefill,
+    intakeComplete: Boolean(record.intakeCompleteAt),
+    toolsFromAssessment: Boolean(storedResults?.systems),
   });
 }

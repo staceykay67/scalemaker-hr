@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { loadPaidConsultForBooking } from "@/lib/consult-booking-access";
 import { filterSlotsByBusy, generateCandidateSlots } from "@/lib/consult-booking-slots";
 import { sendStaceyConsultBookedNotice } from "@/lib/consult-booking-notify";
+import { runIntakeNotifyAndDraft } from "@/lib/consult-intake-pipeline";
+import { mergeIntake } from "@/lib/consult-intake-phases";
+import { validatePreBookIntake } from "@/lib/consult-intake";
 import { formatAreaList } from "@/lib/plan-pricing";
 import { getConsultStore } from "@/lib/consult-store";
 import {
@@ -36,8 +39,26 @@ export async function POST(request: NextRequest) {
       ok: true,
       alreadyBooked: true,
       bookingStart: record.bookingStart,
+      followUpToken: record.intakeResumeToken,
     });
   }
+
+  const validatedIntake = validatePreBookIntake(source.intake);
+  if (!validatedIntake.ok) {
+    return NextResponse.json(
+      { ok: false, error: validatedIntake.error, fields: validatedIntake.fields },
+      { status: 400 }
+    );
+  }
+
+  const store = getConsultStore();
+  const mergedIntake = mergeIntake(record.intake, validatedIntake.value);
+  const savedIntake = await store.saveIntake(record.assessmentId, mergedIntake);
+  if (!savedIntake) {
+    return NextResponse.json({ ok: false, error: "Complete payment before booking." }, { status: 409 });
+  }
+  const withToken = await store.ensureResumeToken(record.assessmentId);
+  const working = withToken ?? savedIntake;
 
   if (!(await isGoogleCalendarConnected())) {
     return NextResponse.json(
@@ -75,9 +96,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "That time was just taken. Pick another slot." }, { status: 409 });
   }
 
-  const summary = `Scalemaker HR walkthrough - ${record.customerName || record.email}`;
+  const summary = `Scalemaker HR walkthrough - ${working.customerName || working.email}`;
   const description = [
-    `Assessment ID: ${record.assessmentId}`,
+    `Assessment ID: ${working.assessmentId}`,
     `Areas: ${formatAreaList(quote.areaNames)}`,
     `${quote.callLabel} walkthrough`,
   ].join("\n");
@@ -89,7 +110,7 @@ export async function POST(request: NextRequest) {
       end,
       summary,
       description,
-      attendeeEmail: record.email,
+      attendeeEmail: working.email,
     });
     eventId = created.id;
   } catch {
@@ -99,8 +120,8 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const booked = await getConsultStore().bookConsult({
-    assessmentId: record.assessmentId,
+  const booked = await store.bookConsult({
+    assessmentId: working.assessmentId,
     bookingStart: new Date(start).toISOString(),
     bookingEventId: eventId,
   });
@@ -114,17 +135,31 @@ export async function POST(request: NextRequest) {
       ok: true,
       alreadyBooked: true,
       bookingStart: booked.record.bookingStart,
+      followUpToken: booked.record.intakeResumeToken,
     });
   }
 
   try {
     await sendStaceyConsultBookedNotice(booked.record);
   } catch {
+    // Booking succeeded; notification failure should not block the client.
+  }
+
+  const notify = await runIntakeNotifyAndDraft({
+    record: booked.record,
+    answers: mergedIntake,
+    likertSource: source,
+    emailSubject: undefined,
+  });
+  if (notify.notifyError) {
+    console.warn("Post-book intake notify failed.");
   }
 
   return NextResponse.json({
     ok: true,
     booked: true,
     bookingStart: booked.record.bookingStart,
+    followUpToken: booked.record.intakeResumeToken,
+    intakeNotified: notify.notified,
   });
 }

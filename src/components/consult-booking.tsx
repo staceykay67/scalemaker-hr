@@ -2,7 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { PreBookIntakeFields } from "@/components/consult-intake-fields";
+import { ConsultRemainingIntake } from "@/components/consult-remaining-intake";
 import { buttonVariants } from "@/components/ui/button";
+import { emptyIntake, type IntakeAnswers, type IntakeField } from "@/lib/consult-intake";
+import { preBookIntakeReady } from "@/lib/consult-intake-phases";
 import { PLAN_BOOKING_NOT_CONNECTED } from "@/lib/plan-pricing";
 import { cn } from "@/lib/utils";
 
@@ -15,6 +19,10 @@ type SlotsPayload =
       bookingStart: string;
       callLabel?: string;
       timezone?: string;
+      assessmentId?: string;
+      intakePrefill?: IntakeAnswers;
+      toolsFromAssessment?: boolean;
+      followUpToken?: string | null;
     }
   | {
       ok: true;
@@ -29,6 +37,11 @@ type SlotsPayload =
       callLabel?: string;
       timezone: string;
       days: Array<{ dayKey: string; label: string; slots: Array<{ start: string; end: string }> }>;
+      assessmentId?: string;
+      intakePrefill?: IntakeAnswers;
+      intakeComplete?: boolean;
+      toolsFromAssessment?: boolean;
+      followUpToken?: string | null;
     };
 
 function formatBookButtonLabel(iso: string, timeZone: string): string {
@@ -79,6 +92,11 @@ export function ConsultBooking({
   const [payload, setPayload] = useState<SlotsPayload | null>(null);
   const [selected, setSelected] = useState("");
   const [booking, setBooking] = useState<"idle" | "sending" | "done">("idle");
+  const [intakeValues, setIntakeValues] = useState<IntakeAnswers>(emptyIntake);
+  const [intakeFields, setIntakeFields] = useState<Partial<Record<IntakeField, string>>>({});
+  const [assessmentIdResolved, setAssessmentIdResolved] = useState(assessmentId);
+  const [followUpToken, setFollowUpToken] = useState<string | null>(null);
+  const [toolsFromAssessment, setToolsFromAssessment] = useState(false);
   useEffect(() => {
     if (!sessionId && !assessmentId) {
       setStatus("error");
@@ -100,6 +118,12 @@ export function ConsultBooking({
           return;
         }
         setPayload(body);
+        if ("intakePrefill" in body && body.intakePrefill) {
+          setIntakeValues((current) => ({ ...current, ...body.intakePrefill }));
+        }
+        if ("assessmentId" in body && body.assessmentId) setAssessmentIdResolved(body.assessmentId);
+        if ("toolsFromAssessment" in body) setToolsFromAssessment(Boolean(body.toolsFromAssessment));
+        if ("followUpToken" in body && body.followUpToken) setFollowUpToken(body.followUpToken);
         setStatus("ready");
       } catch {
         if (!cancelled) {
@@ -114,10 +138,18 @@ export function ConsultBooking({
     };
   }, [sessionId, assessmentId]);
 
+  function setIntakeValue<K extends IntakeField>(key: K, value: IntakeAnswers[K]) {
+    setIntakeValues((current) => ({ ...current, [key]: value }));
+    setIntakeFields((current) => ({ ...current, [key]: undefined }));
+  }
+
+  const preBookReady = preBookIntakeReady(intakeValues);
+
   async function confirmBooking() {
-    if (!selected) return;
+    if (!selected || !preBookReady) return;
     setBooking("sending");
     setError("");
+    setIntakeFields({});
     try {
       const response = await fetch("/api/consult/book", {
         method: "POST",
@@ -126,6 +158,7 @@ export function ConsultBooking({
           session_id: sessionId || undefined,
           assessmentId: assessmentId || undefined,
           start: selected,
+          intake: intakeValues,
         }),
       });
       const body = (await response.json()) as {
@@ -134,14 +167,24 @@ export function ConsultBooking({
         alreadyBooked?: boolean;
         bookingStart?: string;
         error?: string;
+        fields?: Partial<Record<IntakeField, string>>;
+        followUpToken?: string;
       };
       if (!response.ok || !body.ok) {
         setBooking("idle");
         setError(body.error || "We could not book that time.");
+        setIntakeFields(body.fields ?? {});
         return;
       }
       const start = body.bookingStart ?? selected;
-      setPayload({ ok: true, booked: true, bookingStart: start, callLabel: payload?.callLabel });
+      if (body.followUpToken) setFollowUpToken(body.followUpToken);
+      setPayload({
+        ok: true,
+        booked: true,
+        bookingStart: start,
+        callLabel: payload?.callLabel,
+        timezone: payload && "timezone" in payload ? payload.timezone : undefined,
+      });
       setBooking("done");
     } catch {
       setBooking("idle");
@@ -162,6 +205,10 @@ export function ConsultBooking({
           bookingStart={payload.bookingStart}
           callLabel={payload.callLabel}
           timeZone={payload.timezone ?? DEFAULT_BOOKING_TZ}
+          assessmentId={assessmentIdResolved}
+          resumeToken={followUpToken}
+          intakeValues={intakeValues}
+          toolsFromAssessment={toolsFromAssessment}
         />
       ) : null}
 
@@ -181,6 +228,7 @@ export function ConsultBooking({
       {status === "ready" && payload && !payload.booked && payload.calendarConnected ? (
         <>
           <div className="mt-6 space-y-6 pb-36 sm:pb-40">
+            <PreBookIntakeFields values={intakeValues} fields={intakeFields} setValue={setIntakeValue} />
             <p className="text-sm text-muted-foreground">
               Choose one time for your {payload.callLabel || "walkthrough"} call. Times are shown in Arizona and your
               local timezone after you book.
@@ -227,6 +275,7 @@ export function ConsultBooking({
           {payload.days.length > 0 ? (
             <ConsultBookingStickyBar
               selected={selected}
+              preBookReady={preBookReady}
               timeZone={payload.timezone}
               booking={booking}
               onConfirm={() => void confirmBooking()}
@@ -240,22 +289,27 @@ export function ConsultBooking({
 
 function ConsultBookingStickyBar({
   selected,
+  preBookReady,
   timeZone,
   booking,
   onConfirm,
 }: {
   selected: string;
+  preBookReady: boolean;
   timeZone: string;
   booking: "idle" | "sending" | "done";
   onConfirm: () => void;
 }) {
   const hasSlot = Boolean(selected);
+  const ready = hasSlot && preBookReady;
   const label =
     booking === "sending"
       ? "Booking…"
-      : hasSlot
+      : ready
         ? formatBookButtonLabel(selected, timeZone)
-        : "Select a time to book";
+        : hasSlot
+          ? "Answer the questions above"
+          : "Select a time to book";
 
   return (
     <div
@@ -264,16 +318,20 @@ function ConsultBookingStickyBar({
     >
       <div className="mx-auto flex max-w-3xl flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6">
         <p className="text-center text-xs font-medium text-sage sm:text-left sm:text-sm">
-          {hasSlot ? "Ready when you are." : "Pick a time slot above. This button stays on screen."}
+          {ready
+            ? "Ready when you are."
+            : hasSlot
+              ? "Finish the short answers above to book."
+              : "Pick a time slot above. This button stays on screen."}
         </p>
         <button
           type="button"
-          disabled={!hasSlot || booking === "sending"}
-          aria-disabled={!hasSlot || booking === "sending"}
+          disabled={!ready || booking === "sending"}
+          aria-disabled={!ready || booking === "sending"}
           className={cn(
             buttonVariants(),
             "font-heading h-11 w-full shrink-0 px-5 text-sm font-semibold sm:min-w-[16rem] sm:w-auto",
-            hasSlot && booking !== "sending"
+            ready && booking !== "sending"
               ? "bg-forest text-white hover:bg-forest/90"
               : "cursor-not-allowed border-sage/35 bg-sage/15 text-sage hover:bg-sage/15"
           )}
@@ -290,31 +348,51 @@ function BookedConfirmation({
   bookingStart,
   callLabel,
   timeZone,
+  assessmentId,
+  resumeToken,
+  intakeValues,
+  toolsFromAssessment,
 }: {
   bookingStart: string;
   callLabel?: string;
   timeZone: string;
+  assessmentId: string;
+  resumeToken: string | null;
+  intakeValues: IntakeAnswers;
+  toolsFromAssessment: boolean;
 }) {
   const when = formatWhen(bookingStart, timeZone);
   return (
-    <div className="mt-6 space-y-4 rounded-xl border bg-white p-5 text-sm leading-relaxed text-muted-foreground">
-      <h2 className="font-heading text-xl font-semibold text-forest">You&apos;re booked</h2>
-      <p>
-        {callLabel ? `Your ${callLabel} walkthrough is scheduled.` : "Your walkthrough is scheduled."}
-      </p>
-      <p>
-        <span className="font-medium text-foreground">Arizona time:</span> {when.arizona}
-      </p>
-      <p>
-        <span className="font-medium text-foreground">Your local time:</span> {when.local}
-      </p>
-      <p>
-        To reschedule,{" "}
-        <Link href="/contact" className="text-forest underline-offset-4 hover:underline">
-          contact Stacey
-        </Link>
-        .
-      </p>
+    <div className="mt-6 space-y-6">
+      <div className="space-y-4 rounded-xl border bg-white p-5 text-sm leading-relaxed text-muted-foreground">
+        <h2 className="font-heading text-xl font-semibold text-forest">You&apos;re booked</h2>
+        <p>
+          {callLabel ? `Your ${callLabel} walkthrough is scheduled.` : "Your walkthrough is scheduled."}
+        </p>
+        <p>
+          <span className="font-medium text-foreground">Arizona time:</span> {when.arizona}
+        </p>
+        <p>
+          <span className="font-medium text-foreground">Your local time:</span> {when.local}
+        </p>
+        <p>
+          To reschedule,{" "}
+          <Link href="/contact" className="text-forest underline-offset-4 hover:underline">
+            contact Stacey
+          </Link>
+          .
+        </p>
+      </div>
+      {assessmentId ? (
+        <div className="rounded-xl border bg-white p-5">
+          <ConsultRemainingIntake
+            assessmentId={assessmentId}
+            resumeToken={resumeToken}
+            initialValues={intakeValues}
+            toolsFromAssessment={toolsFromAssessment}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }

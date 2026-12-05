@@ -41,6 +41,7 @@ export function AutoEmailResults({
         contact: record.contact,
         likert: record.likert,
         risks: record.risks,
+        profile: record.profile,
       }),
     })
       .then((response) => response.json())

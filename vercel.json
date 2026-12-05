@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/consult-intake-reminders",
+      "schedule": "0 * * * *"
+    }
+  ]
+}
