@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { remindersDueForConsult, renderIntakeReminderEmail } from "@/lib/consult-intake-reminders";
+import {
+  reminderKindDue,
+  remindersDueForConsult,
+  renderIntakeReminderEmail,
+} from "@/lib/consult-intake-reminders";
 import { sampleIntake } from "@/lib/consult-intake";
 import type { ConsultRecord } from "@/lib/consult-store";
 
@@ -13,7 +17,7 @@ function record(overrides: Partial<ConsultRecord>): ConsultRecord {
     paidAt: "2026-01-01T12:00:00.000Z",
     bookingClickedAt: null,
     bookedAt: "2026-01-01T12:30:00.000Z",
-    bookingStart: "2026-01-05T17:00:00.000Z",
+    bookingStart: "2026-01-08T17:00:00.000Z",
     bookingEventId: "evt_1",
     intake: sampleIntake(),
     intakeCompleteAt: null,
@@ -29,26 +33,47 @@ function record(overrides: Partial<ConsultRecord>): ConsultRecord {
 }
 
 describe("consult intake reminders", () => {
-  it("sends 72h and 24h reminders in the due window", () => {
-    const now = new Date("2026-01-03T17:30:00.000Z");
-    const due = remindersDueForConsult(
-      record({ bookingStart: "2026-01-05T17:00:00.000Z", bookedAt: "2026-01-01T12:00:00.000Z" }),
-      now
-    );
-    assert.deepEqual(due, ["72h"]);
+  it("returns at most one reminder kind per daily cron run", () => {
+    const now = new Date("2026-01-06T14:00:00.000Z");
+    const due = remindersDueForConsult(record({ bookingStart: "2026-01-08T17:00:00.000Z" }), now);
+    assert.ok(due.length <= 1);
   });
 
-  it("skips the 72h reminder when booking was within 72 hours of the call", () => {
-    const now = new Date("2026-01-05T10:00:00.000Z");
-    const due = remindersDueForConsult(
-      record({
-        bookingStart: "2026-01-05T17:00:00.000Z",
-        bookedAt: "2026-01-04T20:00:00.000Z",
-      }),
-      now
+  it("sends the early reminder when the call is about 48-96 hours away", () => {
+    const now = new Date("2026-01-05T14:00:00.000Z");
+    const kind = reminderKindDue(record({ bookingStart: "2026-01-08T17:00:00.000Z" }), now);
+    assert.equal(kind, "72h");
+  });
+
+  it("sends the day-before reminder when the call is within about 48 hours", () => {
+    const now = new Date("2026-01-08T10:00:00.000Z");
+    const kind = reminderKindDue(record({ bookingStart: "2026-01-08T17:00:00.000Z" }), now);
+    assert.equal(kind, "24h");
+  });
+
+  it("prefers the day-before window over the early window when both could apply", () => {
+    const now = new Date("2026-01-07T14:00:00.000Z");
+    const kind = reminderKindDue(record({ bookingStart: "2026-01-08T17:00:00.000Z" }), now);
+    assert.equal(kind, "24h");
+    assert.deepEqual(remindersDueForConsult(record({ bookingStart: "2026-01-08T17:00:00.000Z" }), now), [
+      "24h",
+    ]);
+  });
+
+  it("does not send when the call is too far out or already reminded", () => {
+    const far = new Date("2026-01-01T14:00:00.000Z");
+    assert.equal(reminderKindDue(record({ bookingStart: "2026-01-08T17:00:00.000Z" }), far), null);
+    const reminded = new Date("2026-01-08T10:00:00.000Z");
+    assert.equal(
+      reminderKindDue(
+        record({
+          bookingStart: "2026-01-08T17:00:00.000Z",
+          intakeReminder24hSentAt: "2026-01-08T10:00:00.000Z",
+        }),
+        reminded
+      ),
+      null
     );
-    assert.ok(!due.includes("72h"));
-    assert.ok(due.includes("24h"));
   });
 
   it("renders the client reminder email with the resume link", () => {

@@ -5,9 +5,13 @@ import { RESULTS_FROM, RESULTS_REPLY_TO } from "@/lib/results-email";
 import { sendResendEmail } from "@/lib/resend";
 
 const MS_HOUR = 60 * 60 * 1000;
-const REMINDER_72H = 72 * MS_HOUR;
-const REMINDER_24H = 24 * MS_HOUR;
-const WINDOW_MS = 30 * 60 * 1000;
+/** Stored on consults as intake_reminder_72h_sent_at; sent once daily when the call is ~2-4 days out. */
+const EARLY_MIN = 48 * MS_HOUR;
+const EARLY_MAX = 96 * MS_HOUR;
+/** Stored as intake_reminder_24h_sent_at; sent once daily when the call is within ~2 days. */
+const DAY_BEFORE_MAX = 48 * MS_HOUR;
+
+export type IntakeReminderKind = "72h" | "24h";
 
 export function consultNeedsIntakeReminders(record: ConsultRecord): boolean {
   return Boolean(
@@ -19,32 +23,42 @@ export function consultNeedsIntakeReminders(record: ConsultRecord): boolean {
   );
 }
 
+/**
+ * At most one reminder per consult per cron run (daily). Early and day-before windows do not overlap.
+ * Flags map to legacy column names: 72h = early (~48-96h before call), 24h = day-before (~0-48h).
+ */
 export function remindersDueForConsult(
   record: ConsultRecord,
   now: Date
-): Array<"72h" | "24h"> {
-  if (!consultNeedsIntakeReminders(record) || !record.bookingStart) return [];
-  const callMs = new Date(record.bookingStart).getTime();
-  if (!Number.isFinite(callMs) || callMs <= now.getTime()) return [];
+): IntakeReminderKind[] {
+  const kind = reminderKindDue(record, now);
+  return kind ? [kind] : [];
+}
 
-  const bookedMs = record.bookedAt ? new Date(record.bookedAt).getTime() : now.getTime();
-  const due: Array<"72h" | "24h"> = [];
+export function reminderKindDue(record: ConsultRecord, now: Date): IntakeReminderKind | null {
+  if (!consultNeedsIntakeReminders(record) || !record.bookingStart) return null;
+  const callMs = new Date(record.bookingStart).getTime();
+  if (!Number.isFinite(callMs) || callMs <= now.getTime()) return null;
+
   const untilCall = callMs - now.getTime();
 
   if (
-    !record.intakeReminder72hSentAt &&
-    untilCall <= REMINDER_72H + WINDOW_MS &&
-    untilCall > REMINDER_24H &&
-    callMs - bookedMs >= REMINDER_72H
+    !record.intakeReminder24hSentAt &&
+    untilCall > 0 &&
+    untilCall <= DAY_BEFORE_MAX
   ) {
-    due.push("72h");
+    return "24h";
   }
 
-  if (!record.intakeReminder24hSentAt && untilCall <= REMINDER_24H + WINDOW_MS && untilCall > 0) {
-    due.push("24h");
+  if (
+    !record.intakeReminder72hSentAt &&
+    untilCall > EARLY_MIN &&
+    untilCall <= EARLY_MAX
+  ) {
+    return "72h";
   }
 
-  return due;
+  return null;
 }
 
 export function renderIntakeReminderEmail(input: {

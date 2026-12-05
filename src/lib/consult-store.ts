@@ -309,14 +309,43 @@ function mapRow(row: ConsultRow): ConsultRecord {
   };
 }
 
+function isPgMissingColumn(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    (error as { code: string }).code === "42703"
+  );
+}
+
 export class PostgresConsultStore implements ConsultStore {
   private pool: Pool;
+  private followUpColumnsReady: boolean | null = null;
 
   constructor(connectionString: string) {
     this.pool = new Pool({
       connectionString,
       ...PG_POOL_OPTIONS,
     });
+  }
+
+  private async followUpColumnsAvailable(): Promise<boolean> {
+    if (this.followUpColumnsReady !== null) return this.followUpColumnsReady;
+    try {
+      await this.pool.query(
+        `SELECT intake_complete_at, intake_resume_token,
+                intake_reminder_72h_sent_at, intake_reminder_24h_sent_at
+         FROM consults WHERE false`
+      );
+      this.followUpColumnsReady = true;
+    } catch (error) {
+      if (isPgMissingColumn(error)) {
+        this.followUpColumnsReady = false;
+      } else {
+        throw error;
+      }
+    }
+    return this.followUpColumnsReady;
   }
 
   async upsertPending(input: PendingConsult): Promise<ConsultRecord> {
@@ -477,19 +506,33 @@ export class PostgresConsultStore implements ConsultStore {
     intake: IntakeAnswers,
     options?: { markComplete?: boolean }
   ): Promise<ConsultRecord | null> {
+    if (await this.followUpColumnsAvailable()) {
+      const result = await this.pool.query<ConsultRow>(
+        `UPDATE consults
+         SET intake = $2::jsonb,
+             intake_complete_at = CASE WHEN $3 THEN now() ELSE intake_complete_at END,
+             updated_at = now()
+         WHERE assessment_id = $1 AND paid_at IS NOT NULL
+         RETURNING *`,
+        [assessmentId, JSON.stringify(intake), Boolean(options?.markComplete)]
+      );
+      return result.rows[0] ? mapRow(result.rows[0]) : null;
+    }
     const result = await this.pool.query<ConsultRow>(
       `UPDATE consults
        SET intake = $2::jsonb,
-           intake_complete_at = CASE WHEN $3 THEN now() ELSE intake_complete_at END,
            updated_at = now()
        WHERE assessment_id = $1 AND paid_at IS NOT NULL
        RETURNING *`,
-      [assessmentId, JSON.stringify(intake), Boolean(options?.markComplete)]
+      [assessmentId, JSON.stringify(intake)]
     );
     return result.rows[0] ? mapRow(result.rows[0]) : null;
   }
 
   async ensureResumeToken(assessmentId: string): Promise<ConsultRecord | null> {
+    if (!(await this.followUpColumnsAvailable())) {
+      return this.getByAssessmentId(assessmentId);
+    }
     const result = await this.pool.query<ConsultRow>(
       `UPDATE consults
        SET intake_resume_token = COALESCE(intake_resume_token, $2),
@@ -504,6 +547,7 @@ export class PostgresConsultStore implements ConsultStore {
   async getByResumeToken(token: string): Promise<ConsultRecord | null> {
     const trimmed = token.trim();
     if (!trimmed) return null;
+    if (!(await this.followUpColumnsAvailable())) return null;
     const result = await this.pool.query<ConsultRow>(
       `SELECT * FROM consults WHERE intake_resume_token = $1 AND paid_at IS NOT NULL`,
       [trimmed]
@@ -512,6 +556,7 @@ export class PostgresConsultStore implements ConsultStore {
   }
 
   async listBookedIncompleteIntake(): Promise<ConsultRecord[]> {
+    if (!(await this.followUpColumnsAvailable())) return [];
     const result = await this.pool.query<ConsultRow>(
       `SELECT * FROM consults
        WHERE paid_at IS NOT NULL
@@ -526,6 +571,9 @@ export class PostgresConsultStore implements ConsultStore {
     assessmentId: string,
     kind: "72h" | "24h"
   ): Promise<ConsultRecord | null> {
+    if (!(await this.followUpColumnsAvailable())) {
+      return this.getByAssessmentId(assessmentId);
+    }
     const column =
       kind === "72h" ? "intake_reminder_72h_sent_at" : "intake_reminder_24h_sent_at";
     const result = await this.pool.query<ConsultRow>(
