@@ -1,4 +1,5 @@
 import { Pool } from "pg";
+import { PG_POOL_OPTIONS } from "@/lib/pg-pool";
 import { consultStoreUsesMemory } from "@/lib/consult-store";
 import { decryptSecret, encryptSecret } from "@/lib/google-calendar-crypto";
 
@@ -44,7 +45,7 @@ class PostgresGoogleCalendarCredentialsStore implements GoogleCalendarCredential
   private pool: Pool;
 
   constructor(connectionString: string) {
-    this.pool = new Pool({ connectionString, max: 1, connectionTimeoutMillis: 5000 });
+    this.pool = new Pool({ connectionString, ...PG_POOL_OPTIONS });
   }
 
   async save(input: { refreshToken: string; calendarId?: string }): Promise<void> {

@@ -1,12 +1,17 @@
 import { createHash } from "node:crypto";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
-import { exchangeGoogleAuthCode } from "@/lib/google-calendar-client";
+import { exchangeGoogleAuthCode, GoogleCalendarConnectError } from "@/lib/google-calendar-client";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 const STATE_COOKIE = "google_cal_oauth_state";
+
+function publicConnectError(error: unknown): string {
+  if (error instanceof GoogleCalendarConnectError) return error.message;
+  return "Could not save Google credentials.";
+}
 
 export async function GET(request: NextRequest) {
   const secret = process.env.GOOGLE_CALENDAR_ADMIN_SECRET?.trim();
@@ -36,7 +41,9 @@ export async function GET(request: NextRequest) {
       "<!DOCTYPE html><html><body><p>Google Calendar connected. You can close this window.</p></body></html>",
       { headers: { "content-type": "text/html; charset=utf-8" } }
     );
-  } catch {
-    return NextResponse.json({ ok: false, error: "Could not save Google credentials." }, { status: 502 });
+  } catch (caught) {
+    const message = publicConnectError(caught);
+    console.error("Google Calendar connect failed:", message);
+    return NextResponse.json({ ok: false, error: message }, { status: 502 });
   }
 }
