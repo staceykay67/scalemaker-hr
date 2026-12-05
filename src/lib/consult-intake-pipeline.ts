@@ -3,7 +3,7 @@ import type { IntakeAnswers } from "@/lib/consult-intake";
 import type { ConsultRecord } from "@/lib/consult-store";
 import { logPlanDraft, preparePlanDraft } from "@/lib/plan-draft";
 import { syncConsultPlanGoogleDoc } from "@/lib/consult-plan-google-doc";
-import { sendPlanDraftToStacey } from "@/lib/plan-mail";
+import { type PlanDraftEmailStage, planDraftCompanyName, sendPlanDraftToStacey } from "@/lib/plan-mail";
 import { quotePlanAreas } from "@/lib/plan-pricing";
 
 const SAVED_BUT_NOT_SENT =
@@ -43,6 +43,7 @@ export async function runIntakeNotifyAndDraft(input: {
   draftBundle?: ConsultPlanDraftBundle;
   planDocUrl?: string | null;
   skipPlanDocSync?: boolean;
+  planDraftStage?: PlanDraftEmailStage;
 }): Promise<{ notified: boolean; notifyError?: string; planDocUrl?: string | null }> {
   const { record, answers, likertSource } = input;
   let scoresText = "";
@@ -78,6 +79,8 @@ export async function runIntakeNotifyAndDraft(input: {
         customerEmail: record.email,
         draft: draft.draft,
         planDocUrl,
+        stage: input.planDraftStage ?? "booking",
+        companyName: planDraftCompanyName(answers, record.customerName),
       });
       if (mailed.ok) {
         draft.note = "A plan draft was emailed to Stacey only.";

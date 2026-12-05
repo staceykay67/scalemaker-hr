@@ -1,5 +1,6 @@
 import { CONSULT_REFUND_POLICY, CONSULT_SITE_ORIGIN } from "@/lib/consult-copy";
 import { PLAN_DOC_INTERNAL_LABEL } from "@/lib/consult-plan-doc-format";
+import type { IntakeAnswers } from "@/lib/consult-intake";
 import type { ConsultRecord } from "@/lib/consult-store";
 import { isGoogleCalendarConnected } from "@/lib/google-calendar-client";
 import {
@@ -116,11 +117,32 @@ export async function sendClientPlanConfirmation(
   return { ok: result.ok };
 }
 
+export type PlanDraftEmailStage = "booking" | "complete";
+
+export function planDraftCompanyName(answers: IntakeAnswers, customerName: string): string {
+  return answers.legalName.trim() || customerName.trim();
+}
+
+export function staceyPlanDraftSubject(input: {
+  assessmentId: string;
+  stage: PlanDraftEmailStage;
+  companyName?: string;
+}): string {
+  if (input.stage === "complete") {
+    const base = `Plan draft complete ${input.assessmentId}`;
+    const company = input.companyName?.trim();
+    return company ? `${base} ${company}` : base;
+  }
+  return `Plan draft ${input.assessmentId}`;
+}
+
 export function staceyDraftMessage(input: {
   assessmentId: string;
   customerEmail: string;
   draft: string;
   planDocUrl?: string | null;
+  stage?: PlanDraftEmailStage;
+  companyName?: string;
 }): { to: string[]; subject: string; text: string; html: string } {
   const docLine = input.planDocUrl?.trim()
     ? `${PLAN_DOC_INTERNAL_LABEL}: ${input.planDocUrl.trim()}`
@@ -135,14 +157,25 @@ export function staceyDraftMessage(input: {
   ].join("\n");
   return {
     to: [CONTACT_EMAIL],
-    subject: `Plan draft ${input.assessmentId}`,
+    subject: staceyPlanDraftSubject({
+      assessmentId: input.assessmentId,
+      stage: input.stage ?? "booking",
+      companyName: input.companyName,
+    }),
     text,
     html: `<div style="font-family:Georgia,serif;line-height:1.5;"><p style="font-weight:700;color:#0b422c;">Plan draft for Stacey only.</p><pre style="white-space:pre-wrap;font-family:Georgia,serif;">${escapeHtml(text)}</pre></div>`,
   };
 }
 
 export async function sendPlanDraftToStacey(
-  input: { assessmentId: string; customerEmail: string; draft: string; planDocUrl?: string | null },
+  input: {
+    assessmentId: string;
+    customerEmail: string;
+    draft: string;
+    planDocUrl?: string | null;
+    stage?: PlanDraftEmailStage;
+    companyName?: string;
+  },
   fetchImpl: typeof fetch = fetch
 ): Promise<{ ok: boolean; skipped?: string; to: string[] }> {
   const message = staceyDraftMessage(input);
