@@ -8,10 +8,41 @@ import { getGoogleCalendarCredentialsStore } from "@/lib/google-calendar-credent
 import type { BusyInterval } from "@/lib/consult-booking-slots";
 
 type TokenResponse = {
-  access_token: string;
+  access_token?: string;
   expires_in?: number;
   refresh_token?: string;
+  error?: string;
+  error_description?: string;
 };
+
+type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
+
+export type GoogleCalendarConnectKind = "config" | "token" | "save";
+
+export class GoogleCalendarConnectError extends Error {
+  readonly kind: GoogleCalendarConnectKind;
+  readonly googleError?: string;
+
+  constructor(kind: GoogleCalendarConnectKind, message: string, googleError?: string) {
+    super(message);
+    this.name = "GoogleCalendarConnectError";
+    this.kind = kind;
+    this.googleError = googleError;
+  }
+}
+
+function googleErrorCode(value: unknown): string | undefined {
+  return typeof value === "string" && /^[a-zA-Z0-9_]+$/.test(value) ? value : undefined;
+}
+
+async function readTokenResponse(response: Response): Promise<TokenResponse> {
+  const text = await response.text();
+  try {
+    return JSON.parse(text) as TokenResponse;
+  } catch {
+    return {};
+  }
+}
 
 export function googleCalendarMockEnabled(): boolean {
   return process.env.GOOGLE_CALENDAR_MOCK === "1";
@@ -48,11 +79,12 @@ export function buildGoogleConnectUrl(origin: string, state: string): string {
 export async function exchangeGoogleAuthCode(input: {
   code: string;
   origin: string;
+  fetchImpl?: FetchLike;
 }): Promise<{ refreshToken: string }> {
   const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
   if (!clientId || !clientSecret) {
-    throw new Error("Google OAuth client is not configured.");
+    throw new GoogleCalendarConnectError("config", "Google OAuth client is not configured.");
   }
   const redirectUri =
     process.env.NODE_ENV === "production" ? productionGoogleCallbackUri() : googleOAuthRedirectUri(input.origin);
@@ -63,16 +95,34 @@ export async function exchangeGoogleAuthCode(input: {
     redirect_uri: redirectUri,
     grant_type: "authorization_code",
   });
-  const response = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body,
-  });
-  const json = (await response.json()) as TokenResponse & { error?: string };
-  if (!response.ok || !json.refresh_token) {
-    throw new Error(json.error ?? "Google did not return a refresh token.");
+  let response: Response;
+  try {
+    response = await (input.fetchImpl ?? fetch)("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body,
+    });
+  } catch {
+    throw new GoogleCalendarConnectError("token", "Could not reach Google to finish connecting.");
   }
-  await getGoogleCalendarCredentialsStore().save({ refreshToken: json.refresh_token, calendarId: googleCalendarId() });
+  const json = await readTokenResponse(response);
+  if (!response.ok || !json.refresh_token) {
+    const code = googleErrorCode(json.error);
+    throw new GoogleCalendarConnectError(
+      "token",
+      code
+        ? `Google token exchange failed (${code}).`
+        : !response.ok
+          ? `Google token exchange failed (HTTP ${response.status}).`
+          : "Google did not return a refresh token. Try Connect again.",
+      code
+    );
+  }
+  try {
+    await getGoogleCalendarCredentialsStore().save({ refreshToken: json.refresh_token, calendarId: googleCalendarId() });
+  } catch {
+    throw new GoogleCalendarConnectError("save", "Could not save Google credentials to the database.");
+  }
   return { refreshToken: json.refresh_token };
 }
 

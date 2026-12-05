@@ -1,4 +1,5 @@
 import { Pool, type PoolClient } from "pg";
+import { PG_POOL_OPTIONS } from "@/lib/pg-pool";
 import type { IntakeAnswers } from "@/lib/consult-intake";
 
 export type ConsultRecord = {
@@ -221,8 +222,7 @@ export class PostgresConsultStore implements ConsultStore {
   constructor(connectionString: string) {
     this.pool = new Pool({
       connectionString,
-      max: 1,
-      connectionTimeoutMillis: 5000,
+      ...PG_POOL_OPTIONS,
     });
   }
 
