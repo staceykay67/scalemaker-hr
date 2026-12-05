@@ -2,11 +2,37 @@ import { deliverConsultIntakeEmail, scoresTextForConsult, systemsTextForConsult 
 import type { IntakeAnswers } from "@/lib/consult-intake";
 import type { ConsultRecord } from "@/lib/consult-store";
 import { logPlanDraft, preparePlanDraft } from "@/lib/plan-draft";
+import { syncConsultPlanGoogleDoc } from "@/lib/consult-plan-google-doc";
 import { sendPlanDraftToStacey } from "@/lib/plan-mail";
 import { quotePlanAreas } from "@/lib/plan-pricing";
 
 const SAVED_BUT_NOT_SENT =
   "We saved your answers, but the notification did not send. Please submit again in a moment.";
+
+export type ConsultPlanDraftBundle = { draft: string | null; note: string };
+
+export async function generateConsultPlanDraft(input: {
+  record: ConsultRecord;
+  answers: IntakeAnswers;
+  likertSource?: unknown;
+  draftNotePrefix?: string;
+}): Promise<ConsultPlanDraftBundle> {
+  let scoresText = "";
+  let systemsText = "No HR tools map was submitted.";
+  try {
+    scoresText = await scoresTextForConsult(input.record.assessmentId, input.likertSource ?? {});
+    systemsText = await systemsTextForConsult(input.record.assessmentId);
+  } catch {
+    scoresText = "";
+  }
+  return buildDraft(
+    input.record.selectedAreas,
+    input.answers,
+    scoresText,
+    systemsText,
+    input.draftNotePrefix
+  );
+}
 
 export async function runIntakeNotifyAndDraft(input: {
   record: ConsultRecord;
@@ -14,7 +40,10 @@ export async function runIntakeNotifyAndDraft(input: {
   likertSource?: unknown;
   emailSubject?: string;
   draftNotePrefix?: string;
-}): Promise<{ notified: boolean; notifyError?: string }> {
+  draftBundle?: ConsultPlanDraftBundle;
+  planDocUrl?: string | null;
+  skipPlanDocSync?: boolean;
+}): Promise<{ notified: boolean; notifyError?: string; planDocUrl?: string | null }> {
   const { record, answers, likertSource } = input;
   let scoresText = "";
   let systemsText = "No HR tools map was submitted.";
@@ -25,13 +54,30 @@ export async function runIntakeNotifyAndDraft(input: {
     scoresText = "";
   }
 
-  const draft = await buildDraft(record.selectedAreas, answers, scoresText, systemsText, input.draftNotePrefix);
+  const draft =
+    input.draftBundle ??
+    (await buildDraft(record.selectedAreas, answers, scoresText, systemsText, input.draftNotePrefix));
+  const quoted = quotePlanAreas(record.selectedAreas);
+  const areaNames = quoted.ok ? quoted.quote.areaNames : [];
+
+  let planDocUrl = input.planDocUrl ?? null;
+  if (!input.skipPlanDocSync && draft.draft) {
+    const synced = await syncConsultPlanGoogleDoc({
+      record,
+      answers,
+      draft: draft.draft,
+      areaNames,
+    });
+    planDocUrl = synced?.url ?? planDocUrl;
+  }
+
   if (draft.draft) {
     try {
       const mailed = await sendPlanDraftToStacey({
         assessmentId: record.assessmentId,
         customerEmail: record.email,
         draft: draft.draft,
+        planDocUrl,
       });
       if (mailed.ok) {
         draft.note = "A plan draft was emailed to Stacey only.";
@@ -58,18 +104,18 @@ export async function runIntakeNotifyAndDraft(input: {
       subject: input.emailSubject,
     });
     if (sent.skipped === "not-configured") {
-      return { notified: false };
+      return { notified: false, planDocUrl };
     }
     if (!sent.ok) {
-      return { notified: false, notifyError: SAVED_BUT_NOT_SENT };
+      return { notified: false, notifyError: SAVED_BUT_NOT_SENT, planDocUrl };
     }
   } catch (error) {
     console.warn("Business Profile notification failed.");
     console.warn(error instanceof Error ? error.name : "Error");
-    return { notified: false, notifyError: SAVED_BUT_NOT_SENT };
+    return { notified: false, notifyError: SAVED_BUT_NOT_SENT, planDocUrl };
   }
 
-  return { notified: true };
+  return { notified: true, planDocUrl };
 }
 
 async function buildDraft(
@@ -78,7 +124,7 @@ async function buildDraft(
   scoresText: string,
   systemsText: string,
   notePrefix?: string
-): Promise<{ draft: string | null; note: string }> {
+): Promise<ConsultPlanDraftBundle> {
   try {
     const quoted = quotePlanAreas(areas);
     const result = await preparePlanDraft({
@@ -98,6 +144,4 @@ async function buildDraft(
     logPlanDraft("skipped", note);
     return { draft: null, note };
   }
-  const note = notePrefix ? `${notePrefix} The plan draft was not generated.` : "The plan draft was not generated.";
-  return { draft: null, note };
 }

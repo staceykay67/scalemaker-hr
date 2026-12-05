@@ -1,4 +1,5 @@
 import { CONSULT_REFUND_POLICY, CONSULT_SITE_ORIGIN } from "@/lib/consult-copy";
+import { PLAN_DOC_INTERNAL_LABEL } from "@/lib/consult-plan-doc-format";
 import type { ConsultRecord } from "@/lib/consult-store";
 import { isGoogleCalendarConnected } from "@/lib/google-calendar-client";
 import {
@@ -119,11 +120,16 @@ export function staceyDraftMessage(input: {
   assessmentId: string;
   customerEmail: string;
   draft: string;
+  planDocUrl?: string | null;
 }): { to: string[]; subject: string; text: string; html: string } {
+  const docLine = input.planDocUrl?.trim()
+    ? `${PLAN_DOC_INTERNAL_LABEL}: ${input.planDocUrl.trim()}`
+    : null;
   const text = [
     "Plan draft for Stacey only. Do not forward this draft to the client.",
     `Assessment ID: ${input.assessmentId}`,
     `Customer email: ${input.customerEmail}`,
+    ...(docLine ? ["", docLine] : []),
     "",
     input.draft,
   ].join("\n");
@@ -136,7 +142,7 @@ export function staceyDraftMessage(input: {
 }
 
 export async function sendPlanDraftToStacey(
-  input: { assessmentId: string; customerEmail: string; draft: string },
+  input: { assessmentId: string; customerEmail: string; draft: string; planDocUrl?: string | null },
   fetchImpl: typeof fetch = fetch
 ): Promise<{ ok: boolean; skipped?: string; to: string[] }> {
   const message = staceyDraftMessage(input);

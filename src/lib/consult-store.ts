@@ -18,6 +18,7 @@ export type ConsultRecord = {
   intakeResumeToken: string | null;
   intakeReminder72hSentAt: string | null;
   intakeReminder24hSentAt: string | null;
+  planGoogleDocId: string | null;
   selectedAreas: string[];
   amountCents: number | null;
   createdAt: string;
@@ -65,6 +66,7 @@ export interface ConsultStore {
     assessmentId: string,
     kind: "72h" | "24h"
   ): Promise<ConsultRecord | null>;
+  savePlanGoogleDocId(assessmentId: string, planGoogleDocId: string): Promise<ConsultRecord | null>;
 }
 
 type MemoryRow = ConsultRecord;
@@ -75,6 +77,7 @@ function intakeMeta(existing?: Partial<ConsultRecord>) {
     intakeResumeToken: existing?.intakeResumeToken ?? null,
     intakeReminder72hSentAt: existing?.intakeReminder72hSentAt ?? null,
     intakeReminder24hSentAt: existing?.intakeReminder24hSentAt ?? null,
+    planGoogleDocId: existing?.planGoogleDocId ?? null,
   };
 }
 
@@ -238,6 +241,18 @@ export class MemoryConsultStore implements ConsultStore {
     return record;
   }
 
+  async savePlanGoogleDocId(assessmentId: string, planGoogleDocId: string): Promise<ConsultRecord | null> {
+    const existing = this.byAssessment.get(assessmentId);
+    if (!existing?.paidAt) return null;
+    const record: ConsultRecord = {
+      ...existing,
+      planGoogleDocId: planGoogleDocId.trim(),
+      updatedAt: new Date().toISOString(),
+    };
+    this.save(record);
+    return record;
+  }
+
   private save(record: ConsultRecord) {
     this.byAssessment.set(record.assessmentId, record);
     if (record.stripeSessionId) this.bySession.set(record.stripeSessionId, record);
@@ -259,6 +274,7 @@ type ConsultRow = {
   intake_resume_token: string | null;
   intake_reminder_72h_sent_at: Date | string | null;
   intake_reminder_24h_sent_at: Date | string | null;
+  plan_google_doc_id: string | null;
   selected_areas: string | null;
   amount_cents: number | null;
   created_at: Date | string;
@@ -299,6 +315,7 @@ function mapRow(row: ConsultRow): ConsultRecord {
     intakeResumeToken: row.intake_resume_token,
     intakeReminder72hSentAt: iso(row.intake_reminder_72h_sent_at),
     intakeReminder24hSentAt: iso(row.intake_reminder_24h_sent_at),
+    planGoogleDocId: row.plan_google_doc_id ?? null,
     selectedAreas: (row.selected_areas ?? "")
       .split(",")
       .map((area) => area.trim())
@@ -583,6 +600,18 @@ export class PostgresConsultStore implements ConsultStore {
        WHERE assessment_id = $1
        RETURNING *`,
       [assessmentId]
+    );
+    return result.rows[0] ? mapRow(result.rows[0]) : null;
+  }
+
+  async savePlanGoogleDocId(assessmentId: string, planGoogleDocId: string): Promise<ConsultRecord | null> {
+    const result = await this.pool.query<ConsultRow>(
+      `UPDATE consults
+       SET plan_google_doc_id = $2,
+           updated_at = now()
+       WHERE assessment_id = $1 AND paid_at IS NOT NULL
+       RETURNING *`,
+      [assessmentId, planGoogleDocId.trim()]
     );
     return result.rows[0] ? mapRow(result.rows[0]) : null;
   }

@@ -52,6 +52,27 @@ describe("plan email routing", () => {
     assert.match(sent[1].text, /Full refund or reschedule up to 24 hours before your call/);
     assert.equal(sent[1].text.includes(BOOKING_FALLBACK()), false);
   });
+
+  it("includes the internal Google Doc link in the Stacey draft email", async () => {
+    process.env.RESEND_API_KEY = "test-key";
+    const sent: Array<{ text: string }> = [];
+    const fetchImpl = (async (_url: string | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body)) as { text: string };
+      sent.push(body);
+      return new Response("{}", { status: 200 });
+    }) as typeof fetch;
+
+    await sendPlanDraftToStacey(
+      {
+        assessmentId: "assessment-87654321",
+        customerEmail: "jordan@example.com",
+        draft: "Draft with Doc link",
+        planDocUrl: "https://docs.google.com/document/d/mock123/edit",
+      },
+      fetchImpl
+    );
+    assert.match(sent[0]?.text ?? "", /Plan draft \(internal\): https:\/\/docs\.google\.com\/document\/d\/mock123\/edit/);
+  });
 });
 
 function BOOKING_FALLBACK() {

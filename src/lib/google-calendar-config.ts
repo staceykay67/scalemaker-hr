@@ -1,6 +1,7 @@
 export const GOOGLE_OAUTH_SCOPES = [
   "https://www.googleapis.com/auth/calendar.freebusy",
   "https://www.googleapis.com/auth/calendar.events",
+  "https://www.googleapis.com/auth/drive.file",
 ].join(" ");
 
 export const GOOGLE_CALENDAR_CALLBACK_PATH = "/api/google-calendar/callback";
