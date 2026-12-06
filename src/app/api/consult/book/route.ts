@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { loadPaidConsultForBooking } from "@/lib/consult-booking-access";
 import { filterSlotsByBusy, generateCandidateSlots } from "@/lib/consult-booking-slots";
 import { sendStaceyConsultBookedNotice } from "@/lib/consult-booking-notify";
-import { runIntakeNotifyAndDraft } from "@/lib/consult-intake-pipeline";
+import { generateConsultPlanDraft, runIntakeNotifyAndDraft } from "@/lib/consult-intake-pipeline";
+import { calendarPlanDocLine } from "@/lib/consult-plan-doc-format";
+import { syncConsultPlanGoogleDoc } from "@/lib/consult-plan-google-doc";
 import { mergeIntake } from "@/lib/consult-intake-phases";
 import { validatePreBookIntake } from "@/lib/consult-intake";
 import { formatAreaList } from "@/lib/plan-pricing";
@@ -96,12 +98,36 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "That time was just taken. Pick another slot." }, { status: 409 });
   }
 
-  const summary = `Scalemaker HR walkthrough - ${working.customerName || working.email}`;
+  const draftBundle = await generateConsultPlanDraft({
+    record: working,
+    answers: mergedIntake,
+    likertSource: source,
+  });
+  let planDocUrl: string | null = null;
+  let recordForBooking = working;
+  if (draftBundle.draft) {
+    const synced = await syncConsultPlanGoogleDoc({
+      record: working,
+      answers: mergedIntake,
+      draft: draftBundle.draft,
+      areaNames: quote.areaNames,
+    });
+    planDocUrl = synced?.url ?? null;
+    if (synced) {
+      const refreshed = await store.getByAssessmentId(working.assessmentId);
+      if (refreshed) recordForBooking = refreshed;
+    }
+  }
+
+  const summary = `Scalemaker HR walkthrough - ${recordForBooking.customerName || recordForBooking.email}`;
   const description = [
-    `Assessment ID: ${working.assessmentId}`,
+    `Assessment ID: ${recordForBooking.assessmentId}`,
     `Areas: ${formatAreaList(quote.areaNames)}`,
     `${quote.callLabel} walkthrough`,
-  ].join("\n");
+    calendarPlanDocLine(planDocUrl),
+  ]
+    .filter(Boolean)
+    .join("\n");
 
   let eventId: string;
   try {
@@ -110,7 +136,7 @@ export async function POST(request: NextRequest) {
       end,
       summary,
       description,
-      attendeeEmail: working.email,
+      attendeeEmail: recordForBooking.email,
     });
     eventId = created.id;
   } catch {
@@ -150,6 +176,9 @@ export async function POST(request: NextRequest) {
     answers: mergedIntake,
     likertSource: source,
     emailSubject: undefined,
+    draftBundle,
+    planDocUrl,
+    skipPlanDocSync: true,
   });
   if (notify.notifyError) {
     console.warn("Post-book intake notify failed.");

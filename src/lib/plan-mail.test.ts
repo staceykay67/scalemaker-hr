@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import { MemoryConsultStore } from "@/lib/consult-store";
-import { sendClientPlanConfirmation, sendPlanDraftToStacey } from "@/lib/plan-mail";
+import {
+  sendClientPlanConfirmation,
+  sendPlanDraftToStacey,
+  staceyDraftMessage,
+  staceyPlanDraftSubject,
+} from "@/lib/plan-mail";
 import { CONTACT_EMAIL } from "@/lib/site-contact";
 
 const original = { ...process.env };
@@ -51,6 +56,61 @@ describe("plan email routing", () => {
     assert.match(sent[1].text, /The amount you paid is credited toward future HR services with Scalemaker HR, including Fractional HR, if you book within 30 days of your walkthrough call\./);
     assert.match(sent[1].text, /Full refund or reschedule up to 24 hours before your call/);
     assert.equal(sent[1].text.includes(BOOKING_FALLBACK()), false);
+  });
+
+  it("uses booking vs complete subjects for Dave's Gmail routine", () => {
+    assert.equal(
+      staceyPlanDraftSubject({ assessmentId: "assessment-12345678", stage: "booking" }),
+      "Plan draft assessment-12345678"
+    );
+    assert.equal(
+      staceyPlanDraftSubject({
+        assessmentId: "assessment-12345678",
+        stage: "complete",
+        companyName: "Tester Company LLC",
+      }),
+      "Plan draft complete assessment-12345678 Tester Company LLC"
+    );
+    assert.equal(
+      staceyPlanDraftSubject({ assessmentId: "assessment-12345678", stage: "complete" }),
+      "Plan draft complete assessment-12345678"
+    );
+    const bookingMsg = staceyDraftMessage({
+      assessmentId: "assessment-12345678",
+      customerEmail: "jordan@example.com",
+      draft: "Body",
+      stage: "booking",
+    });
+    assert.equal(bookingMsg.subject, "Plan draft assessment-12345678");
+    const completeMsg = staceyDraftMessage({
+      assessmentId: "assessment-12345678",
+      customerEmail: "jordan@example.com",
+      draft: "Body",
+      stage: "complete",
+      companyName: "Jordan Lee",
+    });
+    assert.equal(completeMsg.subject, "Plan draft complete assessment-12345678 Jordan Lee");
+  });
+
+  it("includes the internal Google Doc link in the Stacey draft email", async () => {
+    process.env.RESEND_API_KEY = "test-key";
+    const sent: Array<{ text: string }> = [];
+    const fetchImpl = (async (_url: string | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body)) as { text: string };
+      sent.push(body);
+      return new Response("{}", { status: 200 });
+    }) as typeof fetch;
+
+    await sendPlanDraftToStacey(
+      {
+        assessmentId: "assessment-87654321",
+        customerEmail: "jordan@example.com",
+        draft: "Draft with Doc link",
+        planDocUrl: "https://docs.google.com/document/d/mock123/edit",
+      },
+      fetchImpl
+    );
+    assert.match(sent[0]?.text ?? "", /Plan draft \(internal\): https:\/\/docs\.google\.com\/document\/d\/mock123\/edit/);
   });
 });
 

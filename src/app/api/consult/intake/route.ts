@@ -94,6 +94,7 @@ export async function POST(request: NextRequest) {
       ? `${consultIntakeSubject(assessmentId)} (updated)`
       : consultIntakeSubject(assessmentId),
     draftNotePrefix: isUpdate ? "Updated after booking." : undefined,
+    planDraftStage: phase === "remaining" ? "complete" : "booking",
   });
 
   if (notify.notifyError) {
