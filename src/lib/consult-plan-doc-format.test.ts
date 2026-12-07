@@ -25,6 +25,8 @@ function record(partial: Partial<ConsultRecord> = {}): ConsultRecord {
     intakeReminder72hSentAt: null,
     intakeReminder24hSentAt: null,
     planGoogleDocId: null,
+    websiteUnreadableUrl: null,
+    websiteUnreadableReason: null,
     selectedAreas: ["foundation"],
     amountCents: 24900,
     createdAt: "2026-12-04T19:00:00.000Z",

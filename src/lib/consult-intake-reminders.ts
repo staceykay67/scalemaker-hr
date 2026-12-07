@@ -1,3 +1,7 @@
+import {
+  clientUnreadableWebsiteReminderLine,
+  type UnreadableWebsite,
+} from "@/lib/consult-unreadable-website";
 import { followUpUrl } from "@/lib/consult-resume";
 import type { ConsultRecord } from "@/lib/consult-store";
 import { bookingTimezone } from "@/lib/google-calendar-config";
@@ -61,9 +65,17 @@ export function reminderKindDue(record: ConsultRecord, now: Date): IntakeReminde
   return null;
 }
 
+export function unreadableWebsiteFromRecord(record: ConsultRecord): UnreadableWebsite | null {
+  const url = record.websiteUnreadableUrl?.trim();
+  const reason = record.websiteUnreadableReason?.trim();
+  if (!url || !reason) return null;
+  return { url, reason };
+}
+
 export function renderIntakeReminderEmail(input: {
   record: ConsultRecord;
   origin?: string;
+  unreadableWebsite?: UnreadableWebsite | null;
 }): { subject: string; text: string; html: string; to: string[] } | null {
   const email = input.record.email.trim();
   const token = input.record.intakeResumeToken;
@@ -83,11 +95,15 @@ export function renderIntakeReminderEmail(input: {
   const resume = followUpUrl(token, input.origin);
   const name = input.record.customerName.trim() || "there";
   const subject = "A few quick questions before your call";
+  const unreadable =
+    input.unreadableWebsite ?? unreadableWebsiteFromRecord(input.record);
+  const unreadableLine = unreadable ? clientUnreadableWebsiteReminderLine(unreadable) : null;
 
   const text = [
     `Hello ${name},`,
     "",
     `Your Scalemaker HR walkthrough is scheduled for ${callWhen}.`,
+    ...(unreadableLine ? ["", unreadableLine] : []),
     "",
     "When you have about three minutes, you can answer a few more short questions so we can prepare:",
     resume,
@@ -103,6 +119,7 @@ export function renderIntakeReminderEmail(input: {
 <tr><td style="padding:24px;font-size:16px;line-height:1.5;font-family:Georgia,serif;">
 <p>Hello ${escapeHtml(name)},</p>
 <p>Your walkthrough is scheduled for <strong>${escapeHtml(callWhen)}</strong>.</p>
+${unreadableLine ? `<p>${escapeHtml(unreadableLine)}</p>` : ""}
 <p>When you have about three minutes, you can answer a few more short questions so we can prepare:</p>
 <p><a href="${escapeHtml(resume)}" style="display:inline-block;background:#0b422c;color:#ffffff;text-decoration:none;padding:12px 18px;border-radius:8px;font-family:Arial,sans-serif;font-weight:700;">Open your questions</a></p>
 <p style="color:#85956f;font-size:14px;">If you already finished them, you can ignore this note.</p>

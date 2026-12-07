@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  clientUnreadableWebsiteReachabilityLine,
+  clientUnreadableWebsiteReminderLine,
   consultPlanDocUnreadableWebsiteNote,
   staceyUnreadableWebsiteFlagLine,
 } from "@/lib/consult-unreadable-website";
@@ -12,7 +12,7 @@ describe("unreadable website notices", () => {
     const sample = { url: "https://midgetwidget.com/", reason: "The company website could not be found." };
     assert.match(consultPlanDocUnreadableWebsiteNote(sample), /could not be read: The company website could not be found/);
     assert.match(staceyUnreadableWebsiteFlagLine(sample), /⚠ Website could not be read: https:\/\/midgetwidget.com\//);
-    assert.match(clientUnreadableWebsiteReachabilityLine(sample), /reply with the correct address/);
+    assert.match(clientUnreadableWebsiteReminderLine(sample), /couldn't read the website you entered/);
     assert.equal(
       staceyPlanDraftSubject({
         assessmentId: "assessment-12345678",

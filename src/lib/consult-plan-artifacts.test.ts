@@ -28,6 +28,8 @@ const record: ConsultRecord = {
   intakeReminder72hSentAt: null,
   intakeReminder24hSentAt: null,
   planGoogleDocId: "mock-doc-artifact",
+  websiteUnreadableUrl: null,
+  websiteUnreadableReason: null,
   selectedAreas: ["foundation", "leadership"],
   amountCents: 34900,
   createdAt: "2026-12-04T19:00:00.000Z",

@@ -25,6 +25,8 @@ function record(overrides: Partial<ConsultRecord>): ConsultRecord {
     intakeReminder72hSentAt: null,
     intakeReminder24hSentAt: null,
     planGoogleDocId: null,
+    websiteUnreadableUrl: null,
+    websiteUnreadableReason: null,
     selectedAreas: ["foundation", "leadership"],
     amountCents: 24900,
     createdAt: "2026-01-01T12:00:00.000Z",
@@ -85,5 +87,18 @@ describe("consult intake reminders", () => {
     assert.ok(email);
     assert.equal(email?.subject, "A few quick questions before your call");
     assert.match(email?.text ?? "", /http:\/\/localhost:43127\/assessment\/consult\/follow-up/);
+    assert.equal(email?.text.includes("couldn't read the website you entered"), false);
+  });
+
+  it("adds the unreadable website line only when stored on the consult", () => {
+    const email = renderIntakeReminderEmail({
+      record: record({
+        websiteUnreadableUrl: "https://midgetwidget.com/",
+        websiteUnreadableReason: "The company website could not be found.",
+      }),
+      origin: "http://localhost:43127",
+    });
+    assert.match(email?.text ?? "", /couldn't read the website you entered \(https:\/\/midgetwidget.com\/\)/);
+    assert.match(email?.text ?? "", /reply with the correct address/);
   });
 });

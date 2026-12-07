@@ -1,6 +1,7 @@
 import { deliverConsultIntakeEmail, scoresTextForConsult, systemsTextForConsult } from "@/lib/consult-notify";
 import type { IntakeAnswers } from "@/lib/consult-intake";
 import type { ConsultRecord } from "@/lib/consult-store";
+import { getConsultStore } from "@/lib/consult-store";
 import type { UnreadableWebsite } from "@/lib/consult-unreadable-website";
 import { logPlanDraft, preparePlanDraft } from "@/lib/plan-draft";
 import { syncConsultPlanGoogleDoc } from "@/lib/consult-plan-google-doc";
@@ -63,6 +64,13 @@ export async function runIntakeNotifyAndDraft(input: {
   const draft =
     input.draftBundle ??
     (await buildDraft(record.selectedAreas, answers, scoresText, systemsText, input.draftNotePrefix));
+  if (draft.unreadableWebsite && record.bookedAt) {
+    try {
+      await getConsultStore().saveWebsiteUnreadable(record.assessmentId, draft.unreadableWebsite);
+    } catch {
+      // Intake notify should continue if persistence fails.
+    }
+  }
   const quoted = quotePlanAreas(record.selectedAreas);
   const areaNames = quoted.ok ? quoted.quote.areaNames : [];
 
