@@ -1,5 +1,9 @@
 import type { IntakeAnswers } from "@/lib/consult-intake";
 import { intakeSummary } from "@/lib/consult-intake";
+import {
+  consultPlanDocUnreadableWebsiteNote,
+  type UnreadableWebsite,
+} from "@/lib/consult-unreadable-website";
 import { bookingTimezone } from "@/lib/google-calendar-config";
 import type { ConsultRecord } from "@/lib/consult-store";
 
@@ -94,10 +98,15 @@ export function consultPlanDocBlocks(input: {
   answers: IntakeAnswers;
   draft: string;
   areaNames: string[];
+  unreadableWebsite?: UnreadableWebsite | null;
 }): PlanDocBlock[] {
   const areas =
     input.areaNames.length > 0 ? input.areaNames.join(", ") : "Not recorded";
+  const unreadableNote = input.unreadableWebsite
+    ? consultPlanDocUnreadableWebsiteNote(input.unreadableWebsite)
+    : null;
   const blocks: PlanDocBlock[] = [
+    ...(unreadableNote ? [{ style: "NORMAL" as const, text: unreadableNote }] : []),
     { style: "HEADING_1", text: "Client info" },
     { style: "NORMAL", text: [...clientInfoLines(input.answers, input.record), `Focus areas: ${areas}`].join("\n") },
     { style: "HEADING_1", text: "90-day goal" },

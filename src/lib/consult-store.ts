@@ -19,6 +19,8 @@ export type ConsultRecord = {
   intakeReminder72hSentAt: string | null;
   intakeReminder24hSentAt: string | null;
   planGoogleDocId: string | null;
+  websiteUnreadableUrl: string | null;
+  websiteUnreadableReason: string | null;
   selectedAreas: string[];
   amountCents: number | null;
   createdAt: string;
@@ -67,6 +69,10 @@ export interface ConsultStore {
     kind: "72h" | "24h"
   ): Promise<ConsultRecord | null>;
   savePlanGoogleDocId(assessmentId: string, planGoogleDocId: string): Promise<ConsultRecord | null>;
+  saveWebsiteUnreadable(
+    assessmentId: string,
+    input: { url: string; reason: string } | null
+  ): Promise<ConsultRecord | null>;
 }
 
 type MemoryRow = ConsultRecord;
@@ -78,6 +84,8 @@ function intakeMeta(existing?: Partial<ConsultRecord>) {
     intakeReminder72hSentAt: existing?.intakeReminder72hSentAt ?? null,
     intakeReminder24hSentAt: existing?.intakeReminder24hSentAt ?? null,
     planGoogleDocId: existing?.planGoogleDocId ?? null,
+    websiteUnreadableUrl: existing?.websiteUnreadableUrl ?? null,
+    websiteUnreadableReason: existing?.websiteUnreadableReason ?? null,
   };
 }
 
@@ -253,6 +261,22 @@ export class MemoryConsultStore implements ConsultStore {
     return record;
   }
 
+  async saveWebsiteUnreadable(
+    assessmentId: string,
+    input: { url: string; reason: string } | null
+  ): Promise<ConsultRecord | null> {
+    const existing = this.byAssessment.get(assessmentId);
+    if (!existing?.paidAt) return null;
+    const record: ConsultRecord = {
+      ...existing,
+      websiteUnreadableUrl: input?.url.trim() || null,
+      websiteUnreadableReason: input?.reason.trim() || null,
+      updatedAt: new Date().toISOString(),
+    };
+    this.save(record);
+    return record;
+  }
+
   private save(record: ConsultRecord) {
     this.byAssessment.set(record.assessmentId, record);
     if (record.stripeSessionId) this.bySession.set(record.stripeSessionId, record);
@@ -275,6 +299,8 @@ type ConsultRow = {
   intake_reminder_72h_sent_at: Date | string | null;
   intake_reminder_24h_sent_at: Date | string | null;
   plan_google_doc_id: string | null;
+  website_unreadable_url: string | null;
+  website_unreadable_reason: string | null;
   selected_areas: string | null;
   amount_cents: number | null;
   created_at: Date | string;
@@ -316,6 +342,8 @@ function mapRow(row: ConsultRow): ConsultRecord {
     intakeReminder72hSentAt: iso(row.intake_reminder_72h_sent_at),
     intakeReminder24hSentAt: iso(row.intake_reminder_24h_sent_at),
     planGoogleDocId: row.plan_google_doc_id ?? null,
+    websiteUnreadableUrl: row.website_unreadable_url ?? null,
+    websiteUnreadableReason: row.website_unreadable_reason ?? null,
     selectedAreas: (row.selected_areas ?? "")
       .split(",")
       .map((area) => area.trim())
@@ -612,6 +640,22 @@ export class PostgresConsultStore implements ConsultStore {
        WHERE assessment_id = $1 AND paid_at IS NOT NULL
        RETURNING *`,
       [assessmentId, planGoogleDocId.trim()]
+    );
+    return result.rows[0] ? mapRow(result.rows[0]) : null;
+  }
+
+  async saveWebsiteUnreadable(
+    assessmentId: string,
+    input: { url: string; reason: string } | null
+  ): Promise<ConsultRecord | null> {
+    const result = await this.pool.query<ConsultRow>(
+      `UPDATE consults
+       SET website_unreadable_url = $2,
+           website_unreadable_reason = $3,
+           updated_at = now()
+       WHERE assessment_id = $1 AND paid_at IS NOT NULL
+       RETURNING *`,
+      [assessmentId, input?.url.trim() || null, input?.reason.trim() || null]
     );
     return result.rows[0] ? mapRow(result.rows[0]) : null;
   }

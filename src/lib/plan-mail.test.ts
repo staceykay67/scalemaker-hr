@@ -92,6 +92,23 @@ describe("plan email routing", () => {
     assert.equal(completeMsg.subject, "Plan draft complete assessment-12345678 Jordan Lee");
   });
 
+  it("adds the Stacey unreadable flag without changing the complete subject", () => {
+    const unreadable = {
+      url: "https://midgetwidget.com/",
+      reason: "The company website could not be found.",
+    };
+    const stacey = staceyDraftMessage({
+      assessmentId: "assessment-12345678",
+      customerEmail: "jordan@example.com",
+      draft: "Draft body",
+      stage: "complete",
+      companyName: "Jordan Lee",
+      unreadableWebsite: unreadable,
+    });
+    assert.equal(stacey.subject, "Plan draft complete assessment-12345678 Jordan Lee");
+    assert.match(stacey.text, /⚠ Website could not be read: https:\/\/midgetwidget.com\//);
+  });
+
   it("includes the internal Google Doc link in the Stacey draft email", async () => {
     process.env.RESEND_API_KEY = "test-key";
     const sent: Array<{ text: string }> = [];

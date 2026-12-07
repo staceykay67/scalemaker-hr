@@ -1,6 +1,8 @@
 import { deliverConsultIntakeEmail, scoresTextForConsult, systemsTextForConsult } from "@/lib/consult-notify";
 import type { IntakeAnswers } from "@/lib/consult-intake";
 import type { ConsultRecord } from "@/lib/consult-store";
+import { getConsultStore } from "@/lib/consult-store";
+import type { UnreadableWebsite } from "@/lib/consult-unreadable-website";
 import { logPlanDraft, preparePlanDraft } from "@/lib/plan-draft";
 import { syncConsultPlanGoogleDoc } from "@/lib/consult-plan-google-doc";
 import { type PlanDraftEmailStage, planDraftCompanyName, sendPlanDraftToStacey } from "@/lib/plan-mail";
@@ -9,7 +11,11 @@ import { quotePlanAreas } from "@/lib/plan-pricing";
 const SAVED_BUT_NOT_SENT =
   "We saved your answers, but the notification did not send. Please submit again in a moment.";
 
-export type ConsultPlanDraftBundle = { draft: string | null; note: string };
+export type ConsultPlanDraftBundle = {
+  draft: string | null;
+  note: string;
+  unreadableWebsite?: UnreadableWebsite | null;
+};
 
 export async function generateConsultPlanDraft(input: {
   record: ConsultRecord;
@@ -58,6 +64,13 @@ export async function runIntakeNotifyAndDraft(input: {
   const draft =
     input.draftBundle ??
     (await buildDraft(record.selectedAreas, answers, scoresText, systemsText, input.draftNotePrefix));
+  if (draft.unreadableWebsite && record.bookedAt) {
+    try {
+      await getConsultStore().saveWebsiteUnreadable(record.assessmentId, draft.unreadableWebsite);
+    } catch {
+      // Intake notify should continue if persistence fails.
+    }
+  }
   const quoted = quotePlanAreas(record.selectedAreas);
   const areaNames = quoted.ok ? quoted.quote.areaNames : [];
 
@@ -68,6 +81,7 @@ export async function runIntakeNotifyAndDraft(input: {
       answers,
       draft: draft.draft,
       areaNames,
+      unreadableWebsite: draft.unreadableWebsite ?? null,
     });
     planDocUrl = synced?.url ?? planDocUrl;
   }
@@ -81,6 +95,7 @@ export async function runIntakeNotifyAndDraft(input: {
         planDocUrl,
         stage: input.planDraftStage ?? "booking",
         companyName: planDraftCompanyName(answers, record.customerName),
+        unreadableWebsite: draft.unreadableWebsite ?? null,
       });
       if (mailed.ok) {
         draft.note = "A plan draft was emailed to Stacey only.";
@@ -145,6 +160,6 @@ async function buildDraft(
       ? `${notePrefix} The plan draft was not generated.`
       : "The plan draft was not generated.";
     logPlanDraft("skipped", note);
-    return { draft: null, note };
+    return { draft: null, note, unreadableWebsite: null };
   }
 }

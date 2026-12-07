@@ -40,6 +40,17 @@ export function isBlockedHostname(hostname: string): boolean {
   return false;
 }
 
+/** True when the field is worth checking on the server (has a plausible hostname). */
+export function looksLikeCompanyWebsiteDomain(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length < 4 || /\s/.test(trimmed)) return false;
+  const hostCandidate = trimmed.replace(/^https?:\/\//i, "").split("/")[0]?.split("?")[0] ?? "";
+  if (!hostCandidate || hostCandidate.length < 4) return false;
+  if (!hostCandidate.includes(".")) return false;
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(hostCandidate)) return false;
+  return /^[a-z0-9.-]+$/i.test(hostCandidate);
+}
+
 export function normalizeCompanyWebsite(
   value: string
 ): { ok: true; url: string } | { ok: false; error: string } {

@@ -1,6 +1,7 @@
 import { CONSULT_REFUND_POLICY, CONSULT_SITE_ORIGIN } from "@/lib/consult-copy";
 import { PLAN_DOC_INTERNAL_LABEL } from "@/lib/consult-plan-doc-format";
 import type { IntakeAnswers } from "@/lib/consult-intake";
+import { staceyUnreadableWebsiteFlagLine, type UnreadableWebsite } from "@/lib/consult-unreadable-website";
 import type { ConsultRecord } from "@/lib/consult-store";
 import { isGoogleCalendarConnected } from "@/lib/google-calendar-client";
 import {
@@ -54,7 +55,6 @@ export async function clientPlanConfirmation(
   const paymentLine = quoted.ok
     ? paymentReceivedLine(quoted.quote)
     : "We've received your payment for a 90-day HR project plan and walkthrough call.";
-
   const text = [
     `Hello ${name},`,
     "",
@@ -99,7 +99,7 @@ ${bookingUrl && !record.bookedAt ? `<p><a href="${escapeHtml(bookingUrl)}" style
 export async function sendClientPlanConfirmation(
   record: ConsultRecord,
   fetchImpl: typeof fetch = fetch
-): Promise<{ ok: boolean; skipped?: string }> {
+): Promise<{ ok: boolean; skipped?: string; replyTo?: string }> {
   const message = await clientPlanConfirmation(record);
   if (!message) return { ok: false, skipped: "missing-email" };
   const result = await sendResendEmail(
@@ -113,8 +113,8 @@ export async function sendClientPlanConfirmation(
     },
     fetchImpl
   );
-  if (result.skipped) return { ok: false, skipped: result.skipped };
-  return { ok: result.ok };
+  if (result.skipped) return { ok: false, skipped: result.skipped, replyTo: RESULTS_REPLY_TO };
+  return { ok: result.ok, replyTo: RESULTS_REPLY_TO };
 }
 
 export type PlanDraftEmailStage = "booking" | "complete";
@@ -143,11 +143,16 @@ export function staceyDraftMessage(input: {
   planDocUrl?: string | null;
   stage?: PlanDraftEmailStage;
   companyName?: string;
+  unreadableWebsite?: UnreadableWebsite | null;
 }): { to: string[]; subject: string; text: string; html: string } {
   const docLine = input.planDocUrl?.trim()
     ? `${PLAN_DOC_INTERNAL_LABEL}: ${input.planDocUrl.trim()}`
     : null;
+  const unreadableFlag = input.unreadableWebsite
+    ? staceyUnreadableWebsiteFlagLine(input.unreadableWebsite)
+    : null;
   const text = [
+    ...(unreadableFlag ? [unreadableFlag, ""] : []),
     "Plan draft for Stacey only. Do not forward this draft to the client.",
     `Assessment ID: ${input.assessmentId}`,
     `Customer email: ${input.customerEmail}`,
@@ -175,6 +180,7 @@ export async function sendPlanDraftToStacey(
     planDocUrl?: string | null;
     stage?: PlanDraftEmailStage;
     companyName?: string;
+    unreadableWebsite?: UnreadableWebsite | null;
   },
   fetchImpl: typeof fetch = fetch
 ): Promise<{ ok: boolean; skipped?: string; to: string[] }> {

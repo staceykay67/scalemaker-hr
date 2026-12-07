@@ -25,6 +25,8 @@ function record(partial: Partial<ConsultRecord> = {}): ConsultRecord {
     intakeReminder72hSentAt: null,
     intakeReminder24hSentAt: null,
     planGoogleDocId: null,
+    websiteUnreadableUrl: null,
+    websiteUnreadableReason: null,
     selectedAreas: ["foundation"],
     amountCents: 24900,
     createdAt: "2026-12-04T19:00:00.000Z",
@@ -43,6 +45,20 @@ describe("consult plan doc format", () => {
     const answers = sampleIntake({ legalName: "" });
     assert.equal(consultPlanDocTitle(record({ customerName: "Tester Company" }), answers), "12.04.2026 Tester Company");
     assert.equal(consultPlanDocTitle(record({ customerName: "" }), answers), "12.04.2026");
+  });
+
+  it("prepends an internal note when the website could not be read", () => {
+    const blocks = consultPlanDocBlocks({
+      record: record(),
+      answers: sampleIntake({ website: "https://midgetwidget.com/" }),
+      draft: "Week 1: confirm priorities.",
+      areaNames: ["HR Foundation and Compliance"],
+      unreadableWebsite: {
+        url: "https://midgetwidget.com/",
+        reason: "The company website could not be found.",
+      },
+    });
+    assert.match(blocks[0]?.text ?? "", /Note: the website the client entered/);
   });
 
   it("builds calendar internal plan link line", () => {

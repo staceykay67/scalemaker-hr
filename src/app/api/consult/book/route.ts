@@ -111,6 +111,7 @@ export async function POST(request: NextRequest) {
       answers: mergedIntake,
       draft: draftBundle.draft,
       areaNames: quote.areaNames,
+      unreadableWebsite: draftBundle.unreadableWebsite ?? null,
     });
     planDocUrl = synced?.url ?? null;
     if (synced) {

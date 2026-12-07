@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
+import { ConsultWebsiteField } from "@/components/consult-website-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -241,7 +242,11 @@ export function ConsultIntakeForm({ initialAssessmentId = "" }: { initialAssessm
         error={fields.website}
         hint="A domain is enough, such as example.com. You can leave this blank."
       >
-        <Input value={values.website} onChange={(event) => setValue("website", event.target.value)} className="h-11" autoComplete="url" />
+        <ConsultWebsiteField
+          value={values.website}
+          onChange={(value) => setValue("website", value)}
+          error={fields.website}
+        />
       </Field>
       <Field label="2. Industry" error={fields.industry}>
         <Input value={values.industry} onChange={(event) => setValue("industry", event.target.value)} className="h-11" />

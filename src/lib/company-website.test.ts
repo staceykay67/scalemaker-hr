@@ -1,9 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { sampleIntake, validateIntake } from "@/lib/consult-intake";
-import { normalizeCompanyWebsite } from "@/lib/company-website";
+import { looksLikeCompanyWebsiteDomain, normalizeCompanyWebsite } from "@/lib/company-website";
 
 describe("company website", () => {
+  it("detects plausible domains for live website checks", () => {
+    assert.equal(looksLikeCompanyWebsiteDomain(""), false);
+    assert.equal(looksLikeCompanyWebsiteDomain("example"), false);
+    assert.equal(looksLikeCompanyWebsiteDomain("example.com"), true);
+    assert.equal(looksLikeCompanyWebsiteDomain("https://foo.co.uk"), true);
+    assert.equal(looksLikeCompanyWebsiteDomain("127.0.0.1"), false);
+  });
+
   it("allows a blank website and a public domain", () => {
     const blank = validateIntake(sampleIntake({ website: "  " }));
     assert.equal(blank.ok, true);

@@ -1,7 +1,10 @@
 import { getVercelOidcTokenSync } from "@vercel/oidc";
 import type { IntakeAnswers } from "@/lib/consult-intake";
 import { intakeSummary } from "@/lib/consult-intake";
+import type { UnreadableWebsite } from "@/lib/consult-unreadable-website";
 import { fetchPublicPageText } from "@/lib/public-page";
+
+export type { UnreadableWebsite } from "@/lib/consult-unreadable-website";
 
 export type PageReader = (
   website: string
@@ -105,13 +108,15 @@ export async function preparePlanDraft(input: {
   systemsText?: string;
   generate?: DraftGenerator;
   readPage?: PageReader;
-}): Promise<{ draft: string | null; note: string }> {
+}): Promise<{ draft: string | null; note: string; unreadableWebsite: UnreadableWebsite | null }> {
   let homepageText = "";
+  let unreadableWebsite: UnreadableWebsite | null = null;
   if (input.answers.website.trim()) {
     const readPage = input.readPage ?? ((website: string) => fetchPublicPageText(website));
     const page = await readPage(input.answers.website);
     if (!page.ok) {
       homepageText = unreadableWebsiteHomepageNote(page.reason);
+      unreadableWebsite = { url: input.answers.website.trim(), reason: page.reason };
     } else {
       homepageText = page.text;
     }
@@ -124,7 +129,7 @@ export async function preparePlanDraft(input: {
       : "No company website was provided, and the plan draft model is not configured.";
     const note = `The plan draft was not generated. ${reason}`;
     logPlanDraft("skipped", note);
-    return { draft: null, note };
+    return { draft: null, note, unreadableWebsite };
   }
 
   try {
@@ -142,14 +147,14 @@ export async function preparePlanDraft(input: {
     if (!text) {
       const note = "The plan draft was not generated. The model returned an empty draft.";
       logPlanDraft("skipped", note);
-      return { draft: null, note };
+      return { draft: null, note, unreadableWebsite };
     }
     logPlanDraft("generated");
-    return { draft: text, note: "A plan draft was written for Stacey." };
+    return { draft: text, note: "A plan draft was written for Stacey.", unreadableWebsite };
   } catch (error) {
     const detail = error instanceof Error ? error.message : "The draft model did not respond.";
     const note = "The plan draft was not generated. The draft model did not respond.";
     logPlanDraft("skipped", `${note} ${detail}`);
-    return { draft: null, note };
+    return { draft: null, note, unreadableWebsite };
   }
 }

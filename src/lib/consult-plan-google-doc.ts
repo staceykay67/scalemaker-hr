@@ -1,5 +1,6 @@
 import { consultPlanDocBlocks, consultPlanDocTitle } from "@/lib/consult-plan-doc-format";
 import type { IntakeAnswers } from "@/lib/consult-intake";
+import type { UnreadableWebsite } from "@/lib/consult-unreadable-website";
 import type { ConsultRecord } from "@/lib/consult-store";
 import { getConsultStore } from "@/lib/consult-store";
 import {
@@ -15,6 +16,7 @@ export async function syncConsultPlanGoogleDoc(input: {
   answers: IntakeAnswers;
   draft: string;
   areaNames: string[];
+  unreadableWebsite?: UnreadableWebsite | null;
   fetchImpl?: typeof fetch;
 }): Promise<{ docId: string; url: string } | null> {
   const draft = input.draft.trim();
@@ -29,6 +31,7 @@ export async function syncConsultPlanGoogleDoc(input: {
     answers: input.answers,
     draft,
     areaNames: input.areaNames,
+    unreadableWebsite: input.unreadableWebsite ?? null,
   });
   const title = consultPlanDocTitle(input.record, input.answers);
 
