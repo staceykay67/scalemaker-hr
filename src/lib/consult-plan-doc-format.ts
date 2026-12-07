@@ -4,6 +4,7 @@ import {
   consultPlanDocUnreadableWebsiteNote,
   type UnreadableWebsite,
 } from "@/lib/consult-unreadable-website";
+import { planDocWebsiteDisplayLine } from "@/lib/consult-website-intake";
 import { bookingTimezone } from "@/lib/google-calendar-config";
 import type { ConsultRecord } from "@/lib/consult-store";
 
@@ -46,7 +47,7 @@ function clientInfoLines(answers: IntakeAnswers, record: ConsultRecord): string[
   return [
     `Legal name: ${answers.legalName || "(not provided)"}`,
     `Contact email: ${record.email}`,
-    `Website: ${answers.website || "(not provided)"}`,
+    planDocWebsiteDisplayLine(answers),
     `Industry: ${answers.industry || "(not provided)"}`,
     `States and locations: ${answers.statesLocations || "(not provided)"}`,
     `Assessment company name: ${record.customerName || "(not provided)"}`,
@@ -102,9 +103,10 @@ export function consultPlanDocBlocks(input: {
 }): PlanDocBlock[] {
   const areas =
     input.areaNames.length > 0 ? input.areaNames.join(", ") : "Not recorded";
-  const unreadableNote = input.unreadableWebsite
-    ? consultPlanDocUnreadableWebsiteNote(input.unreadableWebsite)
-    : null;
+  const unreadableNote =
+    input.unreadableWebsite && !input.answers.noWebsite
+      ? consultPlanDocUnreadableWebsiteNote(input.unreadableWebsite)
+      : null;
   const blocks: PlanDocBlock[] = [
     ...(unreadableNote ? [{ style: "NORMAL" as const, text: unreadableNote }] : []),
     { style: "HEADING_1", text: "Client info" },

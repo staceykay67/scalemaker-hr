@@ -7,6 +7,7 @@ import {
   staceyDraftMessage,
   staceyPlanDraftSubject,
 } from "@/lib/plan-mail";
+import { sampleIntake } from "@/lib/consult-intake";
 import { CONTACT_EMAIL } from "@/lib/site-contact";
 
 const original = { ...process.env };
@@ -90,6 +91,27 @@ describe("plan email routing", () => {
       companyName: "Jordan Lee",
     });
     assert.equal(completeMsg.subject, "Plan draft complete assessment-12345678 Jordan Lee");
+  });
+
+  it("adds a Website line on complete emails only when answers are provided", () => {
+    const booking = staceyDraftMessage({
+      assessmentId: "assessment-12345678",
+      customerEmail: "jordan@example.com",
+      draft: "Body",
+      stage: "booking",
+      answers: sampleIntake({ website: "example.com", noWebsite: false }),
+    });
+    assert.equal(booking.text.includes("Website:"), false);
+
+    const complete = staceyDraftMessage({
+      assessmentId: "assessment-12345678",
+      customerEmail: "jordan@example.com",
+      draft: "Body",
+      stage: "complete",
+      companyName: "Jordan Lee",
+      answers: sampleIntake({ website: "example.com", noWebsite: false }),
+    });
+    assert.match(complete.text, /Website: example\.com/);
   });
 
   it("adds the Stacey unreadable flag without changing the complete subject", () => {

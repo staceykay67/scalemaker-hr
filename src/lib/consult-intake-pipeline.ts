@@ -64,9 +64,13 @@ export async function runIntakeNotifyAndDraft(input: {
   const draft =
     input.draftBundle ??
     (await buildDraft(record.selectedAreas, answers, scoresText, systemsText, input.draftNotePrefix));
-  if (draft.unreadableWebsite && record.bookedAt) {
+  if (record.bookedAt) {
     try {
-      await getConsultStore().saveWebsiteUnreadable(record.assessmentId, draft.unreadableWebsite);
+      if (answers.noWebsite) {
+        await getConsultStore().saveWebsiteUnreadable(record.assessmentId, null);
+      } else if (draft.unreadableWebsite) {
+        await getConsultStore().saveWebsiteUnreadable(record.assessmentId, draft.unreadableWebsite);
+      }
     } catch {
       // Intake notify should continue if persistence fails.
     }
@@ -88,14 +92,16 @@ export async function runIntakeNotifyAndDraft(input: {
 
   if (draft.draft) {
     try {
+      const stage = input.planDraftStage ?? "booking";
       const mailed = await sendPlanDraftToStacey({
         assessmentId: record.assessmentId,
         customerEmail: record.email,
         draft: draft.draft,
         planDocUrl,
-        stage: input.planDraftStage ?? "booking",
+        stage,
         companyName: planDraftCompanyName(answers, record.customerName),
         unreadableWebsite: draft.unreadableWebsite ?? null,
+        answers: stage === "complete" ? answers : undefined,
       });
       if (mailed.ok) {
         draft.note = "A plan draft was emailed to Stacey only.";

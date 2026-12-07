@@ -1,4 +1,5 @@
 import { normalizeCompanyWebsite } from "@/lib/company-website";
+import { planDocWebsiteDisplayLine, readNoWebsiteFromInput } from "@/lib/consult-website-intake";
 
 export const BUDGET_OPTIONS = [
   "Under $2,500",
@@ -18,6 +19,7 @@ export type YesNo = (typeof YES_NO)[number];
 export type IntakeAnswers = {
   legalName: string;
   website: string;
+  noWebsite: boolean;
   industry: string;
   statesLocations: string;
   sizeFromAssessment: string;
@@ -77,6 +79,7 @@ export function emptyIntake(): IntakeAnswers {
   return {
     legalName: "",
     website: "",
+    noWebsite: false,
     industry: "",
     statesLocations: "",
     sizeFromAssessment: "",
@@ -172,9 +175,7 @@ export function validatePreBookIntake(input: unknown): IntakeValidation {
   const value = emptyIntake();
 
   value.legalName = requireText(fields, source, "legalName", "the legal name", 200);
-  const website = normalizeCompanyWebsite(text(source.website));
-  if (!website.ok) fields.website = website.error;
-  else value.website = website.url;
+  applyWebsiteValidation(fields, source, value);
   value.industry = requireText(fields, source, "industry", "the industry", 200);
   value.statesLocations = requireText(
     fields,
@@ -216,6 +217,24 @@ export function validatePreBookIntake(input: unknown): IntakeValidation {
   return { ok: true, value };
 }
 
+function applyWebsiteValidation(
+  fields: Partial<Record<IntakeField, string>>,
+  source: Record<string, unknown>,
+  value: IntakeAnswers
+) {
+  value.noWebsite = readNoWebsiteFromInput(source);
+  if (value.noWebsite) {
+    value.website = "";
+    return;
+  }
+  const website = normalizeCompanyWebsite(text(source.website));
+  if (!website.ok) {
+    if (text(source.website).trim()) fields.website = website.error;
+    return;
+  }
+  value.website = website.url;
+}
+
 export function validateIntake(
   input: unknown,
   options?: { toolsOptional?: boolean }
@@ -238,9 +257,7 @@ export function validateIntake(
   const value = emptyIntake();
 
   value.legalName = requireText(fields, source, "legalName", "the legal name", 200);
-  const website = normalizeCompanyWebsite(text(source.website));
-  if (!website.ok) fields.website = website.error;
-  else value.website = website.url;
+  applyWebsiteValidation(fields, source, value);
   value.industry = requireText(fields, source, "industry", "the industry", 200);
   value.statesLocations = requireText(
     fields,
@@ -380,7 +397,7 @@ export function intakeSummary(answers: IntakeAnswers): string {
         : "Not sure";
   return [
     `Legal name: ${answers.legalName}`,
-    `Website: ${answers.website}`,
+    planDocWebsiteDisplayLine(answers),
     `Industry: ${answers.industry}`,
     `States and locations: ${answers.statesLocations}`,
     `Size from assessment: ${answers.sizeFromAssessment || "(not provided)"}`,

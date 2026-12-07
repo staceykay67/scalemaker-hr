@@ -105,6 +105,23 @@ describe("plan draft", () => {
     assert.equal(calls, 1);
   });
 
+  it("does not fetch when the client checked no website", async () => {
+    let calls = 0;
+    const result = await preparePlanDraft({
+      answers: sampleIntake({ website: "https://midgetwidget.com/", noWebsite: true }),
+      areaNames: ["Hiring, Onboarding and Retention"],
+      scoresText: "Hiring: 42%",
+      generate: async () => "Week 1: use intake only.",
+      readPage: async () => {
+        calls += 1;
+        return { ok: false, reason: "should not run" };
+      },
+    });
+    assert.match(result.draft ?? "", /intake only/);
+    assert.equal(calls, 0);
+    assert.equal(result.unreadableWebsite, null);
+  });
+
   it("writes a draft when the company website cannot be found", async () => {
     const prompts: string[] = [];
     const result = await preparePlanDraft({

@@ -1,6 +1,7 @@
 import { getVercelOidcTokenSync } from "@vercel/oidc";
 import type { IntakeAnswers } from "@/lib/consult-intake";
 import { intakeSummary } from "@/lib/consult-intake";
+import { shouldFetchClientWebsite } from "@/lib/consult-website-intake";
 import type { UnreadableWebsite } from "@/lib/consult-unreadable-website";
 import { fetchPublicPageText } from "@/lib/public-page";
 
@@ -111,7 +112,7 @@ export async function preparePlanDraft(input: {
 }): Promise<{ draft: string | null; note: string; unreadableWebsite: UnreadableWebsite | null }> {
   let homepageText = "";
   let unreadableWebsite: UnreadableWebsite | null = null;
-  if (input.answers.website.trim()) {
+  if (shouldFetchClientWebsite(input.answers)) {
     const readPage = input.readPage ?? ((website: string) => fetchPublicPageText(website));
     const page = await readPage(input.answers.website);
     if (!page.ok) {
@@ -124,7 +125,7 @@ export async function preparePlanDraft(input: {
 
   const generate = input.generate ?? defaultDraftGenerator;
   if (!input.generate && !planDraftConfigured()) {
-    const reason = input.answers.website.trim()
+    const reason = shouldFetchClientWebsite(input.answers)
       ? "The homepage was read, but the plan draft model is not configured."
       : "No company website was provided, and the plan draft model is not configured.";
     const note = `The plan draft was not generated. ${reason}`;

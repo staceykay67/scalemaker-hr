@@ -16,12 +16,16 @@ export function ConsultWebsiteField({
   error,
   describedById,
   labelId,
+  disabled = false,
+  skipLiveCheck = false,
 }: {
   value: string;
   onChange: (value: string) => void;
   error?: string;
   describedById?: string;
   labelId?: string;
+  disabled?: boolean;
+  skipLiveCheck?: boolean;
 }) {
   const [checkState, setCheckState] = useState<WebsiteCheckState>("idle");
   const [warning, setWarning] = useState("");
@@ -30,6 +34,11 @@ export function ConsultWebsiteField({
   const requestIdRef = useRef(0);
 
   const runCheck = (website: string) => {
+    if (skipLiveCheck || disabled) {
+      setCheckState("idle");
+      setWarning("");
+      return;
+    }
     if (debounceRef.current) {
       clearTimeout(debounceRef.current);
       debounceRef.current = null;
@@ -73,6 +82,15 @@ export function ConsultWebsiteField({
     };
   }, []);
 
+  useEffect(() => {
+    if (skipLiveCheck || disabled) {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      abortRef.current?.abort();
+      setCheckState("idle");
+      setWarning("");
+    }
+  }, [disabled, skipLiveCheck]);
+
   const statusId = describedById ? `${describedById}-status` : "website-check-status";
 
   return (
@@ -80,9 +98,12 @@ export function ConsultWebsiteField({
       <div className="relative">
         <Input
           value={value}
+          disabled={disabled}
           onChange={(event) => {
+            if (disabled) return;
             const next = event.target.value;
             onChange(next);
+            if (skipLiveCheck) return;
             if (debounceRef.current) clearTimeout(debounceRef.current);
             abortRef.current?.abort();
             const trimmed = next.trim();
@@ -95,13 +116,14 @@ export function ConsultWebsiteField({
             debounceRef.current = setTimeout(() => runCheck(next), WEBSITE_CHECK_DEBOUNCE_MS);
           }}
           onBlur={() => {
+            if (skipLiveCheck || disabled) return;
             if (debounceRef.current) {
               clearTimeout(debounceRef.current);
               debounceRef.current = null;
             }
             runCheck(value);
           }}
-          className="h-11 pr-10"
+          className={disabled ? "h-11 pr-10 disabled:cursor-not-allowed" : "h-11 pr-10"}
           autoComplete="url"
           aria-invalid={error ? true : undefined}
           aria-labelledby={labelId}

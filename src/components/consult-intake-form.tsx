@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
-import { ConsultWebsiteField } from "@/components/consult-website-field";
+import { ConsultWebsiteIntakeSection } from "@/components/consult-website-intake-section";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -242,9 +242,14 @@ export function ConsultIntakeForm({ initialAssessmentId = "" }: { initialAssessm
         error={fields.website}
         hint="A domain is enough, such as example.com. You can leave this blank."
       >
-        <ConsultWebsiteField
+        <ConsultWebsiteIntakeSection
           value={values.website}
-          onChange={(value) => setValue("website", value)}
+          noWebsite={values.noWebsite}
+          onWebsiteChange={(value) => setValue("website", value)}
+          onNoWebsiteChange={(checked) => {
+            setValue("noWebsite", checked);
+            if (checked) setValue("website", "");
+          }}
           error={fields.website}
         />
       </Field>

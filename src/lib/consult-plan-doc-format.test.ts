@@ -47,6 +47,22 @@ describe("consult plan doc format", () => {
     assert.equal(consultPlanDocTitle(record({ customerName: "" }), answers), "12.04.2026");
   });
 
+  it("shows none checked copy instead of an unreadable note when noWebsite is set", () => {
+    const blocks = consultPlanDocBlocks({
+      record: record(),
+      answers: sampleIntake({ website: "", noWebsite: true }),
+      draft: "Week 1: confirm priorities.",
+      areaNames: ["HR Foundation and Compliance"],
+      unreadableWebsite: {
+        url: "https://midgetwidget.com/",
+        reason: "The company website could not be found.",
+      },
+    });
+    assert.equal(blocks[0]?.text.includes("could not be read"), false);
+    const clientBlock = blocks.find((block) => block.text.includes("Website:"));
+    assert.match(clientBlock?.text ?? "", /Website: none \(client checked no website\)/);
+  });
+
   it("prepends an internal note when the website could not be read", () => {
     const blocks = consultPlanDocBlocks({
       record: record(),
