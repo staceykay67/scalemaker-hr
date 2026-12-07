@@ -1,6 +1,11 @@
 import { CONSULT_REFUND_POLICY, CONSULT_SITE_ORIGIN } from "@/lib/consult-copy";
 import { PLAN_DOC_INTERNAL_LABEL } from "@/lib/consult-plan-doc-format";
 import type { IntakeAnswers } from "@/lib/consult-intake";
+import {
+  clientUnreadableWebsiteReachabilityLine,
+  staceyUnreadableWebsiteFlagLine,
+  type UnreadableWebsite,
+} from "@/lib/consult-unreadable-website";
 import type { ConsultRecord } from "@/lib/consult-store";
 import { isGoogleCalendarConnected } from "@/lib/google-calendar-client";
 import {
@@ -25,7 +30,11 @@ function escapeHtml(value: string): string {
 
 export async function clientPlanConfirmation(
   record: ConsultRecord,
-  options?: { origin?: string; calendarConnected?: boolean }
+  options?: {
+    origin?: string;
+    calendarConnected?: boolean;
+    unreadableWebsite?: UnreadableWebsite | null;
+  }
 ): Promise<{
   to: string[];
   subject: string;
@@ -54,6 +63,9 @@ export async function clientPlanConfirmation(
   const paymentLine = quoted.ok
     ? paymentReceivedLine(quoted.quote)
     : "We've received your payment for a 90-day HR project plan and walkthrough call.";
+  const unreadableLine = options?.unreadableWebsite
+    ? clientUnreadableWebsiteReachabilityLine(options.unreadableWebsite)
+    : null;
 
   const text = [
     `Hello ${name},`,
@@ -61,6 +73,7 @@ export async function clientPlanConfirmation(
     "Thank you. Your plan is paid.",
     "",
     paymentLine,
+    ...(unreadableLine ? ["", unreadableLine] : []),
     "",
     "Next, pick a time for your call. We will prepare your plan before we meet and walk through it with you. The final plan is yours to keep after the call.",
     "",
@@ -81,6 +94,7 @@ export async function clientPlanConfirmation(
 <tr><td style="padding:24px;font-size:16px;line-height:1.5;">
 <p style="font-weight:700;color:#0b422c;">Thank you. Your plan is paid.</p>
 <p>${escapeHtml(paymentLine)}</p>
+${unreadableLine ? `<p>${escapeHtml(unreadableLine)}</p>` : ""}
 <p>Next, pick a time for your call. We will prepare your plan before we meet and walk through it with you. The final plan is yours to keep after the call.</p>
 <p>${escapeHtml(PLAN_CREDIT_PAID)}</p>
 <p>${escapeHtml(CONSULT_REFUND_POLICY)}</p>
@@ -98,9 +112,10 @@ ${bookingUrl && !record.bookedAt ? `<p><a href="${escapeHtml(bookingUrl)}" style
 
 export async function sendClientPlanConfirmation(
   record: ConsultRecord,
-  fetchImpl: typeof fetch = fetch
-): Promise<{ ok: boolean; skipped?: string }> {
-  const message = await clientPlanConfirmation(record);
+  fetchImpl: typeof fetch = fetch,
+  options?: { unreadableWebsite?: UnreadableWebsite | null }
+): Promise<{ ok: boolean; skipped?: string; replyTo?: string }> {
+  const message = await clientPlanConfirmation(record, options);
   if (!message) return { ok: false, skipped: "missing-email" };
   const result = await sendResendEmail(
     {
@@ -113,8 +128,8 @@ export async function sendClientPlanConfirmation(
     },
     fetchImpl
   );
-  if (result.skipped) return { ok: false, skipped: result.skipped };
-  return { ok: result.ok };
+  if (result.skipped) return { ok: false, skipped: result.skipped, replyTo: RESULTS_REPLY_TO };
+  return { ok: result.ok, replyTo: RESULTS_REPLY_TO };
 }
 
 export type PlanDraftEmailStage = "booking" | "complete";
@@ -143,11 +158,16 @@ export function staceyDraftMessage(input: {
   planDocUrl?: string | null;
   stage?: PlanDraftEmailStage;
   companyName?: string;
+  unreadableWebsite?: UnreadableWebsite | null;
 }): { to: string[]; subject: string; text: string; html: string } {
   const docLine = input.planDocUrl?.trim()
     ? `${PLAN_DOC_INTERNAL_LABEL}: ${input.planDocUrl.trim()}`
     : null;
+  const unreadableFlag = input.unreadableWebsite
+    ? staceyUnreadableWebsiteFlagLine(input.unreadableWebsite)
+    : null;
   const text = [
+    ...(unreadableFlag ? [unreadableFlag, ""] : []),
     "Plan draft for Stacey only. Do not forward this draft to the client.",
     `Assessment ID: ${input.assessmentId}`,
     `Customer email: ${input.customerEmail}`,
@@ -175,6 +195,7 @@ export async function sendPlanDraftToStacey(
     planDocUrl?: string | null;
     stage?: PlanDraftEmailStage;
     companyName?: string;
+    unreadableWebsite?: UnreadableWebsite | null;
   },
   fetchImpl: typeof fetch = fetch
 ): Promise<{ ok: boolean; skipped?: string; to: string[] }> {

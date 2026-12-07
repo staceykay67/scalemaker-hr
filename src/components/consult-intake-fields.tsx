@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { ConsultWebsiteField } from "@/components/consult-website-field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -123,13 +124,12 @@ export function PreBookIntakeFields({
         hint="A domain is enough, such as example.com."
         error={fields.website}
       >
-        <Input
+        <ConsultWebsiteField
           value={values.website}
-          onChange={(event) => setValue("website", event.target.value)}
-          className="h-11"
-          autoComplete="url"
-          aria-invalid={fields.website ? true : undefined}
-          aria-labelledby="intake-label-website"
+          onChange={(value) => setValue("website", value)}
+          error={fields.website}
+          labelId="intake-label-website"
+          describedById="intake-label-website"
         />
       </IntakeField>
       <IntakeField label="Industry" required fieldKey="industry" error={fields.industry}>

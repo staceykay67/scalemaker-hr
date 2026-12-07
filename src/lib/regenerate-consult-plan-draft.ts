@@ -69,6 +69,7 @@ export async function regenerateConsultPlanDraft(
     answers,
     likertSource: {},
   });
+  const unreadableWebsite = draftBundle.unreadableWebsite ?? null;
   if (!draftBundle.draft?.trim()) {
     return { ok: false, step: "generate", error: "Plan draft was not generated." };
   }
@@ -80,6 +81,7 @@ export async function regenerateConsultPlanDraft(
     answers,
     draft: draftBundle.draft,
     areaNames,
+    unreadableWebsite,
   });
   if (!synced?.url) {
     return { ok: false, step: "sync", error: "Plan Google Doc was not created." };
@@ -111,6 +113,7 @@ export async function regenerateConsultPlanDraft(
       planDocUrl: synced.url,
       stage: "complete",
       companyName: planDraftCompanyName(answers, refreshed.customerName),
+      unreadableWebsite,
     });
     emailSent = mailed.ok;
     if (!mailed.ok) {

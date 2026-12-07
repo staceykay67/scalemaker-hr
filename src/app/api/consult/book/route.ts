@@ -3,6 +3,7 @@ import { loadPaidConsultForBooking } from "@/lib/consult-booking-access";
 import { filterSlotsByBusy, generateCandidateSlots } from "@/lib/consult-booking-slots";
 import { sendStaceyConsultBookedNotice } from "@/lib/consult-booking-notify";
 import { generateConsultPlanDraft, runIntakeNotifyAndDraft } from "@/lib/consult-intake-pipeline";
+import { sendClientPlanConfirmation } from "@/lib/plan-mail";
 import { calendarPlanDocLine } from "@/lib/consult-plan-doc-format";
 import { syncConsultPlanGoogleDoc } from "@/lib/consult-plan-google-doc";
 import { mergeIntake } from "@/lib/consult-intake-phases";
@@ -111,6 +112,7 @@ export async function POST(request: NextRequest) {
       answers: mergedIntake,
       draft: draftBundle.draft,
       areaNames: quote.areaNames,
+      unreadableWebsite: draftBundle.unreadableWebsite ?? null,
     });
     planDocUrl = synced?.url ?? null;
     if (synced) {
@@ -169,6 +171,16 @@ export async function POST(request: NextRequest) {
     await sendStaceyConsultBookedNotice(booked.record);
   } catch {
     // Booking succeeded; notification failure should not block the client.
+  }
+
+  if (draftBundle.unreadableWebsite) {
+    try {
+      await sendClientPlanConfirmation(booked.record, fetch, {
+        unreadableWebsite: draftBundle.unreadableWebsite,
+      });
+    } catch {
+      // Booking succeeded; reachability note failure should not block the client.
+    }
   }
 
   const notify = await runIntakeNotifyAndDraft({

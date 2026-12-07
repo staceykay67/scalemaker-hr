@@ -92,6 +92,39 @@ describe("plan email routing", () => {
     assert.equal(completeMsg.subject, "Plan draft complete assessment-12345678 Jordan Lee");
   });
 
+  it("adds unreadable website lines without changing the complete subject", async () => {
+    process.env.RESEND_API_KEY = "test-key";
+    process.env.GOOGLE_CALENDAR_MOCK = "1";
+    const unreadable = {
+      url: "https://midgetwidget.com/",
+      reason: "The company website could not be found.",
+    };
+    const store = new MemoryConsultStore();
+    const paid = await store.markPaid({
+      assessmentId: "assessment-12345678",
+      email: "jordan@example.com",
+      customerName: "Jordan Lee",
+      stripeSessionId: "cs_test_unreadable",
+      selectedAreas: ["foundation", "leadership"],
+      amountCents: 24900,
+    });
+    const clientMessage = await (
+      await import("@/lib/plan-mail")
+    ).clientPlanConfirmation(paid.record, { unreadableWebsite: unreadable });
+    assert.match(clientMessage?.text ?? "", /We couldn't reach the website you entered/);
+
+    const stacey = staceyDraftMessage({
+      assessmentId: "assessment-12345678",
+      customerEmail: "jordan@example.com",
+      draft: "Draft body",
+      stage: "complete",
+      companyName: "Jordan Lee",
+      unreadableWebsite: unreadable,
+    });
+    assert.equal(stacey.subject, "Plan draft complete assessment-12345678 Jordan Lee");
+    assert.match(stacey.text, /⚠ Website could not be read: https:\/\/midgetwidget.com\//);
+  });
+
   it("includes the internal Google Doc link in the Stacey draft email", async () => {
     process.env.RESEND_API_KEY = "test-key";
     const sent: Array<{ text: string }> = [];
