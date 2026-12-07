@@ -64,6 +64,10 @@ export async function defaultDraftGenerator(prompt: string): Promise<string> {
   return result.text.trim();
 }
 
+export function unreadableWebsiteHomepageNote(reason: string): string {
+  return `Website could not be read: ${reason}`;
+}
+
 export function planDraftPrompt(input: {
   intakeText: string;
   areaNames: string[];
@@ -107,11 +111,10 @@ export async function preparePlanDraft(input: {
     const readPage = input.readPage ?? ((website: string) => fetchPublicPageText(website));
     const page = await readPage(input.answers.website);
     if (!page.ok) {
-      const note = `The plan draft was not generated. The company website could not be read. ${page.reason}`;
-      logPlanDraft("skipped", note);
-      return { draft: null, note };
+      homepageText = unreadableWebsiteHomepageNote(page.reason);
+    } else {
+      homepageText = page.text;
     }
-    homepageText = page.text;
   }
 
   const generate = input.generate ?? defaultDraftGenerator;

@@ -83,21 +83,48 @@ describe("plan draft", () => {
     }
   });
 
-  it("does not fetch a private site and still returns a failure note", async () => {
+  it("does not refetch a blocked private site and still writes a draft", async () => {
     let calls = 0;
+    const prompts: string[] = [];
     const result = await preparePlanDraft({
       answers: sampleIntake({ website: "http://127.0.0.1" }),
       areaNames: ["HR Foundation and Compliance"],
       scoresText: "Foundation: 40%",
-      generate: async () => "should not run",
+      generate: async (prompt) => {
+        prompts.push(prompt);
+        return "Week 1: review compliance checklist.";
+      },
       readPage: async () => {
         calls += 1;
         return { ok: false, reason: "That website address is not public." };
       },
     });
-    assert.equal(result.draft, null);
-    assert.match(result.note, /not generated/);
+    assert.match(result.draft ?? "", /compliance checklist/);
+    assert.match(result.note, /written for Stacey/);
+    assert.match(prompts[0] ?? "", /Website could not be read: That website address is not public\./);
     assert.equal(calls, 1);
+  });
+
+  it("writes a draft when the company website cannot be found", async () => {
+    const prompts: string[] = [];
+    const result = await preparePlanDraft({
+      answers: sampleIntake({ website: "https://midgetwidget.com/" }),
+      areaNames: ["Hiring, Onboarding and Retention"],
+      scoresText: "Hiring: 42%",
+      generate: async (prompt) => {
+        prompts.push(prompt);
+        return "Week 1: confirm hiring priorities without homepage copy.";
+      },
+      readPage: async () => ({
+        ok: false,
+        reason: "The company website could not be found.",
+      }),
+    });
+    assert.match(result.draft ?? "", /without homepage copy/);
+    assert.match(
+      prompts[0] ?? "",
+      /Website could not be read: The company website could not be found\./
+    );
   });
 
   it("keeps a draft when generation works and notes a model failure", async () => {
