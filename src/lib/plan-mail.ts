@@ -2,6 +2,7 @@ import { CONSULT_REFUND_POLICY, CONSULT_SITE_ORIGIN } from "@/lib/consult-copy";
 import { PLAN_DOC_INTERNAL_LABEL } from "@/lib/consult-plan-doc-format";
 import type { IntakeAnswers } from "@/lib/consult-intake";
 import { staceyUnreadableWebsiteFlagLine, type UnreadableWebsite } from "@/lib/consult-unreadable-website";
+import { staceyPlanWebsiteLine } from "@/lib/consult-website-intake";
 import type { ConsultRecord } from "@/lib/consult-store";
 import { isGoogleCalendarConnected } from "@/lib/google-calendar-client";
 import {
@@ -144,18 +145,25 @@ export function staceyDraftMessage(input: {
   stage?: PlanDraftEmailStage;
   companyName?: string;
   unreadableWebsite?: UnreadableWebsite | null;
+  answers?: IntakeAnswers;
 }): { to: string[]; subject: string; text: string; html: string } {
   const docLine = input.planDocUrl?.trim()
     ? `${PLAN_DOC_INTERNAL_LABEL}: ${input.planDocUrl.trim()}`
     : null;
-  const unreadableFlag = input.unreadableWebsite
-    ? staceyUnreadableWebsiteFlagLine(input.unreadableWebsite)
-    : null;
+  const unreadableFlag =
+    input.unreadableWebsite && !input.answers?.noWebsite
+      ? staceyUnreadableWebsiteFlagLine(input.unreadableWebsite)
+      : null;
+  const websiteLine =
+    input.stage === "complete" && input.answers
+      ? staceyPlanWebsiteLine(input.answers)
+      : null;
   const text = [
     ...(unreadableFlag ? [unreadableFlag, ""] : []),
     "Plan draft for Stacey only. Do not forward this draft to the client.",
     `Assessment ID: ${input.assessmentId}`,
     `Customer email: ${input.customerEmail}`,
+    ...(websiteLine ? [websiteLine] : []),
     ...(docLine ? ["", docLine] : []),
     "",
     input.draft,
@@ -181,6 +189,7 @@ export async function sendPlanDraftToStacey(
     stage?: PlanDraftEmailStage;
     companyName?: string;
     unreadableWebsite?: UnreadableWebsite | null;
+    answers?: IntakeAnswers;
   },
   fetchImpl: typeof fetch = fetch
 ): Promise<{ ok: boolean; skipped?: string; to: string[] }> {

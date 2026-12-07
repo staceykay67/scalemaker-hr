@@ -81,7 +81,7 @@ export async function regenerateConsultPlanDraft(
     answers,
     draft: draftBundle.draft,
     areaNames,
-    unreadableWebsite,
+    unreadableWebsite: answers.noWebsite ? null : unreadableWebsite,
   });
   if (!synced?.url) {
     return { ok: false, step: "sync", error: "Plan Google Doc was not created." };
@@ -113,7 +113,8 @@ export async function regenerateConsultPlanDraft(
       planDocUrl: synced.url,
       stage: "complete",
       companyName: planDraftCompanyName(answers, refreshed.customerName),
-      unreadableWebsite,
+      unreadableWebsite: answers.noWebsite ? null : unreadableWebsite,
+      answers,
     });
     emailSent = mailed.ok;
     if (!mailed.ok) {

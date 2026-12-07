@@ -81,6 +81,7 @@ async function main() {
     planDocUrl: DOC_URL,
     stage: "complete",
     companyName: "Tester Company",
+    answers: sampleIntake({ legalName: "Tester Company", website: "example.com" }),
   });
   const emailShell = `<!DOCTYPE html><html><body style="margin:0;background:#f6f4ef;padding:24px;">${completeEmail.html}</body></html>`;
   await screenshotHtml(page, emailShell, `${OUT}/stacey-plan-draft-complete-email.png`, 680);
