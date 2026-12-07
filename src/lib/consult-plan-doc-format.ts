@@ -118,6 +118,18 @@ export function calendarPlanDocLine(docUrl: string | null | undefined): string |
   return `${PLAN_DOC_INTERNAL_LABEL}: ${url}`;
 }
 
+export function mergeCalendarPlanDocLine(description: string, docUrl: string | null | undefined): string {
+  const line = calendarPlanDocLine(docUrl);
+  if (!line) return description;
+  const withoutPlan = description
+    .replace(/\r\n/g, "\n")
+    .split("\n")
+    .filter((row) => !row.trimStart().startsWith(`${PLAN_DOC_INTERNAL_LABEL}:`))
+    .join("\n")
+    .trimEnd();
+  return withoutPlan ? `${withoutPlan}\n${line}` : line;
+}
+
 /** HTML preview for screenshots and tests (not sent to clients). */
 export function consultPlanDocHtmlPreview(
   blocks: PlanDocBlock[],

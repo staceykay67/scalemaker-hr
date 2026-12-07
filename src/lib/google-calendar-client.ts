@@ -1,3 +1,4 @@
+import { mergeCalendarPlanDocLine } from "@/lib/consult-plan-doc-format";
 import {
   GOOGLE_OAUTH_SCOPES,
   googleCalendarId,
@@ -240,6 +241,44 @@ export async function createConsultCalendarEvent(input: {
       throw new Error(json.error?.message ?? "Could not create calendar event.");
     }
     return json;
+  });
+}
+
+export async function patchConsultCalendarEventPlanDocLink(input: {
+  eventId: string;
+  docUrl: string;
+  fetchImpl?: FetchLike;
+}): Promise<void> {
+  const eventId = input.eventId.trim();
+  const docUrl = input.docUrl.trim();
+  if (!eventId || !docUrl) {
+    throw new Error("Calendar event and plan doc URL are required.");
+  }
+  if (googleCalendarMockEnabled()) return;
+
+  const fetchImpl = input.fetchImpl ?? fetch;
+  await withAccessToken(async (token, calendarId) => {
+    const base = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(eventId)}`;
+    const getResponse = await fetchImpl(`${base}?fields=description`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const existing = (await getResponse.json()) as { description?: string; error?: { message?: string } };
+    if (!getResponse.ok) {
+      throw new Error(existing.error?.message ?? "Could not load calendar event.");
+    }
+    const description = mergeCalendarPlanDocLine(existing.description ?? "", docUrl);
+    const patchResponse = await fetchImpl(`${base}?sendUpdates=none`, {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ description }),
+    });
+    const patched = (await patchResponse.json()) as { error?: { message?: string } };
+    if (!patchResponse.ok) {
+      throw new Error(patched.error?.message ?? "Could not update calendar event.");
+    }
   });
 }
 
