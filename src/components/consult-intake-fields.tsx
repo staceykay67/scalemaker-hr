@@ -2,13 +2,103 @@
 
 import type { ReactNode } from "react";
 import { ConsultWebsiteIntakeSection } from "@/components/consult-website-intake-section";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
   BUDGET_OPTIONS,
+  INTAKE_SKIPPED_ANSWER,
+  isSkippedIntakeAnswer,
   type IntakeAnswers,
   type IntakeField,
 } from "@/lib/consult-intake";
+import {
+  PREBOOK_INTAKE_FIELDS,
+  REMAINING_INTAKE_FIELD_ORDER,
+} from "@/lib/consult-intake-phases";
+
+export function focusFirstIntakeFieldError(
+  fields: Partial<Record<IntakeField, string>>,
+  fieldOrder: readonly IntakeField[] = [...PREBOOK_INTAKE_FIELDS, ...REMAINING_INTAKE_FIELD_ORDER]
+) {
+  for (const key of fieldOrder) {
+    if (!fields[key]) continue;
+    const root = document.querySelector(`[data-intake-field="${key}"]`);
+    if (!root) continue;
+    root.scrollIntoView({ behavior: "smooth", block: "center" });
+    const focusable = root.querySelector<HTMLElement>(
+      "input:not([type='hidden']), textarea, select, button[type='button']"
+    );
+    focusable?.focus();
+    break;
+  }
+}
+
+export function IntakeSkippableTextFollowUp({
+  label,
+  fieldKey,
+  error,
+  value,
+  onChange,
+  onSkip,
+  inputClassName,
+  placeholder,
+}: {
+  label: string;
+  fieldKey: IntakeField;
+  error?: string;
+  value: string;
+  onChange: (value: string) => void;
+  onSkip: () => void;
+  inputClassName?: string;
+  placeholder?: string;
+}) {
+  const skipped = isSkippedIntakeAnswer(value);
+  const labelId = `intake-label-${fieldKey}`;
+  return (
+    <div className="space-y-2" data-intake-field={fieldKey}>
+      <p id={labelId} className="text-sm font-medium">
+        {label}
+        <span aria-hidden="true" className="text-destructive">
+          {" "}
+          *
+        </span>
+        <span className="sr-only"> (required, or skip)</span>
+      </p>
+      {skipped ? (
+        <p className="text-sm text-muted-foreground" aria-labelledby={labelId}>
+          Skipped
+        </p>
+      ) : (
+        <Input
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          className={inputClassName ?? "h-11"}
+          placeholder={placeholder}
+          aria-required="true"
+          aria-invalid={error ? true : undefined}
+          aria-labelledby={labelId}
+        />
+      )}
+      {error ? (
+        <p className="text-xs text-destructive" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        {skipped ? (
+          <Button type="button" variant="outline" size="sm" className="h-9" onClick={() => onChange("")}>
+            Add an answer
+          </Button>
+        ) : (
+          <Button type="button" variant="outline" size="sm" className="h-9" onClick={onSkip}>
+            Skip
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
 
 export function IntakeField({
   label,
@@ -301,24 +391,59 @@ export function RemainingIntakeFields({
           </p>
         </div>
       ) : (
-        <IntakeField label="Payroll, HRis, and time tools in use" error={fields.tools} hint="Name the tools, not the logins.">
-          <Textarea value={values.tools} onChange={(event) => setValue("tools", event.target.value)} />
+        <IntakeField
+          label="Payroll, HRis, and time tools in use"
+          fieldKey="tools"
+          error={fields.tools}
+          hint="Name the tools, not the logins."
+        >
+          <Textarea
+            value={values.tools}
+            onChange={(event) => setValue("tools", event.target.value)}
+            aria-invalid={fields.tools ? true : undefined}
+            aria-labelledby="intake-label-tools"
+          />
         </IntakeField>
       )}
-      <IntakeField label="Turnover over the last 12 months" error={fields.turnover}>
-        <Textarea value={values.turnover} onChange={(event) => setValue("turnover", event.target.value)} />
+      <IntakeField label="Turnover over the last 12 months" fieldKey="turnover" error={fields.turnover}>
+        <Textarea
+          value={values.turnover}
+          onChange={(event) => setValue("turnover", event.target.value)}
+          aria-invalid={fields.turnover ? true : undefined}
+          aria-labelledby="intake-label-turnover"
+        />
       </IntakeField>
-      <IntakeField label="Roles that turn over most" error={fields.turnoverRoles} hint="Name roles, not people.">
-        <Textarea value={values.turnoverRoles} onChange={(event) => setValue("turnoverRoles", event.target.value)} />
+      <IntakeField
+        label="Roles that turn over most"
+        fieldKey="turnoverRoles"
+        error={fields.turnoverRoles}
+        hint="Name roles, not people."
+      >
+        <Textarea
+          value={values.turnoverRoles}
+          onChange={(event) => setValue("turnoverRoles", event.target.value)}
+          aria-invalid={fields.turnoverRoles ? true : undefined}
+          aria-labelledby="intake-label-turnoverRoles"
+        />
       </IntakeField>
-      <IntakeField label="Open or hard-to-fill roles" error={fields.openRoles}>
-        <Textarea value={values.openRoles} onChange={(event) => setValue("openRoles", event.target.value)} />
+      <IntakeField label="Open or hard-to-fill roles" fieldKey="openRoles" error={fields.openRoles}>
+        <Textarea
+          value={values.openRoles}
+          onChange={(event) => setValue("openRoles", event.target.value)}
+          aria-invalid={fields.openRoles ? true : undefined}
+          aria-labelledby="intake-label-openRoles"
+        />
       </IntakeField>
-      <IntakeField label="Hiring plans for the next 12 months" error={fields.hiringPlans}>
-        <Textarea value={values.hiringPlans} onChange={(event) => setValue("hiringPlans", event.target.value)} />
+      <IntakeField label="Hiring plans for the next 12 months" fieldKey="hiringPlans" error={fields.hiringPlans}>
+        <Textarea
+          value={values.hiringPlans}
+          onChange={(event) => setValue("hiringPlans", event.target.value)}
+          aria-invalid={fields.hiringPlans ? true : undefined}
+          aria-labelledby="intake-label-hiringPlans"
+        />
       </IntakeField>
 
-      <fieldset className="space-y-3">
+      <fieldset className="space-y-3" data-intake-field="handbook">
         <legend className="text-sm font-medium">Does a handbook exist?</legend>
         <div className="flex flex-wrap gap-4">
           {(["yes", "no", "unsure"] as const).map((option) => (
@@ -332,18 +457,24 @@ export function RemainingIntakeFields({
             />
           ))}
         </div>
+        {fields.handbook ? (
+          <p className="text-xs text-destructive" role="alert">
+            {fields.handbook}
+          </p>
+        ) : null}
         {values.handbook === "yes" ? (
-          <IntakeField label="When was it last updated?" error={fields.handbookUpdated}>
-            <Input
-              value={values.handbookUpdated}
-              onChange={(event) => setValue("handbookUpdated", event.target.value)}
-              className="h-11"
-            />
-          </IntakeField>
+          <IntakeSkippableTextFollowUp
+            label="When was it last updated?"
+            fieldKey="handbookUpdated"
+            error={fields.handbookUpdated}
+            value={values.handbookUpdated}
+            onChange={(next) => setValue("handbookUpdated", next)}
+            onSkip={() => setValue("handbookUpdated", INTAKE_SKIPPED_ANSWER)}
+          />
         ) : null}
       </fieldset>
 
-      <fieldset className="space-y-3">
+      <fieldset className="space-y-3" data-intake-field="jobDescriptions">
         <legend className="text-sm font-medium">Do job descriptions exist?</legend>
         <div className="flex flex-wrap gap-4">
           {(["yes", "no", "unsure"] as const).map((option) => (
@@ -357,34 +488,66 @@ export function RemainingIntakeFields({
             />
           ))}
         </div>
+        {fields.jobDescriptions ? (
+          <p className="text-xs text-destructive" role="alert">
+            {fields.jobDescriptions}
+          </p>
+        ) : null}
         {values.jobDescriptions === "yes" ? (
-          <IntakeField label="Are they current?" error={fields.jobDescriptionsCurrent}>
-            <Input
-              value={values.jobDescriptionsCurrent}
-              onChange={(event) => setValue("jobDescriptionsCurrent", event.target.value)}
-              className="h-11"
-            />
-          </IntakeField>
+          <IntakeSkippableTextFollowUp
+            label="Are they current?"
+            fieldKey="jobDescriptionsCurrent"
+            error={fields.jobDescriptionsCurrent}
+            value={values.jobDescriptionsCurrent}
+            onChange={(next) => setValue("jobDescriptionsCurrent", next)}
+            onSkip={() => setValue("jobDescriptionsCurrent", INTAKE_SKIPPED_ANSWER)}
+            placeholder="Current, out of date, or mixed"
+          />
         ) : null}
       </fieldset>
 
-      <IntakeField label="How often do managers hold 1:1s?" error={fields.oneOnOneCadence}>
-        <Input value={values.oneOnOneCadence} onChange={(event) => setValue("oneOnOneCadence", event.target.value)} className="h-11" />
+      <IntakeField label="How often do managers hold 1:1s?" fieldKey="oneOnOneCadence" error={fields.oneOnOneCadence}>
+        <Input
+          value={values.oneOnOneCadence}
+          onChange={(event) => setValue("oneOnOneCadence", event.target.value)}
+          className="h-11"
+          aria-invalid={fields.oneOnOneCadence ? true : undefined}
+          aria-labelledby="intake-label-oneOnOneCadence"
+        />
       </IntakeField>
-      <IntakeField label="How often do performance reviews happen?" error={fields.reviewCadence}>
-        <Input value={values.reviewCadence} onChange={(event) => setValue("reviewCadence", event.target.value)} className="h-11" />
+      <IntakeField label="How often do performance reviews happen?" fieldKey="reviewCadence" error={fields.reviewCadence}>
+        <Input
+          value={values.reviewCadence}
+          onChange={(event) => setValue("reviewCadence", event.target.value)}
+          className="h-11"
+          aria-invalid={fields.reviewCadence ? true : undefined}
+          aria-labelledby="intake-label-reviewCadence"
+        />
       </IntakeField>
-      <IntakeField label="Who inside the company will own the work?" error={fields.owners}>
-        <Textarea value={values.owners} onChange={(event) => setValue("owners", event.target.value)} />
+      <IntakeField label="Who inside the company will own the work?" fieldKey="owners" error={fields.owners}>
+        <Textarea
+          value={values.owners}
+          onChange={(event) => setValue("owners", event.target.value)}
+          aria-invalid={fields.owners ? true : undefined}
+          aria-labelledby="intake-label-owners"
+        />
       </IntakeField>
-      <IntakeField label="How many hours can those owners give?" error={fields.ownerHours}>
-        <Input value={values.ownerHours} onChange={(event) => setValue("ownerHours", event.target.value)} className="h-11" />
+      <IntakeField label="How many hours can those owners give?" fieldKey="ownerHours" error={fields.ownerHours}>
+        <Input
+          value={values.ownerHours}
+          onChange={(event) => setValue("ownerHours", event.target.value)}
+          className="h-11"
+          aria-invalid={fields.ownerHours ? true : undefined}
+          aria-labelledby="intake-label-ownerHours"
+        />
       </IntakeField>
-      <IntakeField label="Budget range for follow-on help (optional)" error={fields.budgetRange}>
+      <IntakeField label="Budget range for follow-on help (optional)" fieldKey="budgetRange" error={fields.budgetRange}>
         <select
           className="h-11 w-full rounded-lg border border-input bg-white px-3 text-sm font-normal"
           value={values.budgetRange}
           onChange={(event) => setValue("budgetRange", event.target.value)}
+          aria-invalid={fields.budgetRange ? true : undefined}
+          aria-labelledby="intake-label-budgetRange"
         >
           <option value="">Leave blank</option>
           {BUDGET_OPTIONS.map((option) => (
@@ -394,8 +557,13 @@ export function RemainingIntakeFields({
           ))}
         </select>
       </IntakeField>
-      <IntakeField label="Anything else we should know? (optional)" error={fields.anythingElse}>
-        <Textarea value={values.anythingElse} onChange={(event) => setValue("anythingElse", event.target.value)} />
+      <IntakeField label="Anything else we should know? (optional)" fieldKey="anythingElse" error={fields.anythingElse}>
+        <Textarea
+          value={values.anythingElse}
+          onChange={(event) => setValue("anythingElse", event.target.value)}
+          aria-invalid={fields.anythingElse ? true : undefined}
+          aria-labelledby="intake-label-anythingElse"
+        />
       </IntakeField>
     </div>
   );

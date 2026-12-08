@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { PreBookIntakeFields } from "@/components/consult-intake-fields";
+import { PreBookIntakeFields, focusFirstIntakeFieldError } from "@/components/consult-intake-fields";
 import { ConsultRemainingIntake } from "@/components/consult-remaining-intake";
 import { buttonVariants } from "@/components/ui/button";
 import { emptyIntake, validatePreBookIntake, type IntakeAnswers, type IntakeField } from "@/lib/consult-intake";
@@ -143,25 +143,13 @@ export function ConsultBooking({
     setIntakeFields((current) => ({ ...current, [key]: undefined }));
   }
 
-  function focusFirstIntakeError(fields: Partial<Record<IntakeField, string>>) {
-    for (const key of PREBOOK_INTAKE_FIELDS) {
-      if (!fields[key]) continue;
-      const root = document.querySelector(`[data-intake-field="${key}"]`);
-      if (!root) continue;
-      root.scrollIntoView({ behavior: "smooth", block: "center" });
-      const focusable = root.querySelector<HTMLElement>("input, textarea, select, button[type='button']");
-      focusable?.focus();
-      break;
-    }
-  }
-
   async function confirmBooking() {
     if (!selected) return;
     const validated = validatePreBookIntake(intakeValues);
     if (!validated.ok) {
       setIntakeFields(validated.fields);
       setError("");
-      focusFirstIntakeError(validated.fields);
+      focusFirstIntakeFieldError(validated.fields, PREBOOK_INTAKE_FIELDS);
       return;
     }
     setBooking("sending");
@@ -190,7 +178,9 @@ export function ConsultBooking({
       if (!response.ok || !body.ok) {
         setBooking("idle");
         setError(body.error || "We could not book that time.");
-        setIntakeFields(body.fields ?? {});
+        const nextFields = body.fields ?? {};
+        setIntakeFields(nextFields);
+        focusFirstIntakeFieldError(nextFields, PREBOOK_INTAKE_FIELDS);
         return;
       }
       const start = body.bookingStart ?? selected;

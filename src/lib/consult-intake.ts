@@ -13,6 +13,29 @@ export const BUDGET_OPTIONS = [
 export const YES_NO_UNSURE = ["yes", "no", "unsure"] as const;
 export const YES_NO = ["yes", "no"] as const;
 
+/** Stored when a client skips a conditional follow-up (e.g. handbook last updated). */
+export const INTAKE_SKIPPED_ANSWER = "Skipped";
+
+export function isSkippedIntakeAnswer(value: string): boolean {
+  return text(value).toLowerCase() === INTAKE_SKIPPED_ANSWER.toLowerCase();
+}
+
+function handbookFollowUpLabel(answers: IntakeAnswers): string {
+  if (answers.handbook !== "yes") {
+    return answers.handbook === "no" ? "No" : "Not sure";
+  }
+  if (isSkippedIntakeAnswer(answers.handbookUpdated)) return "Yes (last updated: Skipped)";
+  return `Yes, last updated ${answers.handbookUpdated}`;
+}
+
+function jobDescriptionsFollowUpLabel(answers: IntakeAnswers): string {
+  if (answers.jobDescriptions !== "yes") {
+    return answers.jobDescriptions === "no" ? "No" : "Not sure";
+  }
+  if (isSkippedIntakeAnswer(answers.jobDescriptionsCurrent)) return "Yes (current: Skipped)";
+  return `Yes. Current: ${answers.jobDescriptionsCurrent}`;
+}
+
 export type YesNoUnsure = (typeof YES_NO_UNSURE)[number];
 export type YesNo = (typeof YES_NO)[number];
 
@@ -299,8 +322,11 @@ export function validateIntake(
     value.handbook = handbook as YesNoUnsure;
   }
   value.handbookUpdated = text(source.handbookUpdated).slice(0, 200);
+  if (isSkippedIntakeAnswer(value.handbookUpdated)) {
+    value.handbookUpdated = INTAKE_SKIPPED_ANSWER;
+  }
   if (value.handbook === "yes" && !value.handbookUpdated) {
-    fields.handbookUpdated = "Enter when the handbook was last updated.";
+    fields.handbookUpdated = "Enter when the handbook was last updated, or tap Skip.";
   }
 
   const jobDescriptions = text(source.jobDescriptions);
@@ -310,8 +336,11 @@ export function validateIntake(
     value.jobDescriptions = jobDescriptions as YesNoUnsure;
   }
   value.jobDescriptionsCurrent = text(source.jobDescriptionsCurrent).slice(0, 200);
+  if (isSkippedIntakeAnswer(value.jobDescriptionsCurrent)) {
+    value.jobDescriptionsCurrent = INTAKE_SKIPPED_ANSWER;
+  }
   if (value.jobDescriptions === "yes" && !value.jobDescriptionsCurrent) {
-    fields.jobDescriptionsCurrent = "Say whether the job descriptions are current.";
+    fields.jobDescriptionsCurrent = "Say whether the job descriptions are current, or tap Skip.";
   }
 
   value.oneOnOneCadence = requireText(fields, source, "oneOnOneCadence", "the 1:1 cadence", 200);
@@ -383,18 +412,8 @@ export function sampleIntake(overrides: Partial<IntakeAnswers> = {}): IntakeAnsw
 }
 
 export function intakeSummary(answers: IntakeAnswers): string {
-  const handbook =
-    answers.handbook === "yes"
-      ? `Yes, last updated ${answers.handbookUpdated}`
-      : answers.handbook === "no"
-        ? "No"
-        : "Not sure";
-  const descriptions =
-    answers.jobDescriptions === "yes"
-      ? `Yes. Current: ${answers.jobDescriptionsCurrent}`
-      : answers.jobDescriptions === "no"
-        ? "No"
-        : "Not sure";
+  const handbook = handbookFollowUpLabel(answers);
+  const descriptions = jobDescriptionsFollowUpLabel(answers);
   return [
     `Legal name: ${answers.legalName}`,
     planDocWebsiteDisplayLine(answers),

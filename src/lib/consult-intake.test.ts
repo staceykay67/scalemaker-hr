@@ -72,4 +72,27 @@ describe("consult intake validation", () => {
     const result = validateIntake(sampleIntake({ budgetRange: "", anythingElse: "" }));
     assert.equal(result.ok, true);
   });
+
+  it("accepts a skipped handbook last-updated answer and summarizes it clearly", () => {
+    const result = validateIntake(
+      sampleIntake({ handbook: "yes", handbookUpdated: "Skipped" })
+    );
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.equal(result.value.handbookUpdated, "Skipped");
+    assert.match(intakeSummary(result.value), /Handbook: Yes \(last updated: Skipped\)/);
+  });
+
+  it("accepts a skipped job-descriptions follow-up and summarizes it clearly", () => {
+    const result = validateIntake(
+      sampleIntake({
+        jobDescriptions: "yes",
+        jobDescriptionsCurrent: "skipped",
+      })
+    );
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.equal(result.value.jobDescriptionsCurrent, "Skipped");
+    assert.match(intakeSummary(result.value), /Job descriptions: Yes \(current: Skipped\)/);
+  });
 });

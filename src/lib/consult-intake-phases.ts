@@ -28,6 +28,25 @@ export const PREBOOK_INTAKE_FIELDS = [
 
 export type PrebookIntakeField = (typeof PREBOOK_INTAKE_FIELDS)[number];
 
+/** Remaining-intake fields in display order (for scroll-to-error). */
+export const REMAINING_INTAKE_FIELD_ORDER = [
+  "tools",
+  "turnover",
+  "turnoverRoles",
+  "openRoles",
+  "hiringPlans",
+  "handbook",
+  "handbookUpdated",
+  "jobDescriptions",
+  "jobDescriptionsCurrent",
+  "oneOnOneCadence",
+  "reviewCadence",
+  "owners",
+  "ownerHours",
+  "budgetRange",
+  "anythingElse",
+] as const satisfies readonly IntakeField[];
+
 /** Optional on the booking page; everything else in PREBOOK_INTAKE_FIELDS is required server-side. */
 export const PREBOOK_OPTIONAL_INTAKE_FIELDS = ["website", "sizeFromAssessment"] as const satisfies readonly PrebookIntakeField[];
 
