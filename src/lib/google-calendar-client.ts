@@ -197,6 +197,70 @@ export type CreatedCalendarEvent = {
   hangoutLink?: string;
 };
 
+export type MockCalendarEvent = {
+  id: string;
+  summary: string;
+  description: string;
+  start: string;
+  end: string;
+  status: "confirmed" | "cancelled";
+  attendees: string[];
+  visibility: "default" | "private";
+  extendedProperties?: { private?: Record<string, string> };
+  hangoutLink?: string;
+  sendUpdates: "all" | "none";
+};
+
+const mockEvents = new Map<string, MockCalendarEvent>();
+
+export function resetMockGoogleCalendarForTests(): void {
+  mockEvents.clear();
+}
+
+export function seedMockGoogleCalendarEvent(event: MockCalendarEvent): void {
+  mockEvents.set(event.id, event);
+}
+
+export function listMockGoogleCalendarEvents(): MockCalendarEvent[] {
+  return [...mockEvents.values()];
+}
+
+export function readMockGoogleCalendarEvent(id: string): MockCalendarEvent | undefined {
+  return mockEvents.get(id);
+}
+
+export function mutateMockGoogleCalendarEvent(id: string, patch: Partial<MockCalendarEvent>): void {
+  const existing = mockEvents.get(id);
+  if (!existing) throw new Error(`Mock calendar event ${id} was not found.`);
+  mockEvents.set(id, { ...existing, ...patch, id: existing.id });
+}
+
+export type GoogleCalendarEventView = {
+  id: string;
+  status: "confirmed" | "cancelled" | "tentative";
+  summary: string;
+  description: string;
+  start: string | null;
+  end: string | null;
+  visibility: string;
+  attendees: string[];
+  privateProperties: Record<string, string>;
+};
+
+function viewFromMock(event: MockCalendarEvent): GoogleCalendarEventView {
+  return {
+    id: event.id,
+    status: event.status,
+    summary: event.summary,
+    description: event.description,
+    start: event.start,
+    end: event.end,
+    visibility: event.visibility,
+    attendees: event.attendees,
+    privateProperties: event.extendedProperties?.private ?? {},
+  };
+}
+
 export async function createConsultCalendarEvent(input: {
   start: string;
   end: string;
@@ -206,10 +270,23 @@ export async function createConsultCalendarEvent(input: {
 }): Promise<CreatedCalendarEvent> {
   if (googleCalendarMockEnabled()) {
     const id = `mock-event-${input.start}`;
+    const hangoutLink = "https://meet.google.com/mock-consult";
+    mockEvents.set(id, {
+      id,
+      summary: input.summary,
+      description: input.description,
+      start: input.start,
+      end: input.end,
+      status: "confirmed",
+      attendees: [input.attendeeEmail],
+      visibility: "default",
+      hangoutLink,
+      sendUpdates: "all",
+    });
     return {
       id,
       htmlLink: "https://calendar.google.com/mock",
-      hangoutLink: "https://meet.google.com/mock-consult",
+      hangoutLink,
     };
   }
   return withAccessToken(async (token, calendarId) => {
@@ -278,6 +355,201 @@ export async function patchConsultCalendarEventPlanDocLink(input: {
     const patched = (await patchResponse.json()) as { error?: { message?: string } };
     if (!patchResponse.ok) {
       throw new Error(patched.error?.message ?? "Could not update calendar event.");
+    }
+  });
+}
+
+export async function createPrepCalendarEvent(input: {
+  start: string;
+  end: string;
+  summary: string;
+  description: string;
+  assessmentId: string;
+}): Promise<CreatedCalendarEvent> {
+  const assessmentId = input.assessmentId.trim();
+  if (googleCalendarMockEnabled()) {
+    const id = `mock-prep-${assessmentId}`;
+    mockEvents.set(id, {
+      id,
+      summary: input.summary,
+      description: input.description,
+      start: input.start,
+      end: input.end,
+      status: "confirmed",
+      attendees: [],
+      visibility: "private",
+      extendedProperties: {
+        private: { consultId: assessmentId, assessmentId },
+      },
+      sendUpdates: "none",
+    });
+    return { id, htmlLink: "https://calendar.google.com/mock-prep" };
+  }
+  return withAccessToken(async (token, calendarId) => {
+    const response = await fetch(
+      `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events?sendUpdates=none`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          summary: input.summary,
+          description: input.description,
+          start: { dateTime: input.start },
+          end: { dateTime: input.end },
+          visibility: "private",
+          extendedProperties: {
+            private: { consultId: assessmentId, assessmentId },
+          },
+        }),
+      }
+    );
+    const json = (await response.json()) as CreatedCalendarEvent & { error?: { message?: string } };
+    if (!response.ok || !json.id) {
+      throw new Error(json.error?.message ?? "Could not create the prep calendar event.");
+    }
+    return json;
+  });
+}
+
+function eventViewFromGoogle(json: {
+  id?: string;
+  status?: string;
+  summary?: string;
+  description?: string;
+  visibility?: string;
+  start?: { dateTime?: string; date?: string };
+  end?: { dateTime?: string; date?: string };
+  attendees?: Array<{ email?: string }>;
+  extendedProperties?: { private?: Record<string, string> };
+}): GoogleCalendarEventView | null {
+  if (!json.id) return null;
+  const status = json.status === "cancelled" || json.status === "tentative" ? json.status : "confirmed";
+  return {
+    id: json.id,
+    status,
+    summary: json.summary ?? "",
+    description: json.description ?? "",
+    start: json.start?.dateTime ?? json.start?.date ?? null,
+    end: json.end?.dateTime ?? json.end?.date ?? null,
+    visibility: json.visibility ?? "default",
+    attendees: (json.attendees ?? []).map((attendee) => attendee.email ?? "").filter(Boolean),
+    privateProperties: json.extendedProperties?.private ?? {},
+  };
+}
+
+export async function getCalendarEvent(eventId: string): Promise<GoogleCalendarEventView | null> {
+  const id = eventId.trim();
+  if (!id) return null;
+  if (googleCalendarMockEnabled()) {
+    const event = mockEvents.get(id);
+    return event ? viewFromMock(event) : null;
+  }
+  return withAccessToken(async (token, calendarId) => {
+    const response = await fetch(
+      `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(id)}?fields=id,status,summary,description,start,end,visibility,attendees,extendedProperties`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+    if (response.status === 404 || response.status === 410) return null;
+    const json = (await response.json()) as { error?: { message?: string } } & Parameters<
+      typeof eventViewFromGoogle
+    >[0];
+    if (!response.ok) {
+      throw new Error(json.error?.message ?? "Could not load calendar event.");
+    }
+    return eventViewFromGoogle(json);
+  });
+}
+
+export async function patchCalendarEventTimes(input: {
+  eventId: string;
+  start: string;
+  end: string;
+}): Promise<void> {
+  const eventId = input.eventId.trim();
+  if (!eventId) throw new Error("Calendar event id is required.");
+  if (googleCalendarMockEnabled()) {
+    mutateMockGoogleCalendarEvent(eventId, { start: input.start, end: input.end });
+    return;
+  }
+  await withAccessToken(async (token, calendarId) => {
+    const response = await fetch(
+      `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(eventId)}?sendUpdates=none`,
+      {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          start: { dateTime: input.start },
+          end: { dateTime: input.end },
+        }),
+      }
+    );
+    const json = (await response.json()) as { error?: { message?: string } };
+    if (!response.ok) {
+      throw new Error(json.error?.message ?? "Could not move calendar event.");
+    }
+  });
+}
+
+export async function patchCalendarEventDescription(input: {
+  eventId: string;
+  description: string;
+}): Promise<void> {
+  const eventId = input.eventId.trim();
+  if (!eventId) throw new Error("Calendar event id is required.");
+  if (googleCalendarMockEnabled()) {
+    mutateMockGoogleCalendarEvent(eventId, { description: input.description });
+    return;
+  }
+  await withAccessToken(async (token, calendarId) => {
+    const response = await fetch(
+      `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(eventId)}?sendUpdates=none`,
+      {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ description: input.description }),
+      }
+    );
+    const json = (await response.json()) as { error?: { message?: string } };
+    if (!response.ok) {
+      throw new Error(json.error?.message ?? "Could not update calendar event description.");
+    }
+  });
+}
+
+export async function deleteCalendarEvent(eventId: string): Promise<void> {
+  const id = eventId.trim();
+  if (!id) return;
+  if (googleCalendarMockEnabled()) {
+    mockEvents.delete(id);
+    return;
+  }
+  await withAccessToken(async (token, calendarId) => {
+    const response = await fetch(
+      `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(id)}?sendUpdates=none`,
+      {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      }
+    );
+    if (response.status === 404 || response.status === 410 || response.status === 204) return;
+    if (!response.ok) {
+      let message = "Could not delete calendar event.";
+      try {
+        const json = (await response.json()) as { error?: { message?: string } };
+        if (json.error?.message) message = json.error.message;
+      } catch {
+        // Empty delete bodies are normal.
+      }
+      throw new Error(message);
     }
   });
 }

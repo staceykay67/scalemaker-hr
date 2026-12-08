@@ -5,6 +5,7 @@ import { getConsultStore } from "@/lib/consult-store";
 import type { UnreadableWebsite } from "@/lib/consult-unreadable-website";
 import { logPlanDraft, preparePlanDraft } from "@/lib/plan-draft";
 import { syncConsultPlanGoogleDoc } from "@/lib/consult-plan-google-doc";
+import { patchConsultCalendarEventPlanDocLink } from "@/lib/google-calendar-client";
 import { type PlanDraftEmailStage, planDraftCompanyName, sendPlanDraftToStacey } from "@/lib/plan-mail";
 import { quotePlanAreas } from "@/lib/plan-pricing";
 
@@ -90,9 +91,20 @@ export async function runIntakeNotifyAndDraft(input: {
     planDocUrl = synced?.url ?? planDocUrl;
   }
 
-  if (draft.draft) {
+  const stage = input.planDraftStage ?? "booking";
+  if (stage === "complete" && planDocUrl && record.prepEventId) {
     try {
-      const stage = input.planDraftStage ?? "booking";
+      await patchConsultCalendarEventPlanDocLink({
+        eventId: record.prepEventId,
+        docUrl: planDocUrl,
+      });
+    } catch {
+      console.warn("Prep calendar event was not updated with the plan draft link.");
+    }
+  }
+
+  if (draft.draft && stage === "complete") {
+    try {
       const mailed = await sendPlanDraftToStacey({
         assessmentId: record.assessmentId,
         customerEmail: record.email,
@@ -101,7 +113,7 @@ export async function runIntakeNotifyAndDraft(input: {
         stage,
         companyName: planDraftCompanyName(answers, record.customerName),
         unreadableWebsite: draft.unreadableWebsite ?? null,
-        answers: stage === "complete" ? answers : undefined,
+        answers,
       });
       if (mailed.ok) {
         draft.note = "A plan draft was emailed to Stacey only.";

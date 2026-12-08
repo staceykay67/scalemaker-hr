@@ -13,6 +13,7 @@ export type ConsultRecord = {
   bookedAt: string | null;
   bookingStart: string | null;
   bookingEventId: string | null;
+  prepEventId: string | null;
   intake: IntakeAnswers | null;
   intakeCompleteAt: string | null;
   intakeResumeToken: string | null;
@@ -55,7 +56,11 @@ export interface ConsultStore {
     assessmentId: string;
     bookingStart: string;
     bookingEventId: string;
+    prepEventId?: string | null;
   }): Promise<{ record: ConsultRecord | null; booked: boolean }>;
+  savePrepEventId(assessmentId: string, prepEventId: string | null): Promise<ConsultRecord | null>;
+  updateBookingStart(assessmentId: string, bookingStart: string): Promise<ConsultRecord | null>;
+  listBookedWithCalendarEvent(): Promise<ConsultRecord[]>;
   saveIntake(
     assessmentId: string,
     intake: IntakeAnswers,
@@ -84,6 +89,7 @@ function intakeMeta(existing?: Partial<ConsultRecord>) {
     intakeReminder72hSentAt: existing?.intakeReminder72hSentAt ?? null,
     intakeReminder24hSentAt: existing?.intakeReminder24hSentAt ?? null,
     planGoogleDocId: existing?.planGoogleDocId ?? null,
+    prepEventId: existing?.prepEventId ?? null,
     websiteUnreadableUrl: existing?.websiteUnreadableUrl ?? null,
     websiteUnreadableReason: existing?.websiteUnreadableReason ?? null,
   };
@@ -166,6 +172,7 @@ export class MemoryConsultStore implements ConsultStore {
     assessmentId: string;
     bookingStart: string;
     bookingEventId: string;
+    prepEventId?: string | null;
   }): Promise<{ record: ConsultRecord | null; booked: boolean }> {
     const existing = this.byAssessment.get(input.assessmentId);
     if (!existing?.paidAt) return { record: null, booked: false };
@@ -177,10 +184,41 @@ export class MemoryConsultStore implements ConsultStore {
       bookedAt: new Date().toISOString(),
       bookingStart: input.bookingStart,
       bookingEventId: input.bookingEventId,
+      prepEventId: input.prepEventId ?? null,
       updatedAt: new Date().toISOString(),
     };
     this.save(record);
     return { record, booked: true };
+  }
+
+  async savePrepEventId(assessmentId: string, prepEventId: string | null): Promise<ConsultRecord | null> {
+    const existing = this.byAssessment.get(assessmentId);
+    if (!existing?.paidAt) return null;
+    const record: ConsultRecord = {
+      ...existing,
+      prepEventId: prepEventId?.trim() || null,
+      updatedAt: new Date().toISOString(),
+    };
+    this.save(record);
+    return record;
+  }
+
+  async updateBookingStart(assessmentId: string, bookingStart: string): Promise<ConsultRecord | null> {
+    const existing = this.byAssessment.get(assessmentId);
+    if (!existing?.bookedAt) return null;
+    const record: ConsultRecord = {
+      ...existing,
+      bookingStart,
+      updatedAt: new Date().toISOString(),
+    };
+    this.save(record);
+    return record;
+  }
+
+  async listBookedWithCalendarEvent(): Promise<ConsultRecord[]> {
+    return [...this.byAssessment.values()].filter((record) =>
+      Boolean(record.paidAt && record.bookedAt && record.bookingEventId)
+    );
   }
 
   async saveIntake(
@@ -293,6 +331,7 @@ type ConsultRow = {
   booked_at: Date | string | null;
   booking_start: Date | string | null;
   booking_event_id: string | null;
+  prep_event_id?: string | null;
   intake: IntakeAnswers | string | null;
   intake_complete_at: Date | string | null;
   intake_resume_token: string | null;
@@ -336,6 +375,7 @@ function mapRow(row: ConsultRow): ConsultRecord {
     bookedAt: iso(row.booked_at),
     bookingStart: iso(row.booking_start),
     bookingEventId: row.booking_event_id,
+    prepEventId: row.prep_event_id ?? null,
     intake: readIntake(row.intake),
     intakeCompleteAt: iso(row.intake_complete_at),
     intakeResumeToken: row.intake_resume_token,
@@ -366,6 +406,7 @@ function isPgMissingColumn(error: unknown): boolean {
 export class PostgresConsultStore implements ConsultStore {
   private pool: Pool;
   private followUpColumnsReady: boolean | null = null;
+  private prepEventColumnReady: boolean | null = null;
 
   constructor(connectionString: string) {
     this.pool = new Pool({
@@ -391,6 +432,21 @@ export class PostgresConsultStore implements ConsultStore {
       }
     }
     return this.followUpColumnsReady;
+  }
+
+  private async prepEventColumnAvailable(): Promise<boolean> {
+    if (this.prepEventColumnReady !== null) return this.prepEventColumnReady;
+    try {
+      await this.pool.query(`SELECT prep_event_id FROM consults WHERE false`);
+      this.prepEventColumnReady = true;
+    } catch (error) {
+      if (isPgMissingColumn(error)) {
+        this.prepEventColumnReady = false;
+      } else {
+        throw error;
+      }
+    }
+    return this.prepEventColumnReady;
   }
 
   async upsertPending(input: PendingConsult): Promise<ConsultRecord> {
@@ -526,24 +582,76 @@ export class PostgresConsultStore implements ConsultStore {
     assessmentId: string;
     bookingStart: string;
     bookingEventId: string;
+    prepEventId?: string | null;
   }): Promise<{ record: ConsultRecord | null; booked: boolean }> {
+    const withPrep = await this.prepEventColumnAvailable();
     const result = await this.pool.query<ConsultRow>(
-      `UPDATE consults
-       SET booked_at = now(),
-           booking_start = $2::timestamptz,
-           booking_event_id = $3,
-           updated_at = now()
-       WHERE assessment_id = $1
-         AND paid_at IS NOT NULL
-         AND booked_at IS NULL
-       RETURNING *`,
-      [input.assessmentId, input.bookingStart, input.bookingEventId]
+      withPrep
+        ? `UPDATE consults
+           SET booked_at = now(),
+               booking_start = $2::timestamptz,
+               booking_event_id = $3,
+               prep_event_id = $4,
+               updated_at = now()
+           WHERE assessment_id = $1
+             AND paid_at IS NOT NULL
+             AND booked_at IS NULL
+           RETURNING *`
+        : `UPDATE consults
+           SET booked_at = now(),
+               booking_start = $2::timestamptz,
+               booking_event_id = $3,
+               updated_at = now()
+           WHERE assessment_id = $1
+             AND paid_at IS NOT NULL
+             AND booked_at IS NULL
+           RETURNING *`,
+      withPrep
+        ? [input.assessmentId, input.bookingStart, input.bookingEventId, input.prepEventId ?? null]
+        : [input.assessmentId, input.bookingStart, input.bookingEventId]
     );
     if (!result.rows[0]) {
       const existing = await this.getByAssessmentId(input.assessmentId);
       return { record: existing, booked: false };
     }
     return { record: mapRow(result.rows[0]), booked: true };
+  }
+
+  async savePrepEventId(assessmentId: string, prepEventId: string | null): Promise<ConsultRecord | null> {
+    if (!(await this.prepEventColumnAvailable())) {
+      return this.getByAssessmentId(assessmentId);
+    }
+    const result = await this.pool.query<ConsultRow>(
+      `UPDATE consults
+       SET prep_event_id = $2,
+           updated_at = now()
+       WHERE assessment_id = $1 AND paid_at IS NOT NULL
+       RETURNING *`,
+      [assessmentId, prepEventId?.trim() || null]
+    );
+    return result.rows[0] ? mapRow(result.rows[0]) : null;
+  }
+
+  async updateBookingStart(assessmentId: string, bookingStart: string): Promise<ConsultRecord | null> {
+    const result = await this.pool.query<ConsultRow>(
+      `UPDATE consults
+       SET booking_start = $2::timestamptz,
+           updated_at = now()
+       WHERE assessment_id = $1 AND booked_at IS NOT NULL
+       RETURNING *`,
+      [assessmentId, bookingStart]
+    );
+    return result.rows[0] ? mapRow(result.rows[0]) : null;
+  }
+
+  async listBookedWithCalendarEvent(): Promise<ConsultRecord[]> {
+    const result = await this.pool.query<ConsultRow>(
+      `SELECT * FROM consults
+       WHERE paid_at IS NOT NULL
+         AND booked_at IS NOT NULL
+         AND booking_event_id IS NOT NULL`
+    );
+    return result.rows.map(mapRow);
   }
 
   async saveIntake(

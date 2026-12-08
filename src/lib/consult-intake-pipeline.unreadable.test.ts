@@ -25,6 +25,7 @@ function bookedRecord(partial: Partial<ConsultRecord> = {}): ConsultRecord {
     intakeReminder72hSentAt: null,
     intakeReminder24hSentAt: null,
     planGoogleDocId: null,
+    prepEventId: null,
     websiteUnreadableUrl: null,
     websiteUnreadableReason: null,
     selectedAreas: ["foundation", "leadership"],
