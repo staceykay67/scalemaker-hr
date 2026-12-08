@@ -3,7 +3,11 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { RemainingIntakeFields } from "@/components/consult-intake-fields";
+import {
+  RemainingIntakeFields,
+  focusFirstIntakeFieldError,
+} from "@/components/consult-intake-fields";
+import { REMAINING_INTAKE_FIELD_ORDER } from "@/lib/consult-intake-phases";
 import { emptyIntake, type IntakeAnswers, type IntakeField } from "@/lib/consult-intake";
 import { followUpPathForToken } from "@/lib/consult-resume";
 import { mappedToolsSummary } from "@/lib/systems-score";
@@ -83,7 +87,9 @@ export function ConsultRemainingIntake({
       if (!response.ok || !body.ok) {
         setStatus("error");
         setError(body.error || "We could not send your answers. Please try again.");
-        setFields(body.fields ?? {});
+        const nextFields = body.fields ?? {};
+        setFields(nextFields);
+        focusFirstIntakeFieldError(nextFields, REMAINING_INTAKE_FIELD_ORDER);
         return;
       }
       setStatus("sent");
