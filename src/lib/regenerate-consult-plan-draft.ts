@@ -92,9 +92,9 @@ export async function regenerateConsultPlanDraft(
     return { ok: false, step: "sync", error: "Plan Google Doc id was not saved." };
   }
 
-  const eventId = refreshed.bookingEventId?.trim() ?? "";
+  const eventId = refreshed.prepEventId?.trim() ?? "";
   if (!eventId) {
-    return { ok: false, step: "calendar", error: "Booking calendar event is missing." };
+    return { ok: false, step: "calendar", error: "Prep calendar event is missing." };
   }
 
   try {

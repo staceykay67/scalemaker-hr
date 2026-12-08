@@ -24,6 +24,7 @@ async function eligibleRecord(): Promise<ConsultRecord> {
     assessmentId,
     bookingStart: new Date("2026-12-10T18:00:00.000Z").toISOString(),
     bookingEventId: "evt_regen_1",
+    prepEventId: "prep_regen_1",
   });
   assert.ok(booked.record);
   return booked.record;
@@ -61,7 +62,8 @@ describe("regenerateConsultPlanDraft", () => {
       },
       patchCalendar: async (input) => {
         order.push("calendar");
-        assert.equal(input.eventId, record.bookingEventId);
+        assert.equal(input.eventId, "prep_regen_1");
+        assert.notEqual(input.eventId, record.bookingEventId);
         assert.match(input.docUrl, /doc_regen_1/);
       },
       sendDraft: async (input) => {

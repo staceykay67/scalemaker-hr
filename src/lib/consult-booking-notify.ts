@@ -7,6 +7,7 @@ import { RESULTS_FROM } from "@/lib/results-email";
 import { sendResendEmail } from "@/lib/resend";
 import { CONTACT_EMAIL } from "@/lib/site-contact";
 
+/** Not sent when a walkthrough is booked. The client calendar invite is the notice. */
 export function staceyConsultBookedMessage(record: ConsultRecord): {
   to: string[];
   subject: string;

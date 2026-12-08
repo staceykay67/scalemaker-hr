@@ -1,16 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { loadPaidConsultForBooking } from "@/lib/consult-booking-access";
 import { filterSlotsByBusy, generateCandidateSlots } from "@/lib/consult-booking-slots";
-import { sendStaceyConsultBookedNotice } from "@/lib/consult-booking-notify";
 import { generateConsultPlanDraft, runIntakeNotifyAndDraft } from "@/lib/consult-intake-pipeline";
-import { calendarPlanDocLine } from "@/lib/consult-plan-doc-format";
 import { syncConsultPlanGoogleDoc } from "@/lib/consult-plan-google-doc";
 import { mergeIntake } from "@/lib/consult-intake-phases";
 import { validatePreBookIntake } from "@/lib/consult-intake";
+import { clientWalkthroughDescription, prepCompanyName, prepEventDescription, prepEventTitle } from "@/lib/consult-prep-event";
 import { formatAreaList } from "@/lib/plan-pricing";
 import { getConsultStore } from "@/lib/consult-store";
 import {
   createConsultCalendarEvent,
+  createPrepCalendarEvent,
   isGoogleCalendarConnected,
   queryFreeBusy,
 } from "@/lib/google-calendar-client";
@@ -120,20 +120,19 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  const areaList = formatAreaList(quote.areaNames);
+  const eventStart = new Date(start).toISOString();
   const summary = `Scalemaker HR walkthrough - ${recordForBooking.customerName || recordForBooking.email}`;
-  const description = [
-    `Assessment ID: ${recordForBooking.assessmentId}`,
-    `Areas: ${formatAreaList(quote.areaNames)}`,
-    `${quote.callLabel} walkthrough`,
-    calendarPlanDocLine(planDocUrl),
-  ]
-    .filter(Boolean)
-    .join("\n");
+  const description = clientWalkthroughDescription({
+    assessmentId: recordForBooking.assessmentId,
+    areaList,
+    callLabel: quote.callLabel,
+  });
 
   let eventId: string;
   try {
     const created = await createConsultCalendarEvent({
-      start: new Date(start).toISOString(),
+      start: eventStart,
       end,
       summary,
       description,
@@ -147,10 +146,28 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  let prepEventId: string | null = null;
+  try {
+    const prep = await createPrepCalendarEvent({
+      start: eventStart,
+      end,
+      summary: prepEventTitle(prepCompanyName(recordForBooking, mergedIntake), areaList),
+      description: prepEventDescription({
+        assessmentId: recordForBooking.assessmentId,
+        planDocUrl,
+      }),
+      assessmentId: recordForBooking.assessmentId,
+    });
+    prepEventId = prep.id;
+  } catch {
+    console.warn("Prep calendar event was not created.");
+  }
+
   const booked = await store.bookConsult({
     assessmentId: working.assessmentId,
-    bookingStart: new Date(start).toISOString(),
+    bookingStart: eventStart,
     bookingEventId: eventId,
+    prepEventId,
   });
 
   if (!booked.record) {
@@ -164,12 +181,6 @@ export async function POST(request: NextRequest) {
       bookingStart: booked.record.bookingStart,
       followUpToken: booked.record.intakeResumeToken,
     });
-  }
-
-  try {
-    await sendStaceyConsultBookedNotice(booked.record);
-  } catch {
-    // Booking succeeded; notification failure should not block the client.
   }
 
   const notify = await runIntakeNotifyAndDraft({
