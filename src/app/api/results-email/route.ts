@@ -4,7 +4,8 @@ import {
   finishResultsEmail,
   publicResultsEmailError,
 } from "@/lib/results-email-guard";
-import { deliverProspectEmail, prospectEmailForLead, RESULTS_UNAVAILABLE } from "@/lib/results-email";
+import { deliverProspectEmail, renderProspectResultsEmail, RESULTS_UNAVAILABLE } from "@/lib/results-email";
+import { scoreAssessment } from "@/lib/scoring";
 import { saveResultsRecord } from "@/lib/results-record";
 
 export const runtime = "nodejs";
@@ -87,18 +88,25 @@ export async function POST(request: NextRequest) {
     }
 
     const lastName = typeof contact.lastName === "string" ? contact.lastName : "";
-    const message = prospectEmailForLead({
+    const origin = request.nextUrl.origin;
+    const scores = scoreAssessment(likert, risks);
+    const message = renderProspectResultsEmail({
       firstName,
       lastName,
       email,
       assessmentId: submissionId,
-      origin: request.nextUrl.origin,
-      likert,
-      risks,
+      origin,
+      scores,
     });
 
     try {
-      const result = await deliverProspectEmail(message, email);
+      const result = await deliverProspectEmail(message, email, fetch, {
+        scores,
+        firstName,
+        lastName,
+        origin,
+        assessmentId: submissionId,
+      });
       if (!result.ok) {
         const finished = await finishResultsEmail(submissionId, "failed");
         return NextResponse.json(

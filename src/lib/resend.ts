@@ -1,3 +1,9 @@
+export type ResendAttachment = {
+  filename: string;
+  content: string;
+  content_type?: string;
+};
+
 export type ResendMessage = {
   from: string;
   to: string[];
@@ -5,6 +11,7 @@ export type ResendMessage = {
   subject: string;
   html: string;
   text: string;
+  attachments?: ResendAttachment[];
 };
 
 export async function sendResendEmail(
@@ -24,6 +31,7 @@ export async function sendResendEmail(
     text: message.text,
   };
   if (message.replyTo) body.reply_to = message.replyTo;
+  if (message.attachments?.length) body.attachments = message.attachments;
 
   const response = await fetchImpl("https://api.resend.com/emails", {
     method: "POST",

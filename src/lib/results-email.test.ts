@@ -6,8 +6,13 @@ import {
   finishResultsEmail,
   resetResultsEmailGuard,
 } from "@/lib/results-email-guard";
-import { deliverProspectEmail, renderProspectResultsEmail } from "@/lib/results-email";
-import { PLAN_EMAIL_LINK_LABEL } from "@/lib/plan-pricing";
+import {
+  deliverProspectEmail,
+  renderProspectResultsEmail,
+  withOutlineAttachmentNote,
+} from "@/lib/results-email";
+import { OUTLINE_ATTACHMENT_NOTE } from "@/lib/plan-outline";
+import { PLAN_EMAIL_LINK_LABEL, PLAN_OFFER_HEADING } from "@/lib/plan-pricing";
 import { RESULTS_CAVEAT, scoreAssessment } from "@/lib/scoring";
 import { CONTACT_EMAIL } from "@/lib/site-contact";
 
@@ -102,6 +107,113 @@ describe("prospect results email", () => {
     assert.equal(result.ok, false);
     assert.equal(result.skipped, "missing-key");
     assert.match(notes.join("\n"), /RESEND_API_KEY is not set/);
+  });
+
+  it("places the outline note next to the plan offer", () => {
+    const email = renderProspectResultsEmail({
+      firstName: "Jordan",
+      scores: scoreAssessment(fill("agree"), []),
+    });
+    assert.equal(email.text.includes(OUTLINE_ATTACHMENT_NOTE), false);
+    const withNote = withOutlineAttachmentNote(email);
+    const idxNote = withNote.text.indexOf(OUTLINE_ATTACHMENT_NOTE);
+    const idxOffer = withNote.text.indexOf(PLAN_OFFER_HEADING);
+    assert.ok(idxNote >= 0 && idxOffer > idxNote);
+    assert.match(withNote.html, /Attached is a short outline of your 90-day plan/);
+  });
+
+  it("attaches the outline PDF on a scored results email", async () => {
+    const previous = process.env.RESEND_API_KEY;
+    process.env.RESEND_API_KEY = "test-key";
+    const sent: Array<Record<string, unknown>> = [];
+    const scores = scoreAssessment(fill("agree"), []);
+    const email = renderProspectResultsEmail({ firstName: "Jordan", lastName: "Lee", scores });
+    const result = await deliverProspectEmail(
+      email,
+      "jordan@example.com",
+      async (_url, init) => {
+        sent.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+        return new Response("{}", { status: 200 });
+      },
+      {
+        scores,
+        firstName: "Jordan",
+        lastName: "Lee",
+        origin: "https://www.scalemakerhr.com",
+        assessmentId: "sub-outline",
+        now: new Date("2026-12-09T18:00:00.000Z"),
+      }
+    );
+    if (previous === undefined) delete process.env.RESEND_API_KEY;
+    else process.env.RESEND_API_KEY = previous;
+    assert.equal(result.ok, true);
+    assert.equal(sent.length, 1);
+    assert.match(String(sent[0].text), /Attached is a short outline of your 90-day plan/);
+    const attachments = sent[0].attachments as Array<{ filename: string; content: string; content_type: string }>;
+    assert.equal(attachments.length, 1);
+    assert.equal(attachments[0].filename, "12.09.2026 Jordan Lee - Plan outline.pdf");
+    assert.equal(attachments[0].content_type, "application/pdf");
+    assert.equal(Buffer.from(attachments[0].content, "base64").subarray(0, 5).toString(), "%PDF-");
+  });
+
+  it("sends the results email without an attachment when PDF generation fails", async () => {
+    const previous = process.env.RESEND_API_KEY;
+    process.env.RESEND_API_KEY = "test-key";
+    const notes: string[] = [];
+    const original = console.error;
+    console.error = (message?: unknown) => {
+      notes.push(String(message));
+    };
+    const sent: Array<Record<string, unknown>> = [];
+    const scores = scoreAssessment(fill("agree"), []);
+    const email = renderProspectResultsEmail({ firstName: "Jordan", scores });
+    const result = await deliverProspectEmail(
+      email,
+      "jordan@example.com",
+      async (_url, init) => {
+        sent.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+        return new Response("{}", { status: 200 });
+      },
+      { scores, firstName: "Jordan" },
+      async () => {
+        throw new Error("renderer exploded");
+      }
+    );
+    console.error = original;
+    if (previous === undefined) delete process.env.RESEND_API_KEY;
+    else process.env.RESEND_API_KEY = previous;
+    assert.equal(result.ok, true);
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].attachments, undefined);
+    assert.equal(String(sent[0].text).includes(OUTLINE_ATTACHMENT_NOTE), false);
+    assert.match(notes.join("\n"), /Plan outline PDF failed/);
+    assert.match(notes.join("\n"), /renderer exploded/);
+  });
+
+  it("does not attach an outline when the overall score is missing", async () => {
+    const previous = process.env.RESEND_API_KEY;
+    process.env.RESEND_API_KEY = "test-key";
+    const sent: Array<Record<string, unknown>> = [];
+    const scores = scoreAssessment(fill("unsure"), []);
+    const email = renderProspectResultsEmail({ firstName: "Jordan", scores });
+    const result = await deliverProspectEmail(
+      email,
+      "jordan@example.com",
+      async (_url, init) => {
+        sent.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+        return new Response("{}", { status: 200 });
+      },
+      { scores, firstName: "Jordan" },
+      async () => {
+        throw new Error("outline builder should not run");
+      }
+    );
+    if (previous === undefined) delete process.env.RESEND_API_KEY;
+    else process.env.RESEND_API_KEY = previous;
+    assert.equal(email.kind, "insufficient");
+    assert.equal(result.ok, true);
+    assert.equal(sent[0].attachments, undefined);
+    assert.equal(String(sent[0].text).includes(OUTLINE_ATTACHMENT_NOTE), false);
   });
 });
 

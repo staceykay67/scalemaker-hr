@@ -4,7 +4,13 @@ import {
   PLAN_OFFER_HEADING,
   scoredPlanOfferText,
 } from "@/lib/plan-pricing";
-import { sendResendEmail } from "@/lib/resend";
+import {
+  OUTLINE_ATTACHMENT_NOTE,
+  planOutlineFromScores,
+  shouldAttachPlanOutline,
+} from "@/lib/plan-outline";
+import { tryBuildPlanOutlineAttachment } from "@/lib/plan-outline-pdf";
+import { sendResendEmail, type ResendAttachment } from "@/lib/resend";
 import {
   DONT_KNOW_LABEL,
   INSUFFICIENT_OVERALL_MESSAGE,
@@ -276,19 +282,67 @@ export function prospectEmailForLead(input: {
   });
 }
 
+export type OutlineEmailContext = {
+  scores: AssessmentScores;
+  firstName?: string;
+  lastName?: string;
+  origin?: string;
+  assessmentId?: string;
+  now?: Date;
+  focusAreaNames?: string[];
+};
+
+export function withOutlineAttachmentNote(email: ProspectEmail): ProspectEmail {
+  if (email.kind !== "results") return email;
+  if (email.text.includes(OUTLINE_ATTACHMENT_NOTE)) return email;
+  const heading = PLAN_OFFER_HEADING;
+  const text = email.text.includes(heading)
+    ? email.text.replace(heading, `${OUTLINE_ATTACHMENT_NOTE}\n\n${heading}`)
+    : `${email.text}\n\n${OUTLINE_ATTACHMENT_NOTE}\n`;
+  const headingHtml = `<p style="font-weight:700;color:#0b422c;">${escapeHtml(heading)}</p>`;
+  const noteHtml = `<p>${escapeHtml(OUTLINE_ATTACHMENT_NOTE)}</p>`;
+  const html = email.html.includes(headingHtml)
+    ? email.html.replace(headingHtml, `${noteHtml}\n${headingHtml}`)
+    : email.html;
+  return { ...email, text, html };
+}
+
 export async function deliverProspectEmail(
   email: ProspectEmail,
   to: string,
-  fetchImpl: typeof fetch = fetch
+  fetchImpl: typeof fetch = fetch,
+  outline?: OutlineEmailContext,
+  buildOutlineAttachment: typeof tryBuildPlanOutlineAttachment = tryBuildPlanOutlineAttachment
 ): Promise<{ ok: boolean; status: number; error?: string; skipped?: "missing-key" }> {
+  let message = email;
+  let attachments: ResendAttachment[] | undefined;
+  if (outline && shouldAttachPlanOutline(outline.scores)) {
+    const plan = planOutlineFromScores(outline);
+    if (plan) {
+      try {
+        const attachment = await buildOutlineAttachment(plan);
+        if (attachment) {
+          attachments = [attachment];
+          message = withOutlineAttachmentNote(email);
+        }
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : String(error);
+        console.error(
+          `Plan outline PDF failed; sending results email without attachment. ${detail}`
+        );
+      }
+    }
+  }
+
   const result = await sendResendEmail(
     {
       from: RESULTS_FROM,
       to: [to],
       replyTo: RESULTS_REPLY_TO,
-      subject: email.subject,
-      html: email.html,
-      text: email.text,
+      subject: message.subject,
+      html: message.html,
+      text: message.text,
+      attachments,
     },
     fetchImpl
   );
