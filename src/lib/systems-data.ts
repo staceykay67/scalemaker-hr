@@ -241,7 +241,7 @@ export const systemsIntro = {
     "This step is optional and takes about 3 minutes. Your score above is already saved. Skip it anytime.",
   privacy:
     "Company-level answers only. Please don't enter passwords, logins, or employee names or details.",
-  helper: "Not sure? Pick \"I don't know.\" We'll cover it on your review call.",
+  helper: "Not sure? Pick \"I don't know.\" You can add more detail on your results page or when you contact us.",
   skip: "Skip for now",
   continue: "See my Systems Score",
   reopen: "Map your HR tools",

@@ -9,7 +9,7 @@ export const HRIS_INTEREST_LABEL =
   "I'm also interested in seeing Scalemaker HRis, your HR platform.";
 
 export const HRIS_INTEREST_HELP =
-  "It's now in early access. If you check this, we'll include a short walkthrough on a sample company in your results review. Unchecked is fine. It doesn't change your results.";
+  "It's now in early access. If you check this, we can include a short walkthrough on a sample company if you book a paid project-plan consult. Unchecked is fine. It doesn't change your results.";
 
 export function contactTopicValue(param: string | undefined): string {
   if (param === HRIS_PILOT_TOPIC || param === "hris") return HRIS_PILOT_TOPIC;
