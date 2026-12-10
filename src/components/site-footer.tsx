@@ -52,6 +52,16 @@ export function SiteFooter() {
             </Link>
           </p>
           <p>
+            <Link href="/coming-next" className="underline-offset-4 hover:underline">
+              Coming next
+            </Link>
+          </p>
+          <p>
+            <Link href="/faq" className="underline-offset-4 hover:underline">
+              FAQ
+            </Link>
+          </p>
+          <p>
             <Link href="/privacy" className="underline-offset-4 hover:underline">
               Privacy Policy
             </Link>
