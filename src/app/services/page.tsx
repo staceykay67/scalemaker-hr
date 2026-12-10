@@ -117,7 +117,7 @@ export default function ServicesPage() {
           </p>
           <div className="mt-6 space-y-3 text-sm leading-relaxed text-muted-foreground">
             <ul className="list-disc space-y-2 pl-5">
-              <li><strong>Two ways to run it.</strong> Basic is free for 90 days, for up to 150 employees, with up to 5 open jobs and payroll CSV export. Document storage is on paid plans. Lite is everything in Basic, plus a full hiring pipeline, document storage, Employee Resources, and people tools for a growing team.</li>
+              <li><strong>Two ways to run it.</strong> Basic comes with a 90-day no charge trial, for up to 150 employees, with up to 5 open jobs and payroll CSV export. Document storage is on paid plans. Lite is everything in Basic, plus a full hiring pipeline, document storage, Employee Resources, and people tools for a growing team.</li>
               <li><strong>Built for everyone who uses it.</strong> Built for the employee who uses it twice a year, not the administrator who uses it twice a day.</li>
               <li><strong>Works with your payroll.</strong> HRis doesn&apos;t run payroll. CSV payroll exports now, API connections to payroll vendors coming.</li>
               <li><strong>Your data is yours.</strong> Export it anytime.</li>
