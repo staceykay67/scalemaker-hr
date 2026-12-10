@@ -178,11 +178,15 @@ export function paymentReceivedLine(quote: PlanQuote): string {
   return `We've received your payment of ${quote.priceLabel} for a 90-day HR project plan covering ${formatAreaList(quote.areaNames)}, including a ${quote.callLabel} walkthrough call.`;
 }
 
+export function scoredPlanOfferLead(areaNameA: string, areaNameB: string): string {
+  return `If you want the full 90-day HR project plan for ${areaNameA} and ${areaNameB}, with detailed step-by-step instructions for implementing it, plus a 60-minute walkthrough call, the fee is $249.`;
+}
+
 export function scoredPlanOfferText(areaNameA: string, areaNameB: string, url: string): string[] {
   return [
     PLAN_OFFER_HEADING,
     "",
-    `If you want a 90-day HR project plan for ${areaNameA} and ${areaNameB}, plus a 60-minute walkthrough call, the fee is $249.`,
+    scoredPlanOfferLead(areaNameA, areaNameB),
     "",
     "You can add a third or fourth area on your results page before you pay.",
     "",

@@ -300,7 +300,7 @@ export function withOutlineAttachmentNote(email: ProspectEmail): ProspectEmail {
     ? email.text.replace(heading, `${OUTLINE_ATTACHMENT_NOTE}\n\n${heading}`)
     : `${email.text}\n\n${OUTLINE_ATTACHMENT_NOTE}\n`;
   const headingHtml = `<p style="font-weight:700;color:#0b422c;">${escapeHtml(heading)}</p>`;
-  const noteHtml = `<p>${escapeHtml(OUTLINE_ATTACHMENT_NOTE)}</p>`;
+  const noteHtml = `<p><strong>${escapeHtml(OUTLINE_ATTACHMENT_NOTE)}</strong></p>`;
   const html = email.html.includes(headingHtml)
     ? email.html.replace(headingHtml, `${noteHtml}\n${headingHtml}`)
     : email.html;

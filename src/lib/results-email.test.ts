@@ -33,7 +33,10 @@ describe("prospect results email", () => {
     assert.match(email.text, new RegExp(RESULTS_CAVEAT.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
     assert.match(email.text, /Don't know \/ not enough information/);
     assert.match(email.html, /80%: Scale Ready/);
-    assert.match(email.text, /If you want a 90-day HR project plan for HR Foundation and Compliance and Leadership and Accountability, plus a 60-minute walkthrough call, the fee is \$249\./);
+    assert.match(
+      email.text,
+      /If you want the full 90-day HR project plan for HR Foundation and Compliance and Leadership and Accountability, with detailed step-by-step instructions for implementing it, plus a 60-minute walkthrough call, the fee is \$249\./
+    );
     assert.match(email.text, /Three areas are \$378, with a 90-minute walkthrough call\./);
     assert.match(email.text, /The plan is \$249 for 2 areas, with a 60-minute walkthrough call\. Three areas are \$378, with a 90-minute walkthrough call\. Four areas are \$449, with a 120-minute walkthrough call\./);
     assert.match(email.text, /The amount you pay is credited toward future HR services with Scalemaker HR, including Fractional HR, if you book within 30 days of your walkthrough call\./);
@@ -119,7 +122,12 @@ describe("prospect results email", () => {
     const idxNote = withNote.text.indexOf(OUTLINE_ATTACHMENT_NOTE);
     const idxOffer = withNote.text.indexOf(PLAN_OFFER_HEADING);
     assert.ok(idxNote >= 0 && idxOffer > idxNote);
-    assert.match(withNote.html, /Attached is a short outline of your 90-day plan/);
+    assert.equal(withNote.text.includes(OUTLINE_ATTACHMENT_NOTE), true);
+    assert.match(
+      withNote.html,
+      /<p><strong>Attached is a short outline of your 90-day plan\.<\/strong><\/p>/
+    );
+    assert.equal(withNote.html.includes(`<p>${OUTLINE_ATTACHMENT_NOTE}</p>`), false);
   });
 
   it("attaches the outline PDF on a scored results email", async () => {
@@ -149,6 +157,10 @@ describe("prospect results email", () => {
     assert.equal(result.ok, true);
     assert.equal(sent.length, 1);
     assert.match(String(sent[0].text), /Attached is a short outline of your 90-day plan/);
+    assert.match(
+      String(sent[0].html),
+      /<p><strong>Attached is a short outline of your 90-day plan\.<\/strong><\/p>/
+    );
     const attachments = sent[0].attachments as Array<{ filename: string; content: string; content_type: string }>;
     assert.equal(attachments.length, 1);
     assert.equal(attachments[0].filename, "12.09.2026 Jordan Lee - Plan outline.pdf");
@@ -186,6 +198,11 @@ describe("prospect results email", () => {
     assert.equal(sent.length, 1);
     assert.equal(sent[0].attachments, undefined);
     assert.equal(String(sent[0].text).includes(OUTLINE_ATTACHMENT_NOTE), false);
+    assert.equal(String(sent[0].html).includes("Attached is a short outline"), false);
+    assert.match(
+      String(sent[0].text),
+      /If you want the full 90-day HR project plan for HR Foundation and Compliance and Leadership and Accountability, with detailed step-by-step instructions for implementing it, plus a 60-minute walkthrough call, the fee is \$249\./
+    );
     assert.match(notes.join("\n"), /Plan outline PDF failed/);
     assert.match(notes.join("\n"), /renderer exploded/);
   });

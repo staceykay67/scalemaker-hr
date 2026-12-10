@@ -7,6 +7,7 @@ import {
   complianceCategoryIds,
   planLineItems,
   quotePlanAreas,
+  scoredPlanOfferLead,
 } from "@/lib/plan-pricing";
 
 describe("plan pricing", () => {
@@ -58,6 +59,15 @@ describe("plan pricing", () => {
       PLAN_CREDIT_PAID,
       "The amount you paid is credited toward future HR services with Scalemaker HR, including Fractional HR, if you book within 30 days of your walkthrough call."
     );
+  });
+
+  it("describes the paid plan as the full plan with step-by-step instructions", () => {
+    assert.equal(
+      scoredPlanOfferLead("Growth and Workforce Readiness", "HR Foundation and Compliance"),
+      "If you want the full 90-day HR project plan for Growth and Workforce Readiness and HR Foundation and Compliance, with detailed step-by-step instructions for implementing it, plus a 60-minute walkthrough call, the fee is $249."
+    );
+    assert.equal(/[—–]/.test(scoredPlanOfferLead("Hiring, Onboarding and Retention", "Leadership and Accountability")), false);
+    assert.equal(/\bfree\b/i.test(scoredPlanOfferLead("A", "B")), false);
   });
 
   it("maps compliance risks to a recommendation and ignores business risks", () => {
