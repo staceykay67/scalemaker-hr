@@ -58,10 +58,78 @@ function areaLine(area: AssessmentScores["categories"][number]): string {
   return `${area.name}: ${area.displayPercent}%${note}`;
 }
 
+export const PLAN_INCLUDED_HEADING = "What would be included in your full 90-day plan";
+
+export const PLAN_INCLUDED_ITEMS = [
+  {
+    label: "13-week project map",
+    description:
+      "A week-by-week timeline, laid out like a Gantt chart, showing when each task starts and finishes across the Stabilize, Build and Embed phases.",
+  },
+  {
+    label: "Step-by-step task instructions",
+    description:
+      "Every task is broken into plain-language steps your team can follow without guesswork.",
+  },
+  {
+    label: "Task owners",
+    description:
+      "Each task is assigned to a real role in your company, such as your Operations Manager or office lead.",
+  },
+  {
+    label: "Time estimates",
+    description:
+      "Roughly how many hours each task takes, so you can plan around the work you already have.",
+  },
+  {
+    label: "Resources for each task",
+    description:
+      "What each step needs to get done: people and time, tools or access, and any budget.",
+  },
+  {
+    label: "Role sheets",
+    description:
+      "One page per role listing only that person's tasks, so everyone knows exactly what's theirs.",
+  },
+  {
+    label: "Checklists",
+    description:
+      "Printable checklists to track progress and confirm each phase is finished.",
+  },
+  {
+    label: "Task list you can import",
+    description:
+      "A spreadsheet of every task, ready for your project tool or calendar.",
+  },
+  {
+    label: "Consultant walkthrough",
+    description:
+      "A live call where we go through the plan together and adjust it to fit your business.",
+  },
+] as const;
+
+const ADD_AREAS_LINE = "You can add a third or fourth area on your results page before you pay.";
+const REFUND_LINE =
+  "Full refund or reschedule up to 24 hours before your call. No refunds once your plan has been delivered.";
+
 export function scoredPlanOfferLead(areaNameA: string, areaNameB: string): string {
   const callMinutes = PLAN_CALL_MINUTES[2];
   const fee = formatPlanPrice(PLAN_AMOUNTS[2]);
   return `If you want the full 90-day HR project plan for ${areaNameA} and ${areaNameB}, with detailed step-by-step instructions for implementing it, plus a ${callMinutes}-minute walkthrough call, the fee is ${fee}.`;
+}
+
+function planIncludedTextLines(): string[] {
+  return [
+    PLAN_INCLUDED_HEADING,
+    ...PLAN_INCLUDED_ITEMS.map((item) => `- ${item.label}: ${item.description}`),
+  ];
+}
+
+function planIncludedHtml(): string {
+  const rows = PLAN_INCLUDED_ITEMS.map(
+    (item) => `<li><strong>${escapeHtml(item.label)}:</strong> ${escapeHtml(item.description)}</li>`
+  ).join("");
+  return `<p style="font-weight:700;color:#0b422c;">${escapeHtml(PLAN_INCLUDED_HEADING)}</p><ul>${rows}</ul>`;
 }
 
 export function scoredPlanOfferText(areaNameA: string, areaNameB: string, url: string): string[] {
@@ -70,7 +138,9 @@ export function scoredPlanOfferText(areaNameA: string, areaNameB: string, url: s
     "",
     scoredPlanOfferLead(areaNameA, areaNameB),
     "",
-    "You can add a third or fourth area on your results page before you pay.",
+    ...planIncludedTextLines(),
+    "",
+    ADD_AREAS_LINE,
     "",
     PLAN_RATE_LINE,
     "",
@@ -78,7 +148,7 @@ export function scoredPlanOfferText(areaNameA: string, areaNameB: string, url: s
     "",
     PLAN_CREDIT_PAY,
     "",
-    "Full refund or reschedule up to 24 hours before your call. No refunds once your plan has been delivered.",
+    REFUND_LINE,
     "",
     `${PLAN_EMAIL_LINK_LABEL}:`,
     url,
@@ -105,18 +175,19 @@ function planOfferParts(input: {
   }
   const [first, second] = input.scores.areasWorthExploring;
   const url = resultsOfferUrl(input.origin, input.assessmentId);
-  const text = scoredPlanOfferText(first.name, second.name, url);
+  const lead = scoredPlanOfferLead(first.name, second.name);
   return {
-    text,
+    text: scoredPlanOfferText(first.name, second.name, url),
     html: [
       `<p style="font-weight:700;color:#0b422c;">${escapeHtml(PLAN_OFFER_HEADING)}</p>`,
-      ...text
-        .filter((line) => line && line !== PLAN_OFFER_HEADING)
-        .map((line) =>
-          line === url
-            ? `<p><a href="${escapeHtml(url)}" style="display:inline-block;background:#0b422c;color:#ffffff;text-decoration:none;padding:12px 18px;border-radius:8px;font-family:Arial,sans-serif;font-weight:700;">${escapeHtml(PLAN_EMAIL_LINK_LABEL)}</a></p>`
-            : `<p>${escapeHtml(line)}</p>`
-        ),
+      `<p>${escapeHtml(lead)}</p>`,
+      planIncludedHtml(),
+      `<p>${escapeHtml(ADD_AREAS_LINE)}</p>`,
+      `<p>${escapeHtml(PLAN_RATE_LINE)}</p>`,
+      `<p>${escapeHtml(PLAN_OFFER_DETAIL)}</p>`,
+      `<p>${escapeHtml(PLAN_CREDIT_PAY)}</p>`,
+      `<p>${escapeHtml(REFUND_LINE)}</p>`,
+      `<p><a href="${escapeHtml(url)}" style="display:inline-block;background:#0b422c;color:#ffffff;text-decoration:none;padding:12px 18px;border-radius:8px;font-family:Arial,sans-serif;font-weight:700;">${escapeHtml(PLAN_EMAIL_LINK_LABEL)}</a></p>`,
     ],
   };
 }

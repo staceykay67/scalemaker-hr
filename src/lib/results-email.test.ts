@@ -7,9 +7,12 @@ import {
   resetResultsEmailGuard,
 } from "@/lib/results-email-guard";
 import {
+  PLAN_INCLUDED_HEADING,
+  PLAN_INCLUDED_ITEMS,
   deliverProspectEmail,
   renderProspectResultsEmail,
   scoredPlanOfferLead,
+  scoredPlanOfferText,
   withOutlineAttachmentNote,
 } from "@/lib/results-email";
 import { OUTLINE_ATTACHMENT_NOTE } from "@/lib/plan-outline";
@@ -38,6 +41,27 @@ describe("prospect results email", () => {
       email.text,
       /If you want the full 90-day HR project plan for HR Foundation and Compliance and Leadership and Accountability, with detailed step-by-step instructions for implementing it, plus a 60-minute walkthrough call, the fee is \$249\./
     );
+    const offerAt = email.text.indexOf(
+      "If you want the full 90-day HR project plan for HR Foundation and Compliance and Leadership and Accountability"
+    );
+    const includedAt = email.text.indexOf(PLAN_INCLUDED_HEADING);
+    const addAreasAt = email.text.indexOf("You can add a third or fourth area");
+    assert.ok(offerAt >= 0 && includedAt > offerAt && addAreasAt > includedAt);
+    for (const item of PLAN_INCLUDED_ITEMS) {
+      assert.match(email.text, new RegExp(`- ${item.label}: ${item.description.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
+      assert.match(
+        email.html,
+        new RegExp(
+          `<li><strong>${item.label}:</strong> ${item.description.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}</li>`
+        )
+      );
+    }
+    assert.match(
+      email.html,
+      new RegExp(
+        `<p style="font-weight:700;color:#0b422c;">${PLAN_INCLUDED_HEADING}</p><ul>`
+      )
+    );
     assert.match(email.text, /Three areas are \$378, with a 90-minute walkthrough call\./);
     assert.match(email.text, /The plan is \$249 for 2 areas, with a 60-minute walkthrough call\. Three areas are \$378, with a 90-minute walkthrough call\. Four areas are \$449, with a 120-minute walkthrough call\./);
     assert.match(email.text, /The amount you pay is credited toward future HR services with Scalemaker HR, including Fractional HR, if you book within 30 days of your walkthrough call\./);
@@ -60,6 +84,38 @@ describe("prospect results email", () => {
     assert.equal(/[—–]/.test(scoredPlanOfferLead("Growth and Workforce Readiness", "HR Foundation and Compliance")), false);
   });
 
+  it("renders John Bytheway's offer block with the included-plan list", () => {
+    const lines = scoredPlanOfferText(
+      "Growth and Workforce Readiness",
+      "HR Foundation and Compliance",
+      "https://scalemakerhr.com/assessment/results"
+    );
+    const start = lines.indexOf(
+      "If you want the full 90-day HR project plan for Growth and Workforce Readiness and HR Foundation and Compliance, with detailed step-by-step instructions for implementing it, plus a 60-minute walkthrough call, the fee is $249."
+    );
+    const end = lines.indexOf("You can add a third or fourth area on your results page before you pay.");
+    assert.ok(start >= 0 && end > start);
+    const block = lines.slice(start, end).join("\n").trimEnd();
+    assert.equal(
+      block,
+      [
+        "If you want the full 90-day HR project plan for Growth and Workforce Readiness and HR Foundation and Compliance, with detailed step-by-step instructions for implementing it, plus a 60-minute walkthrough call, the fee is $249.",
+        "",
+        PLAN_INCLUDED_HEADING,
+        "- 13-week project map: A week-by-week timeline, laid out like a Gantt chart, showing when each task starts and finishes across the Stabilize, Build and Embed phases.",
+        "- Step-by-step task instructions: Every task is broken into plain-language steps your team can follow without guesswork.",
+        "- Task owners: Each task is assigned to a real role in your company, such as your Operations Manager or office lead.",
+        "- Time estimates: Roughly how many hours each task takes, so you can plan around the work you already have.",
+        "- Resources for each task: What each step needs to get done: people and time, tools or access, and any budget.",
+        "- Role sheets: One page per role listing only that person's tasks, so everyone knows exactly what's theirs.",
+        "- Checklists: Printable checklists to track progress and confirm each phase is finished.",
+        "- Task list you can import: A spreadsheet of every task, ready for your project tool or calendar.",
+        "- Consultant walkthrough: A live call where we go through the plan together and adjust it to fit your business.",
+      ].join("\n")
+    );
+    assert.equal(/[—–]/.test(block), false);
+  });
+
   it("renders the insufficient email with gaps and without a band or ranked areas", () => {
     const scores = scoreAssessment(
       fill("agree", { q7: "unsure", q8: "unsure", q9: "agree" }),
@@ -77,6 +133,8 @@ describe("prospect results email", () => {
     assert.match(email.text, /call \(707\) 722-5347/);
     assert.equal(email.text.includes("$249"), false);
     assert.equal(email.text.includes("$378"), false);
+    assert.equal(email.text.includes(PLAN_INCLUDED_HEADING), false);
+    assert.equal(email.html.includes(PLAN_INCLUDED_HEADING), false);
     assert.equal(email.text.includes("calendar.app.google"), false);
     assert.equal(email.text.toLowerCase().includes("complimentary"), false);
     assert.match(email.html, /Not enough information/);
@@ -137,6 +195,11 @@ describe("prospect results email", () => {
       /<p><strong>Attached is a short outline of your 90-day plan\.<\/strong><\/p>/
     );
     assert.equal(withNote.html.includes(`<p>${OUTLINE_ATTACHMENT_NOTE}</p>`), false);
+    const headingHtml = `<p style="font-weight:700;color:#0b422c;">${PLAN_OFFER_HEADING}</p>`;
+    const noteHtml = `<p><strong>${OUTLINE_ATTACHMENT_NOTE}</strong></p>`;
+    assert.ok(withNote.html.indexOf(noteHtml) < withNote.html.indexOf(headingHtml));
+    assert.ok(withNote.html.indexOf(headingHtml) < withNote.html.indexOf(PLAN_INCLUDED_HEADING));
+    assert.match(withNote.text, new RegExp(`${PLAN_INCLUDED_HEADING}\\n- 13-week project map:`));
   });
 
   it("attaches the outline PDF on a scored results email", async () => {
@@ -212,6 +275,9 @@ describe("prospect results email", () => {
       String(sent[0].text),
       /If you want the full 90-day HR project plan for HR Foundation and Compliance and Leadership and Accountability, with detailed step-by-step instructions for implementing it, plus a 60-minute walkthrough call, the fee is \$249\./
     );
+    assert.match(String(sent[0].text), new RegExp(PLAN_INCLUDED_HEADING));
+    assert.match(String(sent[0].html), new RegExp(PLAN_INCLUDED_HEADING));
+    assert.match(String(sent[0].html), /<li><strong>Consultant walkthrough:<\/strong>/);
     assert.match(notes.join("\n"), /Plan outline PDF failed/);
     assert.match(notes.join("\n"), /renderer exploded/);
   });
