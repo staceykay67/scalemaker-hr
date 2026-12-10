@@ -98,11 +98,30 @@ describe("POST /api/results-email", () => {
     assert.equal(second.status, 200);
     assert.equal(secondBody.alreadySent, true);
     assert.equal(sent.length, 1);
-    const message = sent[0] as { from: string; reply_to: string; to: string[]; html: string };
+    const message = sent[0] as {
+      from: string;
+      reply_to: string;
+      to: string[];
+      html: string;
+      text: string;
+      attachments?: Array<{ filename: string; content: string; content_type?: string }>;
+    };
     assert.equal(message.from, "Scalemaker HR <results@scalemakerhr.com>");
     assert.equal(message.reply_to, "staceykay@scalemakerhr.com");
     assert.deepEqual(message.to, ["jordan@example.com"]);
     assert.match(message.html, /80%: Scale Ready/);
+    assert.match(message.text, /Attached is a short outline of your 90-day plan/);
+    assert.match(
+      message.html,
+      /<p><strong>Attached is a short outline of your 90-day plan\.<\/strong><\/p>/
+    );
+    assert.equal(message.attachments?.length, 1);
+    assert.match(message.attachments?.[0].filename ?? "", /Jordan - Plan outline\.pdf$/);
+    assert.equal(message.attachments?.[0].content_type, "application/pdf");
+    assert.equal(
+      Buffer.from(message.attachments?.[0].content ?? "", "base64").subarray(0, 5).toString(),
+      "%PDF-"
+    );
   });
 
   it("allows one retry after Resend fails", async () => {

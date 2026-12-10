@@ -40,7 +40,7 @@ export const PLAN_RATE_LINE =
 export const PLAN_OFFER_HEADING = "A 90-day HR project plan and walkthrough";
 
 export const PLAN_OFFER_BODY =
-  "The report above is yours to keep. The assessment is free. If you want a 90-day HR project plan for the areas you choose, plus a walkthrough call, you can start here.";
+  "The report above is yours to keep. The assessment is complimentary. If you want the full 90-day HR project plan for the areas you choose, with detailed step-by-step instructions for implementing it, plus a walkthrough call, you can start here.";
 
 export const PLAN_OFFER_DETAIL =
   "The plan is a practical starting point, not a full diagnostic. We will walk through it together and adjust it on the call. The final plan is yours to keep.";
@@ -176,27 +176,6 @@ export function planLineItems(quote: PlanQuote): PlanLine[] {
 
 export function paymentReceivedLine(quote: PlanQuote): string {
   return `We've received your payment of ${quote.priceLabel} for a 90-day HR project plan covering ${formatAreaList(quote.areaNames)}, including a ${quote.callLabel} walkthrough call.`;
-}
-
-export function scoredPlanOfferText(areaNameA: string, areaNameB: string, url: string): string[] {
-  return [
-    PLAN_OFFER_HEADING,
-    "",
-    `If you want a 90-day HR project plan for ${areaNameA} and ${areaNameB}, plus a 60-minute walkthrough call, the fee is $249.`,
-    "",
-    "You can add a third or fourth area on your results page before you pay.",
-    "",
-    PLAN_RATE_LINE,
-    "",
-    PLAN_OFFER_DETAIL,
-    "",
-    PLAN_CREDIT_PAY,
-    "",
-    "Full refund or reschedule up to 24 hours before your call. No refunds once your plan has been delivered.",
-    "",
-    `${PLAN_EMAIL_LINK_LABEL}:`,
-    url,
-  ];
 }
 
 function line(unitAmount: number, description: string): PlanLine {
