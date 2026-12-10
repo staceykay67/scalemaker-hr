@@ -138,7 +138,7 @@ export const hrisFeatures: HrisFeature[] = [
 ];
 
 export const BASIC_TIER_BODY =
-  "Basic is free for 90 days, for up to 150 employees. It covers the everyday people, time, and pay records for a small team. That includes your roster with pay and job history, up to 5 open jobs, org chart, directory, company setup and roles, the employee home called My Desk, time clock and PTO, core shift scheduling, announcements, standard reports, payroll CSV export, and handbook and I-9 reminders. Document storage is on paid plans.";
+  "Basic comes with a 90-day no charge trial, for up to 150 employees. It covers the everyday people, time, and pay records for a small team. That includes your roster with pay and job history, up to 5 open jobs, org chart, directory, company setup and roles, the employee home called My Desk, time clock and PTO, core shift scheduling, announcements, standard reports, payroll CSV export, and handbook and I-9 reminders. Document storage is on paid plans.";
 
 export const hrisModes = {
   heading: "Two ways to run it: Basic and Lite",

@@ -244,7 +244,7 @@ export function AssessmentWizard() {
         {step === 0 && (
           <div className="space-y-6">
             <p className="text-muted-foreground">
-              Free, about 10 minutes. 18 statements across six areas. Instant scored results, yours to keep.
+              Complimentary, about 10 minutes. 18 statements across six areas. Instant scored results, yours to keep.
             </p>
             <p className="text-muted-foreground">
               Developed by Stacey Kay, MHR, SPHR, SHRM-SCP, from more than two decades of leading HR in multi-site healthcare organizations.*
