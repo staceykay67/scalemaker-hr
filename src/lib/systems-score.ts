@@ -88,19 +88,19 @@ export const SYSTEMS_BAND_COPY: Record<
     name: "Connected",
     summary:
       "Your HR tools mostly work together. That's a strong place to be. The main thing now is making sure the know-how and access aren't held by one person, so nothing stalls when someone is out.",
-    call: "On your review call: we'll confirm what's working and look for small gaps worth closing.",
+    call: "If you'd like help confirming what's working and closing small gaps, you can book a paid project-plan consult from your results page.",
   },
   stretched: {
     name: "Stretched",
     summary:
       "Your tools get the job done, but some information is typed in more than once and lives in more than one place. That's manageable today. It usually gets harder with each new hire or location.",
-    call: "On your review call: we'll find where the double work happens and what would remove it.",
+    call: "If you'd like help finding where double work happens, you can book a paid project-plan consult from your results page.",
   },
   breaking: {
     name: "Breaking",
     summary:
       "Key records and steps depend on paper, spreadsheets or one person. That's common in growing companies, and it's worth fixing before you add more people or locations.",
-    call: "On your review call: we'll start with the records and steps that carry the most risk.",
+    call: "If you'd like help starting with the highest-risk records and steps, you can book a paid project-plan consult from your results page.",
   },
 };
 
@@ -111,7 +111,7 @@ export const SYSTEMS_WEAK_LEAD = "Where things are most likely to slip:";
 export const SYSTEMS_CLOSING =
   "Some companies keep the tools they have and we work inside them. Others move some or all of it into one place. Either answer can be right, and we'll tell you which fits.";
 export const SYSTEMS_SUPPRESSED =
-  "We need a few more answers to map your systems, so we'll cover this together on your review call.";
+  "We need a few more answers to map your systems. Add what you can here, or book a paid project-plan consult from your results page if you'd like help filling in the gaps.";
 
 const SUB_ORDER: SystemsSubId[] = [
   "fragmentation",

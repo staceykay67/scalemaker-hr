@@ -190,7 +190,7 @@ export function buildAssessmentFormspreePayload(
     ? null
     : systemsFields.systemsScore
       ? `People & Growth Assessment systems map: ${systemsFields.systemsBand} (${systemsFields.systemsScore})`
-      : "People & Growth Assessment systems map: needs review call";
+      : "People & Growth Assessment systems map: score not shown";
 
   const message = [
     "People & Growth Readiness Assessment lead",

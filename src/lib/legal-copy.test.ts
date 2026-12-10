@@ -25,6 +25,8 @@ describe("legal pages", () => {
     assert.equal(/Certified Consultant/i.test(legalPlainText(TERMS_OF_USE)), false);
     assert.equal(/interim|attorney's review|We're checking/i.test(legalPlainText(PRIVACY_POLICY)), false);
     assert.equal(/interim|attorney's review|We're checking/i.test(legalPlainText(TERMS_OF_USE)), false);
+    assert.equal(/results call|review call/i.test(legalPlainText(PRIVACY_POLICY)), false);
+    assert.equal(/results call|review call/i.test(legalPlainText(TERMS_OF_USE)), false);
   });
 
   it("uses the submit consent and the systems-step sentence", () => {
