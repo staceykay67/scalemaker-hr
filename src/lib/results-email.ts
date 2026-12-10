@@ -1,8 +1,13 @@
 import {
   INSUFFICIENT_RESULTS_CLOSE,
+  PLAN_AMOUNTS,
+  PLAN_CALL_MINUTES,
+  PLAN_CREDIT_PAY,
   PLAN_EMAIL_LINK_LABEL,
+  PLAN_OFFER_DETAIL,
   PLAN_OFFER_HEADING,
-  scoredPlanOfferText,
+  PLAN_RATE_LINE,
+  formatPlanPrice,
 } from "@/lib/plan-pricing";
 import {
   OUTLINE_ATTACHMENT_NOTE,
@@ -51,6 +56,33 @@ function areaLine(area: AssessmentScores["categories"][number]): string {
   }
   const note = area.note ? ` (${area.note})` : "";
   return `${area.name}: ${area.displayPercent}%${note}`;
+}
+
+export function scoredPlanOfferLead(areaNameA: string, areaNameB: string): string {
+  const callMinutes = PLAN_CALL_MINUTES[2];
+  const fee = formatPlanPrice(PLAN_AMOUNTS[2]);
+  return `If you want the full 90-day HR project plan for ${areaNameA} and ${areaNameB}, with detailed step-by-step instructions for implementing it, plus a ${callMinutes}-minute walkthrough call, the fee is ${fee}.`;
+}
+
+export function scoredPlanOfferText(areaNameA: string, areaNameB: string, url: string): string[] {
+  return [
+    PLAN_OFFER_HEADING,
+    "",
+    scoredPlanOfferLead(areaNameA, areaNameB),
+    "",
+    "You can add a third or fourth area on your results page before you pay.",
+    "",
+    PLAN_RATE_LINE,
+    "",
+    PLAN_OFFER_DETAIL,
+    "",
+    PLAN_CREDIT_PAY,
+    "",
+    "Full refund or reschedule up to 24 hours before your call. No refunds once your plan has been delivered.",
+    "",
+    `${PLAN_EMAIL_LINK_LABEL}:`,
+    url,
+  ];
 }
 
 function resultsOfferUrl(origin: string | undefined, assessmentId?: string): string {

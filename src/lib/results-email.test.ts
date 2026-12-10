@@ -9,6 +9,7 @@ import {
 import {
   deliverProspectEmail,
   renderProspectResultsEmail,
+  scoredPlanOfferLead,
   withOutlineAttachmentNote,
 } from "@/lib/results-email";
 import { OUTLINE_ATTACHMENT_NOTE } from "@/lib/plan-outline";
@@ -49,6 +50,14 @@ describe("prospect results email", () => {
     assert.match(email.text, new RegExp(CONTACT_EMAIL));
     assert.match(email.text, /https:\/\/scalemakerhr\.com/);
     assert.equal(email.text.includes("Scoring version"), false);
+  });
+
+  it("uses the full-plan offer sentence for John Bytheway's two areas", () => {
+    assert.equal(
+      scoredPlanOfferLead("Growth and Workforce Readiness", "HR Foundation and Compliance"),
+      "If you want the full 90-day HR project plan for Growth and Workforce Readiness and HR Foundation and Compliance, with detailed step-by-step instructions for implementing it, plus a 60-minute walkthrough call, the fee is $249."
+    );
+    assert.equal(/[—–]/.test(scoredPlanOfferLead("Growth and Workforce Readiness", "HR Foundation and Compliance")), false);
   });
 
   it("renders the insufficient email with gaps and without a band or ranked areas", () => {
