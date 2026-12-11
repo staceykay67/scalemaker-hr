@@ -68,6 +68,7 @@ describe("Business Profile notification", () => {
       answers: sampleIntake({ website: "" }),
     });
     assert.match(message.text, /Category scores:\nScores were not available\./);
+    assert.match(message.text, /What matters most:\nNo priorities were saved with the results\./);
     assert.match(message.text, /No HR tools map was submitted\./);
   });
 
