@@ -10,8 +10,11 @@ import {
 import { REMAINING_INTAKE_FIELD_ORDER } from "@/lib/consult-intake-phases";
 import { emptyIntake, type IntakeAnswers, type IntakeField } from "@/lib/consult-intake";
 import { followUpPathForToken } from "@/lib/consult-resume";
+import { intakeTurnoverCompaniesFromStored } from "@/lib/consult-intake";
+import type { TurnoverValidationCompanies } from "@/lib/turnover-intake";
 import { mappedToolsSummary } from "@/lib/systems-score";
 import { readSystemsAnswers } from "@/lib/systems-data";
+import type { StoredMultiCompany } from "@/lib/results-record";
 
 export function ConsultRemainingIntake({
   assessmentId,
@@ -38,20 +41,31 @@ export function ConsultRemainingIntake({
   const [toolsSummary, setToolsSummary] = useState<string | null>(
     toolsFromAssessment ? "Loading tools from your assessment…" : null
   );
+  const [multiCompanyCompanies, setMultiCompanyCompanies] =
+    useState<TurnoverValidationCompanies | null>(null);
 
   useEffect(() => {
-    if (!toolsFromAssessment || !assessmentId) return;
+    if (!assessmentId) return;
     let cancelled = false;
     void fetch(`/api/results-record?submission=${encodeURIComponent(assessmentId)}`)
       .then(async (response) => (response.ok ? response.json() : null))
       .then((body) => {
         if (cancelled) return;
-        const systems = readSystemsAnswers(body?.record?.systems);
-        if (systems) setToolsSummary(mappedToolsSummary(systems));
-        else setToolsSummary(null);
+        const record = body?.record;
+        if (toolsFromAssessment) {
+          const systems = readSystemsAnswers(record?.systems);
+          if (systems) setToolsSummary(mappedToolsSummary(systems));
+          else setToolsSummary(null);
+        }
+        const multi = record?.multiCompany as StoredMultiCompany | undefined;
+        setMultiCompanyCompanies(
+          multi?.runsMultipleCompanies === "yes"
+            ? intakeTurnoverCompaniesFromStored(multi)
+            : null
+        );
       })
       .catch(() => {
-        if (!cancelled) setToolsSummary(null);
+        if (!cancelled && toolsFromAssessment) setToolsSummary(null);
       });
     return () => {
       cancelled = true;
@@ -116,7 +130,13 @@ export function ConsultRemainingIntake({
         <h2 className="font-heading text-xl font-semibold text-forest">A few more questions for your call</h2>
         <p className="mt-2 text-sm text-muted-foreground">About three minutes. Everything here is optional to finish now.</p>
       </div>
-      <RemainingIntakeFields values={values} fields={fields} setValue={setValue} toolsSummary={toolsSummary} />
+      <RemainingIntakeFields
+        values={values}
+        fields={fields}
+        setValue={setValue}
+        toolsSummary={toolsSummary}
+        multiCompanyCompanies={multiCompanyCompanies}
+      />
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <Button type="submit" className="h-11 px-5 font-semibold" disabled={status === "sending"}>

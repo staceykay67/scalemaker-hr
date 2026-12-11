@@ -13,6 +13,7 @@ describe("consult intake phases", () => {
     const partial = sampleIntake({
       tools: "",
       turnover: "",
+      turnoverLeavers: "",
       turnoverRoles: "",
       openRoles: "",
       hiringPlans: "",
@@ -29,6 +30,7 @@ describe("consult intake phases", () => {
     const base = sampleIntake({
       tools: "",
       turnover: "",
+      turnoverLeavers: "",
       turnoverRoles: "",
       openRoles: "",
       hiringPlans: "",
@@ -41,7 +43,8 @@ describe("consult intake phases", () => {
     const remaining = validateRemainingIntake(
       {
         tools: "QuickBooks",
-        turnover: "Low",
+        turnoverLeavers: "2",
+        turnoverPercent: "9.1",
         turnoverRoles: "None",
         openRoles: "None",
         hiringPlans: "One hire",

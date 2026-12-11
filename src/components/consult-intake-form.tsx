@@ -6,14 +6,18 @@ import { ConsultWebsiteIntakeSection } from "@/components/consult-website-intake
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { TurnoverIntakeFields } from "@/components/consult-intake-fields";
 import { loadConsultContext } from "@/lib/consult-browser";
 import {
   BUDGET_OPTIONS,
   emptyIntake,
+  intakeTurnoverCompaniesFromStored,
   prefillIntakeFromProfile,
   type IntakeAnswers,
   type IntakeField,
 } from "@/lib/consult-intake";
+import type { StoredMultiCompany } from "@/lib/results-record";
+import type { TurnoverValidationCompanies } from "@/lib/turnover-intake";
 import { loadResults } from "@/lib/storage";
 import { readSystemsAnswers } from "@/lib/systems-data";
 import { mappedToolsSummary } from "@/lib/systems-score";
@@ -79,6 +83,8 @@ export function ConsultIntakeForm({ initialAssessmentId = "" }: { initialAssessm
   const [toolsSummary, setToolsSummary] = useState<string | null>(null);
   const [bookingPath, setBookingPath] = useState<string | null>(null);
   const [booked, setBooked] = useState(false);
+  const [multiCompanyCompanies, setMultiCompanyCompanies] =
+    useState<TurnoverValidationCompanies | null>(null);
 
   useEffect(() => {
     if (!assessmentId) return;
@@ -130,12 +136,21 @@ export function ConsultIntakeForm({ initialAssessmentId = "" }: { initialAssessm
     void fetch(`/api/results-record?submission=${encodeURIComponent(nextId)}`)
       .then(async (response) => {
         if (!response.ok) return null;
-        return (await response.json()) as { record?: { systems?: unknown } };
+        return (await response.json()) as {
+          record?: { systems?: unknown; multiCompany?: StoredMultiCompany };
+        };
       })
       .then((body) => {
         if (cancelled) return;
-        const systems = readSystemsAnswers(body?.record?.systems);
+        const record = body?.record;
+        const systems = readSystemsAnswers(record?.systems);
         if (systems) setToolsSummary(mappedToolsSummary(systems));
+        const multi = record?.multiCompany;
+        setMultiCompanyCompanies(
+          multi?.runsMultipleCompanies === "yes"
+            ? intakeTurnoverCompaniesFromStored(multi)
+            : null
+        );
       })
       .catch(() => undefined);
     return () => {
@@ -303,9 +318,12 @@ export function ConsultIntakeForm({ initialAssessmentId = "" }: { initialAssessm
           <Textarea value={values.tools} onChange={(event) => setValue("tools", event.target.value)} />
         </Field>
       )}
-      <Field label="7. Turnover over the last 12 months" error={fields.turnover}>
-        <Textarea value={values.turnover} onChange={(event) => setValue("turnover", event.target.value)} />
-      </Field>
+      <TurnoverIntakeFields
+        values={values}
+        fields={fields}
+        setValue={setValue}
+        multiCompanyCompanies={multiCompanyCompanies}
+      />
       <Field label="Roles that turn over most" error={fields.turnoverRoles} hint="Name roles, not people.">
         <Textarea value={values.turnoverRoles} onChange={(event) => setValue("turnoverRoles", event.target.value)} />
       </Field>

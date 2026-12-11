@@ -13,6 +13,15 @@ import {
   type IntakeField,
 } from "@/lib/consult-intake";
 import {
+  formatTurnoverPercentLine,
+  isLegacyTurnoverAnswer,
+  TURNOVER_LEAVERS_HINT,
+  TURNOVER_LEAVERS_LABEL,
+  turnoverPercentFromStrings,
+  weightedCombinedTurnoverPercent,
+  type TurnoverValidationCompanies,
+} from "@/lib/turnover-intake";
+import {
   PREBOOK_INTAKE_FIELDS,
   REMAINING_INTAKE_FIELD_ORDER,
 } from "@/lib/consult-intake-phases";
@@ -370,16 +379,175 @@ export function PreBookIntakeFields({
   );
 }
 
+function legacyTurnover(values: IntakeAnswers): boolean {
+  return isLegacyTurnoverAnswer(values.turnover, values.turnoverLeavers);
+}
+
+export function TurnoverIntakeFields({
+  values,
+  fields,
+  setValue,
+  multiCompanyCompanies,
+}: {
+  values: IntakeAnswers;
+  fields: Partial<Record<IntakeField, string>>;
+  setValue: <K extends IntakeField>(key: K, value: IntakeAnswers[K]) => void;
+  multiCompanyCompanies?: TurnoverValidationCompanies | null;
+}) {
+  const companies =
+    multiCompanyCompanies && multiCompanyCompanies.length >= 2 ? multiCompanyCompanies : null;
+
+  if (legacyTurnover(values)) {
+    return (
+      <IntakeField
+        label="Turnover over the last 12 months"
+        fieldKey="turnover"
+        error={fields.turnover}
+        hint="Your earlier answer is shown below. You can update it to a whole number if you prefer."
+      >
+        <Textarea
+          value={values.turnover}
+          onChange={(event) => setValue("turnover", event.target.value)}
+          aria-invalid={fields.turnover ? true : undefined}
+          aria-labelledby="intake-label-turnover"
+        />
+      </IntakeField>
+    );
+  }
+
+  if (companies) {
+    const map = values.turnoverLeaversByCompany ?? {};
+    const combinedRaw = weightedCombinedTurnoverPercent(companies, map);
+    const combinedLine = combinedRaw
+      ? formatTurnoverPercentLine(Number(combinedRaw))
+      : "";
+    return (
+      <div className="space-y-4" data-intake-field="turnoverLeavers">
+        <BadgeLegend
+          fieldKey="turnoverLeavers"
+          error={fields.turnoverLeavers}
+          label={TURNOVER_LEAVERS_LABEL}
+          hint={TURNOVER_LEAVERS_HINT}
+        />
+        {companies.map((company) => {
+          const key = String(company.companyIndex);
+          const count = map[key] ?? "";
+          const pct = turnoverPercentFromStrings(count, company.fullTime, company.partTime);
+          const pctLine = pct ? formatTurnoverPercentLine(Number(pct)) : "";
+          return (
+            <div key={key} className="space-y-2" data-intake-field={`turnover-company-${key}`}>
+              <p className="text-sm font-medium" id={`intake-label-turnover-company-${key}`}>
+                {company.name || `Company ${key}`}
+              </p>
+              <Input
+                inputMode="numeric"
+                value={count}
+                onChange={(event) => {
+                  const next = { ...map, [key]: event.target.value };
+                  setValue("turnoverLeaversByCompany", next);
+                }}
+                className="h-11"
+                aria-label={company.name || `Company ${key}`}
+                aria-labelledby={`intake-label-turnover-company-${key}`}
+                aria-invalid={fields.turnoverLeavers ? true : undefined}
+              />
+              {pctLine ? (
+                <p className="text-xs text-muted-foreground">{pctLine}</p>
+              ) : count.trim() && headcountZero(company) ? (
+                <p className="text-xs text-muted-foreground">We need headcount to estimate turnover %.</p>
+              ) : null}
+            </div>
+          );
+        })}
+        {combinedLine ? (
+          <p className="text-sm text-muted-foreground">
+            Combined across companies: {combinedLine}
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+
+  const pct =
+    values.turnoverPercent ||
+    turnoverPercentFromStrings(
+      values.turnoverLeavers,
+      values.headcountFullTime,
+      values.headcountPartTime
+    );
+  const pctLine = pct ? formatTurnoverPercentLine(Number(pct)) : "";
+
+  return (
+    <IntakeField
+      label={TURNOVER_LEAVERS_LABEL}
+      fieldKey="turnoverLeavers"
+      error={fields.turnoverLeavers}
+      hint={TURNOVER_LEAVERS_HINT}
+    >
+      <Input
+        inputMode="numeric"
+        value={values.turnoverLeavers}
+        onChange={(event) => setValue("turnoverLeavers", event.target.value)}
+        className="h-11"
+        aria-invalid={fields.turnoverLeavers ? true : undefined}
+        aria-labelledby="intake-label-turnoverLeavers"
+      />
+      {pctLine ? <p className="text-xs text-muted-foreground">{pctLine}</p> : null}
+    </IntakeField>
+  );
+}
+
+function headcountZero(
+  company: Pick<TurnoverValidationCompanies[number], "fullTime" | "partTime">
+): boolean {
+  const ft = Number(company.fullTime) || 0;
+  const pt = Number(company.partTime) || 0;
+  return ft + pt <= 0;
+}
+
+function BadgeLegend({
+  label,
+  hint,
+  error,
+  fieldKey,
+}: {
+  label: string;
+  hint?: string;
+  error?: string;
+  fieldKey?: IntakeField;
+}) {
+  const labelId = fieldKey ? `intake-label-${fieldKey}` : undefined;
+  return (
+    <>
+      <p id={labelId} className="text-sm font-medium">
+        {label}
+        <span aria-hidden="true" className="text-destructive">
+          {" "}
+          *
+        </span>
+      </p>
+      {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+      {error ? (
+        <p className="text-xs text-destructive" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 export function RemainingIntakeFields({
   values,
   fields,
   setValue,
   toolsSummary,
+  multiCompanyCompanies,
 }: {
   values: IntakeAnswers;
   fields: Partial<Record<IntakeField, string>>;
   setValue: <K extends IntakeField>(key: K, value: IntakeAnswers[K]) => void;
   toolsSummary?: string | null;
+  multiCompanyCompanies?: TurnoverValidationCompanies | null;
 }) {
   return (
     <div className="space-y-6">
@@ -405,14 +573,12 @@ export function RemainingIntakeFields({
           />
         </IntakeField>
       )}
-      <IntakeField label="Turnover over the last 12 months" fieldKey="turnover" error={fields.turnover}>
-        <Textarea
-          value={values.turnover}
-          onChange={(event) => setValue("turnover", event.target.value)}
-          aria-invalid={fields.turnover ? true : undefined}
-          aria-labelledby="intake-label-turnover"
-        />
-      </IntakeField>
+      <TurnoverIntakeFields
+        values={values}
+        fields={fields}
+        setValue={setValue}
+        multiCompanyCompanies={multiCompanyCompanies}
+      />
       <IntakeField
         label="Roles that turn over most"
         fieldKey="turnoverRoles"
