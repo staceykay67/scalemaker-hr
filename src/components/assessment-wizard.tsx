@@ -10,16 +10,24 @@ import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  advanceAboutPhase,
+  AssessmentAboutStep,
+  initialAboutPhase,
+  retreatAboutPhase,
+  useAboutFlowEnabled,
+  validateAboutStep,
+} from "@/components/assessment-about-step";
+import {
   CATEGORIES,
   IMPACT_QUESTIONS,
   LIKERT_OPTIONS,
-  PROFILE_QUESTIONS,
   RISK_OPTIONS,
   SCHEDULE_OPTIONS,
   QUESTION_HELPERS,
   SCORED_QUESTIONS,
   type LikertValue,
 } from "@/lib/assessment-data";
+import { syncProfileForMultiCompanyScoring } from "@/lib/multi-company-submit";
 import { AssessmentRateLimitNotice } from "@/components/assessment-rate-limit-notice";
 import { SubmitConsent } from "@/components/submit-consent";
 import { assessmentLeadBody } from "@/lib/assessment-lead";
@@ -68,10 +76,18 @@ export function AssessmentWizard() {
   const [submitting, setSubmitting] = useState(false);
   const [rateLimited, setRateLimited] = useState(false);
 
+  const multiCompanyFlow = useAboutFlowEnabled();
+
   useEffect(() => {
-    setRecord(loadProgress());
+    const loaded = loadProgress();
+    setRecord({
+      ...loaded,
+      aboutPhase: multiCompanyFlow
+        ? loaded.aboutPhase || initialAboutPhase()
+        : "profile",
+    });
     setReady(true);
-  }, []);
+  }, [multiCompanyFlow]);
 
   useEffect(() => {
     if (!ready) return;
@@ -104,11 +120,8 @@ export function AssessmentWizard() {
 
   function validate(): string | null {
     if (step === 0) {
-      for (const question of PROFILE_QUESTIONS) {
-        if (!record.profile[question.id]?.trim()) {
-          return "Please answer each question about your business.";
-        }
-      }
+      const aboutMessage = validateAboutStep(record);
+      if (aboutMessage) return aboutMessage;
     }
 
     if (step >= 1 && step <= 3) {
@@ -155,17 +168,32 @@ export function AssessmentWizard() {
       return;
     }
 
+    if (step === 0 && multiCompanyFlow) {
+      const nextAbout = advanceAboutPhase(record);
+      if (nextAbout !== "done") {
+        update({ aboutPhase: nextAbout });
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+    }
+
     if (step < STEPS.length - 1) {
       update({ step: step + 1 });
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
 
+    if (record.multiCompany.tooManyCompanies || record.aboutPhase === "letsTalk") {
+      setError("Please contact us using the link above so we can scope your companies together.");
+      return;
+    }
+
     setSubmitting(true);
+    const scored = syncProfileForMultiCompanyScoring(record);
     const completed: AssessmentRecord = {
-      ...record,
+      ...scored,
       completedAt: new Date().toISOString(),
-      submissionId: record.submissionId ?? crypto.randomUUID(),
+      submissionId: scored.submissionId ?? crypto.randomUUID(),
     };
     saveResults(completed);
     clearProgress();
@@ -192,7 +220,20 @@ export function AssessmentWizard() {
   }
 
   function back() {
-    if (step === 0) return;
+    if (step === 0) {
+      if (multiCompanyFlow && record.aboutPhase !== "opening") {
+        const previous = retreatAboutPhase(record);
+        update({
+          aboutPhase: previous,
+          multiCompany:
+            record.aboutPhase === "letsTalk"
+              ? { ...record.multiCompany, tooManyCompanies: false }
+              : record.multiCompany,
+        });
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      return;
+    }
     update({ step: step - 1 });
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -241,61 +282,7 @@ export function AssessmentWizard() {
       <Progress value={progressValue} className="mt-4" />
 
       <div className="mt-8 space-y-8">
-        {step === 0 && (
-          <div className="space-y-6">
-            <p className="text-muted-foreground">
-              Complimentary, about 10 minutes. 18 statements across six areas. Instant scored results, yours to keep.
-            </p>
-            <p className="text-muted-foreground">
-              Developed by Stacey Kay, MHR, SPHR, SHRM-SCP, from more than two decades of leading HR in multi-site healthcare organizations.*
-            </p>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              *SHRM-SCP® is a registered certification mark of the Society for Human Resource Management. SPHR® is a registered mark of the Human Resource Certification Institute (HRCI). Stacey Kay holds these certifications personally; Scalemaker HR does not hold them and is not affiliated with, sponsored by or endorsed by SHRM or HRCI.
-            </p>
-            <p className="text-muted-foreground">
-              These questions help us place your results in the context of your
-              business.
-            </p>
-            {PROFILE_QUESTIONS.map((question) => (
-              <Field key={question.id} label={question.label}>
-                {question.type === "text" ? (
-                  <Input
-                    className="h-11"
-                    value={record.profile[question.id] ?? ""}
-                    onChange={(event) =>
-                      update({
-                        profile: {
-                          ...record.profile,
-                          [question.id]: event.target.value,
-                        },
-                      })
-                    }
-                  />
-                ) : (
-                  <select
-                    className="h-11 w-full rounded-lg border border-input bg-white px-3 text-sm"
-                    value={record.profile[question.id] ?? ""}
-                    onChange={(event) =>
-                      update({
-                        profile: {
-                          ...record.profile,
-                          [question.id]: event.target.value,
-                        },
-                      })
-                    }
-                  >
-                    <option value="">Select an option</option>
-                    {question.options.map((option) => (
-                      <option key={option} value={option}>
-                        {option}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </Field>
-            ))}
-          </div>
-        )}
+        {step === 0 && <AssessmentAboutStep record={record} update={update} />}
 
         {step >= 1 && step <= 3 && (
           <div className="space-y-8">
@@ -578,21 +565,23 @@ export function AssessmentWizard() {
           variant="outline"
           className="h-11 px-5"
           onClick={back}
-          disabled={step === 0 || submitting}
+          disabled={(step === 0 && (!multiCompanyFlow || record.aboutPhase === "opening")) || submitting}
         >
           Back
         </Button>
-        <Button
-          className="h-11 px-5 font-semibold"
-          onClick={next}
-          disabled={submitting}
-        >
-          {step === STEPS.length - 1
-            ? submitting
-              ? "Preparing your results…"
-              : "View my results"
-            : "Continue"}
-        </Button>
+        {record.aboutPhase === "letsTalk" ? null : (
+          <Button
+            className="h-11 px-5 font-semibold"
+            onClick={next}
+            disabled={submitting}
+          >
+            {step === STEPS.length - 1
+              ? submitting
+                ? "Preparing your results…"
+                : "View my results"
+              : "Continue"}
+          </Button>
+        )}
       </div>
       {step === STEPS.length - 1 ? <SubmitConsent /> : null}
     </div>
