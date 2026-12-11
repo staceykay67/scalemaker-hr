@@ -52,6 +52,27 @@ export function alreadySentPriorities(record: AssessmentRecord): boolean {
   return record.prioritiesFingerprint === prioritiesFingerprint(record);
 }
 
+export async function postResultsPriorities(
+  record: AssessmentRecord
+): Promise<{ ok: boolean; status: number }> {
+  const submissionId = record.submissionId?.trim();
+  if (!submissionId) return { ok: true, status: 200 };
+  const response = await fetch("/api/results-record", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      submissionId,
+      priorities: {
+        outcomes: record.outcomes,
+        outcomeOther: record.outcomeOther,
+        timeline: record.timeline,
+        interest: record.interest,
+      },
+    }),
+  });
+  return { ok: response.ok, status: response.status };
+}
+
 export async function postAssessmentLead(
   record: AssessmentRecord
 ): Promise<{

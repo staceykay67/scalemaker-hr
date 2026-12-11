@@ -20,7 +20,7 @@ import {
 import {
   alreadySentPriorities,
   hasPriorities,
-  postAssessmentLead,
+  postResultsPriorities,
   prioritiesFingerprint,
   systemsFingerprint,
 } from "@/lib/assessment-lead";
@@ -256,18 +256,12 @@ export function ResultsView({
     if (options.closeForm) setPriorityStatus("sending");
     sendingFingerprint.current = fingerprint;
 
-    const result = await postAssessmentLead(current);
+    const result = await postResultsPriorities(current);
     if (!result.ok) {
       sendingFingerprint.current = null;
-      if (result.rateLimited) {
-        setLeadLimited(true);
-        setPriorityStatus("limited");
-        return false;
-      }
       setPriorityStatus("error");
       setPriorityError(
-        result.error ||
-          "Your priorities could not be sent. Please try again or email staceykay@scalemakerhr.com."
+        "Your priorities could not be sent. Please try again or email staceykay@scalemakerhr.com."
       );
       return false;
     }
@@ -307,35 +301,26 @@ export function ResultsView({
       systemsDismissed: false,
     };
     persist(next);
-    if (next.submissionId && next.systems) {
-      void fetch("/api/results-record", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ submissionId: next.submissionId, systems: next.systems }),
-      });
-    }
     if (current.systemsFingerprint === fingerprint && current.systemsSubmittedAt) {
       setSystemsStatus("idle");
       setSystemsError("");
       return;
     }
-    if (leadLimited) {
-      setSystemsStatus("limited");
+    if (!next.submissionId || !next.systems) {
+      setSystemsStatus("idle");
       return;
     }
     setSystemsStatus("sending");
     setSystemsError("");
-    const result = await postAssessmentLead(next);
-    if (!result.ok) {
-      if (result.rateLimited) {
-        setLeadLimited(true);
-        setSystemsStatus("limited");
-        return;
-      }
+    const response = await fetch("/api/results-record", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ submissionId: next.submissionId, systems: next.systems }),
+    });
+    if (!response.ok) {
       setSystemsStatus("error");
       setSystemsError(
-        result.error ||
-          "We saved your Systems Score on this page. We could not email it just now."
+        "We saved your Systems Score on this page. We could not email it just now."
       );
       return;
     }

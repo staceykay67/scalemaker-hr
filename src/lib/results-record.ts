@@ -2,6 +2,13 @@ import { createRedisClient, hasRedisEnv, noteRedisUnavailable } from "@/lib/redi
 import { publicResultsEmailError } from "@/lib/results-email-guard";
 import { readSystemsAnswers, type SystemsAnswers } from "@/lib/systems-data";
 
+export type StoredPriorities = {
+  outcomes: string[];
+  outcomeOther: string;
+  timeline: string;
+  interest?: string;
+};
+
 const PREFIX = "results-record:";
 const TTL_SECONDS = 60 * 60 * 24 * 30;
 
@@ -15,6 +22,7 @@ export type StoredResults = {
   savedAt: string;
   systems?: SystemsAnswers | null;
   profile?: Record<string, string>;
+  priorities?: StoredPriorities | null;
 };
 
 const memory = new Map<string, StoredResults>();
@@ -57,6 +65,33 @@ function normalize(record: StoredResults, prior: StoredResults | null = null): S
     savedAt: record.savedAt || prior?.savedAt || new Date().toISOString(),
     systems: readSystemsAnswers(record.systems) ?? prior?.systems ?? null,
     profile: Object.keys(profile).length ? profile : prior?.profile,
+    priorities: normalizePriorities(record.priorities, prior?.priorities),
+  };
+}
+
+function normalizePriorities(
+  value: StoredPriorities | null | undefined,
+  prior: StoredPriorities | null | undefined
+): StoredPriorities | null | undefined {
+  const source = value ?? prior;
+  if (!source || typeof source !== "object") return prior;
+  const outcomes = (source.outcomes ?? [])
+    .map((item) => String(item).trim().slice(0, 120))
+    .filter(Boolean)
+    .slice(0, 5);
+  const outcomeOther =
+    typeof source.outcomeOther === "string" ? source.outcomeOther.trim().slice(0, 300) : "";
+  const timeline = typeof source.timeline === "string" ? source.timeline.trim().slice(0, 120) : "";
+  const interest =
+    typeof source.interest === "string" ? source.interest.trim().slice(0, 40) : undefined;
+  if (!outcomes.length && !outcomeOther && !timeline && !interest) {
+    return prior;
+  }
+  return {
+    outcomes,
+    outcomeOther,
+    timeline,
+    interest: interest || undefined,
   };
 }
 
@@ -108,5 +143,24 @@ export async function saveResultsSystems(submissionId: string, systems: SystemsA
     email: existing?.email ?? "",
     savedAt: existing?.savedAt ?? new Date().toISOString(),
     systems,
+    priorities: existing?.priorities,
+  });
+}
+
+export async function saveResultsPriorities(
+  submissionId: string,
+  priorities: StoredPriorities
+): Promise<void> {
+  const existing = await readResultsRecord(submissionId);
+  await saveResultsRecord({
+    submissionId,
+    likert: existing?.likert ?? {},
+    risks: existing?.risks ?? [],
+    firstName: existing?.firstName ?? "",
+    lastName: existing?.lastName ?? "",
+    email: existing?.email ?? "",
+    savedAt: existing?.savedAt ?? new Date().toISOString(),
+    systems: existing?.systems,
+    priorities,
   });
 }

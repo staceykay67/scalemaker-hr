@@ -1,4 +1,9 @@
-import { deliverConsultIntakeEmail, scoresTextForConsult, systemsTextForConsult } from "@/lib/consult-notify";
+import {
+  deliverConsultIntakeEmail,
+  prioritiesTextForConsult,
+  scoresTextForConsult,
+  systemsTextForConsult,
+} from "@/lib/consult-notify";
 import type { IntakeAnswers } from "@/lib/consult-intake";
 import type { ConsultRecord } from "@/lib/consult-store";
 import { getConsultStore } from "@/lib/consult-store";
@@ -55,9 +60,11 @@ export async function runIntakeNotifyAndDraft(input: {
   const { record, answers, likertSource } = input;
   let scoresText = "";
   let systemsText = "No HR tools map was submitted.";
+  let prioritiesText = "";
   try {
     scoresText = await scoresTextForConsult(record.assessmentId, likertSource ?? {});
     systemsText = await systemsTextForConsult(record.assessmentId);
+    prioritiesText = await prioritiesTextForConsult(record.assessmentId);
   } catch {
     scoresText = "";
   }
@@ -136,6 +143,7 @@ export async function runIntakeNotifyAndDraft(input: {
       answers,
       scoresText,
       systemsText,
+      prioritiesText,
       draftNote: draft.note,
       subject: input.emailSubject,
     });

@@ -47,7 +47,7 @@ describe("POST /api/consult/intake", () => {
     delete process.env.UPSTASH_REDIS_REST_TOKEN;
     delete (globalThis as unknown as Record<symbol, unknown>)[Symbol.for("@vercel/request-context")];
     clearMailEnv();
-    process.env.FORMSPREE_ASSESSMENT_ID = "test-assessment-form";
+    process.env.RESEND_API_KEY = "test-resend-key";
     resetConsultStoreForTests();
     setPublicPageLookupForTests(async () => ["93.184.216.34"]);
   });
@@ -77,17 +77,17 @@ describe("POST /api/consult/intake", () => {
     assert.match(invalidBody.fields?.legalName ?? "", /legal name/);
   });
 
-  it("saves a valid intake and posts the assessment id and summary to Formspree", async () => {
+  it("saves a valid intake and emails the business profile through Resend", async () => {
     await getConsultStore().markPaid({
       assessmentId,
       email: "jordan@example.com",
       customerName: "Jordan Lee",
       stripeSessionId: "cs_test_intake",
     });
-    const sent: Array<{ url: string; body: Record<string, string> }> = [];
+    const sent: Array<{ url: string; body: Record<string, unknown> }> = [];
     globalThis.fetch = (async (url: string | URL, init?: RequestInit) => {
       sent.push({ url: String(url), body: JSON.parse(String(init?.body)) });
-      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+      return new Response(JSON.stringify({ id: "email_test" }), { status: 200 });
     }) as typeof fetch;
 
     const response = await POST(request({ assessmentId, intake: sampleIntake() }));
@@ -95,18 +95,18 @@ describe("POST /api/consult/intake", () => {
     assert.equal(response.status, 200);
     assert.equal(body.ok, true);
     assert.equal(sent.length, 1);
-    assert.equal(sent[0].url, "https://formspree.io/f/test-assessment-form");
-    assert.equal(sent[0].body._subject, `Plan B Business Profile ${assessmentId}`);
-    assert.equal(sent[0].body.email, "jordan@example.com");
-    assert.match(sent[0].body.message ?? "", new RegExp(`Assessment ID: ${assessmentId}`));
-    assert.match(sent[0].body.message ?? "", /Headcount: 18 full-time/);
-    assert.match(sent[0].body.message ?? "", /Category scores:\nScores were not available\./);
-    assert.match(sent[0].body.message ?? "", /plan draft/i);
+    assert.equal(sent[0].url, "https://api.resend.com/emails");
+    assert.equal(sent[0].body.subject, `[${assessmentId}] Business profile: Jordan Lee`);
+    assert.equal((sent[0].body.to as string[])[0], "staceykay@scalemakerhr.com");
+    assert.match(String(sent[0].body.text), new RegExp(`Assessment ID: ${assessmentId}`));
+    assert.match(String(sent[0].body.text), /Headcount: 18 full-time/);
+    assert.match(String(sent[0].body.text), /Category scores:\nScores were not available\./);
+    assert.match(String(sent[0].body.text), /plan draft/i);
     const stored = await getConsultStore().getByAssessmentId(assessmentId);
     assert.equal(stored?.intake?.legalName, "Jordan Lee");
   });
 
-  it("saves the intake and returns success when Formspree is not configured", async () => {
+  it("saves the intake and returns success when Resend is not configured", async () => {
     clearMailEnv();
     await getConsultStore().markPaid({
       assessmentId,
@@ -130,7 +130,7 @@ describe("POST /api/consult/intake", () => {
     assert.equal(body.ok, true);
     assert.equal(body.notified, false);
     assert.equal(calls, 0);
-    assert.match(warnings.join("\n"), /Business Profile notification skipped: Formspree is not configured/);
+    assert.match(warnings.join("\n"), /Business Profile notification skipped: Resend is not configured/);
     const stored = await getConsultStore().getByAssessmentId(assessmentId);
     assert.equal(stored?.intake?.legalName, "Jordan Lee");
   });

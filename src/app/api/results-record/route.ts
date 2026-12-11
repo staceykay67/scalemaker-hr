@@ -1,10 +1,35 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAssessmentId } from "@/lib/consult-intake";
-import { readResultsRecord, saveResultsSystems } from "@/lib/results-record";
+import {
+  readResultsRecord,
+  saveResultsPriorities,
+  saveResultsSystems,
+  type StoredPriorities,
+} from "@/lib/results-record";
 import { readSystemsAnswers } from "@/lib/systems-data";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
+
+function readPriorities(source: Record<string, unknown>): StoredPriorities | null {
+  const raw = source.priorities;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const record = raw as Record<string, unknown>;
+  const outcomes = Array.isArray(record.outcomes)
+    ? record.outcomes.map((item) => String(item).trim()).filter(Boolean)
+    : [];
+  const outcomeOther =
+    typeof record.outcomeOther === "string" ? record.outcomeOther.trim() : "";
+  const timeline = typeof record.timeline === "string" ? record.timeline.trim() : "";
+  const interest = typeof record.interest === "string" ? record.interest.trim() : "";
+  if (!outcomes.length && !outcomeOther && !timeline && !interest) return null;
+  return {
+    outcomes,
+    outcomeOther,
+    timeline,
+    interest: interest || undefined,
+  };
+}
 
 export async function GET(request: NextRequest) {
   const submission = request.nextUrl.searchParams.get("submission")?.trim() ?? "";
@@ -26,8 +51,13 @@ export async function POST(request: NextRequest) {
   const source = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
   const submissionId = typeof source.submissionId === "string" ? source.submissionId.trim() : "";
   if (!isAssessmentId(submissionId)) return NextResponse.json({ ok: false }, { status: 400 });
+
   const systems = readSystemsAnswers(source.systems);
-  if (!systems) return NextResponse.json({ ok: false }, { status: 400 });
-  await saveResultsSystems(submissionId, systems);
+  const priorities = readPriorities(source);
+  if (!systems && !priorities) return NextResponse.json({ ok: false }, { status: 400 });
+
+  if (systems) await saveResultsSystems(submissionId, systems);
+  if (priorities) await saveResultsPriorities(submissionId, priorities);
+
   return NextResponse.json({ ok: true });
 }
