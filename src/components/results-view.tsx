@@ -1,5 +1,6 @@
 "use client";
 
+// TODO(PR2): Side-by-side statement columns per company, combined scorecard, and per-company results sections.
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { AssessmentRateLimitNotice } from "@/components/assessment-rate-limit-notice";

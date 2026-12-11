@@ -1,3 +1,8 @@
+import {
+  type AssessmentCompany,
+  type MultiCompanySharing,
+} from "@/lib/multi-company-data";
+import type { MultiCompanyRoutingResult } from "@/lib/multi-company-routing";
 import { createRedisClient, hasRedisEnv, noteRedisUnavailable } from "@/lib/redis-client";
 import { publicResultsEmailError } from "@/lib/results-email-guard";
 import { readSystemsAnswers, type SystemsAnswers } from "@/lib/systems-data";
@@ -12,6 +17,14 @@ export type StoredPriorities = {
 const PREFIX = "results-record:";
 const TTL_SECONDS = 60 * 60 * 24 * 30;
 
+export type StoredMultiCompany = {
+  groupId: string;
+  runsMultipleCompanies: "yes";
+  companies: AssessmentCompany[];
+  sharing: MultiCompanySharing;
+  routing: MultiCompanyRoutingResult;
+};
+
 export type StoredResults = {
   submissionId: string;
   likert: Record<string, string>;
@@ -23,6 +36,7 @@ export type StoredResults = {
   systems?: SystemsAnswers | null;
   profile?: Record<string, string>;
   priorities?: StoredPriorities | null;
+  multiCompany?: StoredMultiCompany | null;
 };
 
 const memory = new Map<string, StoredResults>();
@@ -55,6 +69,8 @@ function normalize(record: StoredResults, prior: StoredResults | null = null): S
       if (typeof value === "string" && value.trim()) profile[key.slice(0, 40)] = value.slice(0, 200);
     }
   }
+  const multiCompany = normalizeMultiCompany(record.multiCompany, prior?.multiCompany);
+
   return {
     submissionId,
     likert,
@@ -66,6 +82,56 @@ function normalize(record: StoredResults, prior: StoredResults | null = null): S
     systems: readSystemsAnswers(record.systems) ?? prior?.systems ?? null,
     profile: Object.keys(profile).length ? profile : prior?.profile,
     priorities: normalizePriorities(record.priorities, prior?.priorities),
+    multiCompany,
+  };
+}
+
+function normalizeMultiCompany(
+  value: StoredMultiCompany | null | undefined,
+  prior: StoredMultiCompany | null | undefined
+): StoredMultiCompany | null | undefined {
+  const source = value ?? prior;
+  if (!source || typeof source !== "object") return prior;
+  const groupId = source.groupId?.trim().slice(0, 80);
+  if (!groupId) return prior;
+  const companies = (source.companies ?? [])
+    .filter((company) => company && typeof company.name === "string")
+    .slice(0, 4)
+    .map((company, index) => ({
+      companyIndex: typeof company.companyIndex === "number" ? company.companyIndex : index,
+      name: company.name.slice(0, 120),
+      industry: String(company.industry ?? "").slice(0, 120),
+      fullTime: String(company.fullTime ?? "").slice(0, 20),
+      partTime: String(company.partTime ?? "").slice(0, 20),
+      states: String(company.states ?? "").slice(0, 200),
+      locations: String(company.locations ?? "").slice(0, 80),
+    }));
+  if (!companies.length) return prior;
+  const routing = source.routing;
+  if (!routing || typeof routing.planCount !== "number") return prior;
+  return {
+    groupId,
+    runsMultipleCompanies: "yes",
+    companies,
+    sharing: source.sharing ?? prior?.sharing ?? {
+      sharedDecisions: "",
+      sharedDecisionsCompanyIndexes: [],
+      sharedHr: "",
+      sharedHrCompanyIndexes: [],
+      handbookByCompany: {},
+      payrollByCompany: {},
+      ownershipByCompany: {},
+    },
+    routing: {
+      planCount: routing.planCount === 2 ? 2 : 1,
+      mainCompanyIndex: Number(routing.mainCompanyIndex) || 0,
+      foldInCompanyIndexes: Array.isArray(routing.foldInCompanyIndexes)
+        ? routing.foldInCompanyIndexes.map((item) => Number(item)).filter(Number.isFinite)
+        : [],
+      someAnswersFlag: Boolean(routing.someAnswersFlag),
+      reason: String(routing.reason ?? "").slice(0, 500),
+      scopingCallOnly: Boolean(routing.scopingCallOnly),
+    },
   };
 }
 

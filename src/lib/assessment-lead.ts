@@ -27,6 +27,13 @@ export function hasPriorities(record: PriorityFields): boolean {
 }
 
 export function assessmentLeadBody(record: AssessmentRecord) {
+  const multiCompany =
+    record.multiCompany.runsMultipleCompanies === "yes" &&
+    !record.multiCompany.tooManyCompanies
+      ? record.multiCompany
+      : record.multiCompany.tooManyCompanies
+        ? { ...record.multiCompany, runsMultipleCompanies: "yes" as const }
+        : null;
   return {
     contact: record.contact,
     profile: record.profile,
@@ -40,6 +47,7 @@ export function assessmentLeadBody(record: AssessmentRecord) {
     completedAt: record.completedAt,
     submissionId: record.submissionId,
     systems: record.systemsSubmittedAt ? record.systems : null,
+    multiCompany,
   };
 }
 

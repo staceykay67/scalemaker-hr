@@ -14,9 +14,9 @@ describe("marketing copy without standalone free", () => {
     );
     assert.ok(assessmentCard);
 
-    const wizard = readFileSync(path.resolve("src/components/assessment-wizard.tsx"), "utf8");
-    const wizardIntro = wizard.match(
-      /Complimentary, about 10 minutes\. 18 statements across six areas\. Instant scored results, yours to keep\./
+    const aboutStep = readFileSync(path.resolve("src/components/assessment-about-step.tsx"), "utf8");
+    const wizardIntro = aboutStep.match(
+      /Complimentary, about 10 minutes\. 18 statements across six areas\. Instant scored results,\s*\n\s*yours to keep\./
     );
     assert.ok(wizardIntro);
 

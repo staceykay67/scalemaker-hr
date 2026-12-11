@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +12,10 @@ import {
 import { buildAssessmentFormspreePayload } from "@/lib/form-payloads";
 import { readHrisInterest } from "@/lib/hris-interest";
 import { getFormspreeEndpoint, submitToFormspree } from "@/lib/formspree";
+import {
+  legacyProfileFromMultiCompany,
+  readMultiCompanyFromBody,
+} from "@/lib/multi-company-server";
 import { readSystemsAnswers } from "@/lib/systems-data";
 import { systemsMapEnabled } from "@/lib/systems-flag";
 
@@ -72,6 +77,22 @@ export async function POST(request: NextRequest) {
       return rateLimitedResponse(decision);
     }
 
+    let multiBundle = readMultiCompanyFromBody(body);
+    if (multiBundle && !multiBundle.state.groupId) {
+      multiBundle = {
+        ...multiBundle,
+        state: { ...multiBundle.state, groupId: randomUUID() },
+      };
+    }
+    const profileSource =
+      body?.profile && typeof body.profile === "object" && !Array.isArray(body.profile)
+        ? (body.profile as Record<string, string>)
+        : {};
+    const profile =
+      multiBundle && !multiBundle.routing.scopingCallOnly
+        ? legacyProfileFromMultiCompany(multiBundle.state, multiBundle.routing, profileSource)
+        : profileSource;
+
     const result = await submitToFormspree(
       endpoint,
       buildAssessmentFormspreePayload({
@@ -84,7 +105,7 @@ export async function POST(request: NextRequest) {
           issue: String(contact.issue ?? ""),
           schedule: String(contact.schedule ?? ""),
         },
-        profile: body?.profile ?? {},
+        profile,
         likert: body?.likert ?? {},
         risks: Array.isArray(body?.risks) ? body.risks.map(String) : [],
         impact: body?.impact ?? {},
@@ -97,6 +118,8 @@ export async function POST(request: NextRequest) {
         submissionId:
           typeof body?.submissionId === "string" ? body.submissionId.slice(0, 80) : null,
         systems: systemsMapEnabled() ? readSystemsAnswers(body?.systems) : null,
+        multiCompany: multiBundle?.state ?? null,
+        multiCompanyRouting: multiBundle?.routing ?? null,
       })
     );
 

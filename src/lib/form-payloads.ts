@@ -16,6 +16,12 @@ import {
   scoreAssessment,
   type AssessmentScores,
 } from "@/lib/scoring";
+import type { MultiCompanyState } from "@/lib/multi-company-data";
+import type { MultiCompanyRoutingResult } from "@/lib/multi-company-routing";
+import {
+  companyNamesForLead,
+  formatRoutingForFormspree,
+} from "@/lib/multi-company-server";
 import type { SystemsAnswers } from "@/lib/systems-data";
 import { formatSystemsLead, systemsContextFromLead } from "@/lib/systems-score";
 
@@ -51,6 +57,8 @@ export type AssessmentLeadInput = {
   completedAt?: string | null;
   submissionId?: string | null;
   systems?: SystemsAnswers | null;
+  multiCompany?: MultiCompanyState | null;
+  multiCompanyRouting?: MultiCompanyRoutingResult | null;
 };
 
 export function formatWhatMatters(
@@ -289,6 +297,41 @@ export function buildAssessmentFormspreePayload(
     payload.systemsRecommendation = systemsFields.systemsRecommendation;
     payload.systemsRenewal = systemsFields.systemsRenewal;
     if (systemsFields.systemsDiscovery) payload.systemsDiscovery = systemsFields.systemsDiscovery;
+  }
+
+  const multi = input.multiCompany;
+  const routing = input.multiCompanyRouting;
+  if (multi?.runsMultipleCompanies === "yes" && multi.groupId && routing) {
+    const names = companyNamesForLead(multi);
+    Object.assign(payload, formatRoutingForFormspree(routing));
+    payload.groupId = multi.groupId;
+    payload.companyCount = String(names.length);
+    payload.companyNames = names.join("; ");
+    for (const company of multi.companies) {
+      if (!company.name.trim()) continue;
+      const prefix = `company_${company.companyIndex}`;
+      payload[`${prefix}_name`] = company.name.slice(0, 120);
+      payload[`${prefix}_industry`] = company.industry.slice(0, 120);
+      payload[`${prefix}_fullTime`] = company.fullTime.slice(0, 20);
+      payload[`${prefix}_partTime`] = company.partTime.slice(0, 20);
+      payload[`${prefix}_states`] = company.states.slice(0, 200);
+      payload[`${prefix}_locations`] = company.locations.slice(0, 80);
+    }
+    payload.multiCompanySharingDecisions = multi.sharing.sharedDecisions || "not answered";
+    payload.multiCompanySharingHr = multi.sharing.sharedHr || "not answered";
+    if (message.length) {
+      payload.message = [
+        message,
+        "",
+        "Multi-company profile:",
+        `Group id: ${multi.groupId}`,
+        `Companies (${names.length}): ${names.join(", ")}`,
+        `Routing: ${routing.planCount} plan(s). ${routing.reason}`,
+        routing.someAnswersFlag ? "Partial sharing: confirm on the call." : null,
+      ]
+        .filter((line): line is string => Boolean(line))
+        .join("\n");
+    }
   }
 
   return payload;

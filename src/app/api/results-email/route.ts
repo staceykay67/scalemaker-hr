@@ -6,7 +6,8 @@ import {
 } from "@/lib/results-email-guard";
 import { deliverProspectEmail, renderProspectResultsEmail, RESULTS_UNAVAILABLE } from "@/lib/results-email";
 import { scoreAssessment } from "@/lib/scoring";
-import { saveResultsRecord } from "@/lib/results-record";
+import { readMultiCompanyFromBody } from "@/lib/multi-company-server";
+import { saveResultsRecord, type StoredMultiCompany } from "@/lib/results-record";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -55,6 +56,24 @@ export async function POST(request: NextRequest) {
         ? (body.profile as Record<string, string>)
         : undefined;
 
+    const multiBundle = readMultiCompanyFromBody({ multiCompany: body?.multiCompany });
+    let storedMulti: StoredMultiCompany | undefined;
+    if (multiBundle) {
+      const rawGroupId =
+        typeof body?.multiCompany === "object" &&
+        body.multiCompany &&
+        typeof (body.multiCompany as { groupId?: string }).groupId === "string"
+          ? (body.multiCompany as { groupId: string }).groupId.trim()
+          : "";
+      storedMulti = {
+        groupId: rawGroupId || submissionId,
+        runsMultipleCompanies: "yes",
+        companies: multiBundle.state.companies,
+        sharing: multiBundle.state.sharing,
+        routing: multiBundle.routing,
+      };
+    }
+
     await saveResultsRecord({
       submissionId,
       likert,
@@ -64,6 +83,7 @@ export async function POST(request: NextRequest) {
       email,
       savedAt: new Date().toISOString(),
       profile,
+      multiCompany: storedMulti,
     });
 
     const claim = await claimResultsEmail(submissionId);
