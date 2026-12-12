@@ -5,6 +5,7 @@ import {
   calculateTurnoverPercent,
   formatTurnoverPercentLine,
   isLegacyTurnoverAnswer,
+  resolveSingleCompanyTurnoverHeadcount,
   turnoverSummaryLine,
   validateTurnoverFields,
   weightedCombinedTurnoverPercent,
@@ -22,6 +23,23 @@ describe("turnover intake", () => {
     assert.equal(isLegacyTurnoverAnswer("About 15%", ""), true);
     assert.equal(isLegacyTurnoverAnswer("18", ""), false);
     assert.equal(isLegacyTurnoverAnswer("", "4"), false);
+  });
+
+  it("resolves headcount from intake, then employee band midpoint", () => {
+    const fromIntake = resolveSingleCompanyTurnoverHeadcount(
+      { headcountFullTime: "18", headcountPartTime: "4", sizeFromAssessment: "" },
+      { profile: { employees: "50 to 99" } }
+    );
+    assert.equal(fromIntake?.source, "intake");
+    assert.equal(fromIntake?.fullTime, "18");
+
+    const fromBand = resolveSingleCompanyTurnoverHeadcount(
+      { headcountFullTime: "", headcountPartTime: "", sizeFromAssessment: "10 to 24" },
+      null
+    );
+    assert.equal(fromBand?.source, "employee_band");
+    assert.equal(fromBand?.fullTime, "17");
+    assert.equal(headcountTotal(fromBand), 17);
   });
 
   it("validates a single-company leaver count and derives percent", () => {
@@ -70,4 +88,11 @@ describe("turnover intake", () => {
 
 function intakeSummaryStyle(intake: ReturnType<typeof sampleIntake>) {
   return turnoverSummaryLine(intake);
+}
+
+function headcountTotal(
+  resolved: { fullTime: string; partTime: string } | null | undefined
+): number {
+  if (!resolved) return 0;
+  return (Number(resolved.fullTime) || 0) + (Number(resolved.partTime) || 0);
 }

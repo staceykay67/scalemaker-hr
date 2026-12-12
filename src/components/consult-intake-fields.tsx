@@ -17,8 +17,10 @@ import {
   isLegacyTurnoverAnswer,
   TURNOVER_LEAVERS_HINT,
   TURNOVER_LEAVERS_LABEL,
+  resolveSingleCompanyTurnoverHeadcount,
   turnoverPercentFromStrings,
   weightedCombinedTurnoverPercent,
+  type ResolvedTurnoverHeadcount,
   type TurnoverValidationCompanies,
 } from "@/lib/turnover-intake";
 import {
@@ -388,11 +390,13 @@ export function TurnoverIntakeFields({
   fields,
   setValue,
   multiCompanyCompanies,
+  singleCompanyHeadcount,
 }: {
   values: IntakeAnswers;
   fields: Partial<Record<IntakeField, string>>;
   setValue: <K extends IntakeField>(key: K, value: IntakeAnswers[K]) => void;
   multiCompanyCompanies?: TurnoverValidationCompanies | null;
+  singleCompanyHeadcount?: ResolvedTurnoverHeadcount | null;
 }) {
   const companies =
     multiCompanyCompanies && multiCompanyCompanies.length >= 2 ? multiCompanyCompanies : null;
@@ -468,13 +472,15 @@ export function TurnoverIntakeFields({
     );
   }
 
-  const pct =
-    values.turnoverPercent ||
-    turnoverPercentFromStrings(
-      values.turnoverLeavers,
-      values.headcountFullTime,
-      values.headcountPartTime
-    );
+  const resolved =
+    singleCompanyHeadcount ?? resolveSingleCompanyTurnoverHeadcount(values);
+  const pct = resolved
+    ? turnoverPercentFromStrings(
+        values.turnoverLeavers,
+        resolved.fullTime,
+        resolved.partTime
+      )
+    : "";
   const pctLine = pct ? formatTurnoverPercentLine(Number(pct)) : "";
 
   return (
@@ -542,12 +548,14 @@ export function RemainingIntakeFields({
   setValue,
   toolsSummary,
   multiCompanyCompanies,
+  singleCompanyHeadcount,
 }: {
   values: IntakeAnswers;
   fields: Partial<Record<IntakeField, string>>;
   setValue: <K extends IntakeField>(key: K, value: IntakeAnswers[K]) => void;
   toolsSummary?: string | null;
   multiCompanyCompanies?: TurnoverValidationCompanies | null;
+  singleCompanyHeadcount?: ResolvedTurnoverHeadcount | null;
 }) {
   return (
     <div className="space-y-6">
@@ -578,6 +586,7 @@ export function RemainingIntakeFields({
         fields={fields}
         setValue={setValue}
         multiCompanyCompanies={multiCompanyCompanies}
+        singleCompanyHeadcount={singleCompanyHeadcount}
       />
       <IntakeField
         label="Roles that turn over most"

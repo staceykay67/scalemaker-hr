@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,7 +11,10 @@ import { REMAINING_INTAKE_FIELD_ORDER } from "@/lib/consult-intake-phases";
 import { emptyIntake, type IntakeAnswers, type IntakeField } from "@/lib/consult-intake";
 import { followUpPathForToken } from "@/lib/consult-resume";
 import { intakeTurnoverCompaniesFromStored } from "@/lib/consult-intake";
-import type { TurnoverValidationCompanies } from "@/lib/turnover-intake";
+import {
+  resolveSingleCompanyTurnoverHeadcount,
+  type TurnoverValidationCompanies,
+} from "@/lib/turnover-intake";
 import { mappedToolsSummary } from "@/lib/systems-score";
 import { readSystemsAnswers } from "@/lib/systems-data";
 import type { StoredMultiCompany } from "@/lib/results-record";
@@ -43,6 +46,15 @@ export function ConsultRemainingIntake({
   );
   const [multiCompanyCompanies, setMultiCompanyCompanies] =
     useState<TurnoverValidationCompanies | null>(null);
+  const [turnoverHeadcountContext, setTurnoverHeadcountContext] = useState<{
+    profile?: Record<string, string> | null;
+    resultsCompanies?: TurnoverValidationCompanies | null;
+  } | null>(null);
+
+  const singleCompanyHeadcount = useMemo(
+    () => resolveSingleCompanyTurnoverHeadcount(values, turnoverHeadcountContext ?? undefined),
+    [values, turnoverHeadcountContext]
+  );
 
   useEffect(() => {
     if (!assessmentId) return;
@@ -63,6 +75,10 @@ export function ConsultRemainingIntake({
             ? intakeTurnoverCompaniesFromStored(multi)
             : null
         );
+        setTurnoverHeadcountContext({
+          profile: record?.profile ?? null,
+          resultsCompanies: multi?.companies ?? null,
+        });
       })
       .catch(() => {
         if (!cancelled && toolsFromAssessment) setToolsSummary(null);
@@ -136,6 +152,7 @@ export function ConsultRemainingIntake({
         setValue={setValue}
         toolsSummary={toolsSummary}
         multiCompanyCompanies={multiCompanyCompanies}
+        singleCompanyHeadcount={singleCompanyHeadcount}
       />
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">

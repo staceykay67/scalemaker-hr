@@ -4,6 +4,7 @@ import {
   isRemainingIntakeComplete,
   mergeIntake,
   turnoverCompaniesFromResults,
+  turnoverHeadcountContextFromResults,
   validateRemainingIntake,
 } from "@/lib/consult-intake-phases";
 import { isAssessmentId, validateIntake, type IntakeAnswers } from "@/lib/consult-intake";
@@ -58,7 +59,8 @@ export async function POST(request: NextRequest) {
   const storedResults = await readResultsRecord(assessmentId).catch(() => null);
   const toolsOptional = Boolean(storedResults?.systems);
   const turnoverCompanies = turnoverCompaniesFromResults(storedResults?.multiCompany);
-  const intakeOptions = { toolsOptional, turnoverCompanies };
+  const turnoverHeadcountContext = turnoverHeadcountContextFromResults(storedResults);
+  const intakeOptions = { toolsOptional, turnoverCompanies, turnoverHeadcountContext };
 
   let validated:
     | { ok: true; value: IntakeAnswers }

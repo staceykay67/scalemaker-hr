@@ -8,7 +8,7 @@ import {
   type IntakeValidation,
   type IntakeValidationOptions,
 } from "@/lib/consult-intake";
-import type { StoredMultiCompany } from "@/lib/results-record";
+import type { StoredMultiCompany, StoredResults } from "@/lib/results-record";
 
 export { validatePreBookIntake };
 
@@ -71,6 +71,16 @@ export function turnoverCompaniesFromResults(
   multiCompany: StoredMultiCompany | null | undefined
 ) {
   return intakeTurnoverCompaniesFromStored(multiCompany ?? undefined);
+}
+
+export function turnoverHeadcountContextFromResults(
+  stored: Pick<StoredResults, "profile" | "multiCompany"> | null | undefined
+) {
+  if (!stored) return null;
+  return {
+    profile: stored.profile ?? null,
+    resultsCompanies: stored.multiCompany?.companies ?? null,
+  };
 }
 
 export function isRemainingIntakeComplete(

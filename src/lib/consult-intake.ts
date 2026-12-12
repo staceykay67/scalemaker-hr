@@ -280,6 +280,13 @@ function applyWebsiteValidation(
 export type IntakeValidationOptions = {
   toolsOptional?: boolean;
   turnoverCompanies?: TurnoverValidationCompanies | null;
+  turnoverHeadcountContext?: {
+    profile?: Record<string, string> | null;
+    resultsCompanies?: Pick<
+      import("@/lib/multi-company-data").AssessmentCompany,
+      "fullTime" | "partTime"
+    >[] | null;
+  } | null;
 };
 
 export function validateIntake(
@@ -330,6 +337,7 @@ export function validateIntake(
   else value.tools = requireText(fields, source, "tools", "the payroll, HRis, and time tools", 500);
   const turnover = validateTurnoverFields(source, value, {
     multiCompanyCompanies: options?.turnoverCompanies ?? null,
+    headcountContext: options?.turnoverHeadcountContext ?? null,
   });
   if (turnover.fieldErrors.turnover) fields.turnover = turnover.fieldErrors.turnover;
   if (turnover.fieldErrors.turnoverLeavers) fields.turnoverLeavers = turnover.fieldErrors.turnoverLeavers;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { ConsultWebsiteIntakeSection } from "@/components/consult-website-intake-section";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,10 @@ import {
   type IntakeField,
 } from "@/lib/consult-intake";
 import type { StoredMultiCompany } from "@/lib/results-record";
-import type { TurnoverValidationCompanies } from "@/lib/turnover-intake";
+import {
+  resolveSingleCompanyTurnoverHeadcount,
+  type TurnoverValidationCompanies,
+} from "@/lib/turnover-intake";
 import { loadResults } from "@/lib/storage";
 import { readSystemsAnswers } from "@/lib/systems-data";
 import { mappedToolsSummary } from "@/lib/systems-score";
@@ -85,6 +88,15 @@ export function ConsultIntakeForm({ initialAssessmentId = "" }: { initialAssessm
   const [booked, setBooked] = useState(false);
   const [multiCompanyCompanies, setMultiCompanyCompanies] =
     useState<TurnoverValidationCompanies | null>(null);
+  const [turnoverHeadcountContext, setTurnoverHeadcountContext] = useState<{
+    profile?: Record<string, string> | null;
+    resultsCompanies?: TurnoverValidationCompanies | null;
+  } | null>(null);
+
+  const singleCompanyHeadcount = useMemo(
+    () => resolveSingleCompanyTurnoverHeadcount(values, turnoverHeadcountContext ?? undefined),
+    [values, turnoverHeadcountContext]
+  );
 
   useEffect(() => {
     if (!assessmentId) return;
@@ -137,7 +149,7 @@ export function ConsultIntakeForm({ initialAssessmentId = "" }: { initialAssessm
       .then(async (response) => {
         if (!response.ok) return null;
         return (await response.json()) as {
-          record?: { systems?: unknown; multiCompany?: StoredMultiCompany };
+          record?: { systems?: unknown; multiCompany?: StoredMultiCompany; profile?: Record<string, string> };
         };
       })
       .then((body) => {
@@ -151,6 +163,10 @@ export function ConsultIntakeForm({ initialAssessmentId = "" }: { initialAssessm
             ? intakeTurnoverCompaniesFromStored(multi)
             : null
         );
+        setTurnoverHeadcountContext({
+          profile: record?.profile ?? null,
+          resultsCompanies: multi?.companies ?? null,
+        });
       })
       .catch(() => undefined);
     return () => {
@@ -323,6 +339,7 @@ export function ConsultIntakeForm({ initialAssessmentId = "" }: { initialAssessm
         fields={fields}
         setValue={setValue}
         multiCompanyCompanies={multiCompanyCompanies}
+        singleCompanyHeadcount={singleCompanyHeadcount}
       />
       <Field label="Roles that turn over most" error={fields.turnoverRoles} hint="Name roles, not people.">
         <Textarea value={values.turnoverRoles} onChange={(event) => setValue("turnoverRoles", event.target.value)} />
