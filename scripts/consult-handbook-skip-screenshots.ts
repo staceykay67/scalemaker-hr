@@ -63,7 +63,7 @@ async function fillRemainingBeforeHandbook(page: import("playwright").Page) {
   if (await tools.count()) {
     await tools.fill("QuickBooks and spreadsheets");
   }
-  await page.getByLabel("Turnover over the last 12 months").fill("About 15%");
+  await page.getByLabel("How many people left in the last 12 months?").fill("3");
   await page.getByLabel("Roles that turn over most").fill("Field leads");
   await page.getByLabel("Open or hard-to-fill roles").fill("One lead role");
   await page.getByLabel("Hiring plans for the next 12 months").fill("One hire this year");

@@ -1,11 +1,14 @@
 import {
   emptyIntake,
+  intakeTurnoverCompaniesFromStored,
   validateIntake,
   validatePreBookIntake,
   type IntakeAnswers,
   type IntakeField,
   type IntakeValidation,
+  type IntakeValidationOptions,
 } from "@/lib/consult-intake";
+import type { StoredMultiCompany, StoredResults } from "@/lib/results-record";
 
 export { validatePreBookIntake };
 
@@ -31,7 +34,7 @@ export type PrebookIntakeField = (typeof PREBOOK_INTAKE_FIELDS)[number];
 /** Remaining-intake fields in display order (for scroll-to-error). */
 export const REMAINING_INTAKE_FIELD_ORDER = [
   "tools",
-  "turnover",
+  "turnoverLeavers",
   "turnoverRoles",
   "openRoles",
   "hiringPlans",
@@ -64,9 +67,25 @@ export function mergeIntake(
   return { ...emptyIntake(), ...base, ...patch };
 }
 
+export function turnoverCompaniesFromResults(
+  multiCompany: StoredMultiCompany | null | undefined
+) {
+  return intakeTurnoverCompaniesFromStored(multiCompany ?? undefined);
+}
+
+export function turnoverHeadcountContextFromResults(
+  stored: Pick<StoredResults, "profile" | "multiCompany"> | null | undefined
+) {
+  if (!stored) return null;
+  return {
+    profile: stored.profile ?? null,
+    resultsCompanies: stored.multiCompany?.companies ?? null,
+  };
+}
+
 export function isRemainingIntakeComplete(
   answers: IntakeAnswers,
-  options?: { toolsOptional?: boolean }
+  options?: IntakeValidationOptions
 ): boolean {
   const validated = validateIntake(answers, options);
   return validated.ok;
@@ -74,7 +93,7 @@ export function isRemainingIntakeComplete(
 
 export function remainingIntakeFieldErrors(
   answers: IntakeAnswers,
-  options?: { toolsOptional?: boolean }
+  options?: IntakeValidationOptions
 ): Partial<Record<IntakeField, string>> {
   const validated = validateIntake(answers, options);
   if (validated.ok) return {};
@@ -89,7 +108,7 @@ export function remainingIntakeFieldErrors(
 export function validateRemainingIntake(
   input: unknown,
   base: IntakeAnswers,
-  options?: { toolsOptional?: boolean }
+  options?: IntakeValidationOptions
 ): IntakeValidation {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     return { ok: false, error: "Answers are missing.", fields: {} };

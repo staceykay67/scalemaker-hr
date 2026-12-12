@@ -3,6 +3,8 @@ import { runIntakeNotifyAndDraft } from "@/lib/consult-intake-pipeline";
 import {
   isRemainingIntakeComplete,
   mergeIntake,
+  turnoverCompaniesFromResults,
+  turnoverHeadcountContextFromResults,
   validateRemainingIntake,
 } from "@/lib/consult-intake-phases";
 import { isAssessmentId, validateIntake, type IntakeAnswers } from "@/lib/consult-intake";
@@ -56,6 +58,9 @@ export async function POST(request: NextRequest) {
 
   const storedResults = await readResultsRecord(assessmentId).catch(() => null);
   const toolsOptional = Boolean(storedResults?.systems);
+  const turnoverCompanies = turnoverCompaniesFromResults(storedResults?.multiCompany);
+  const turnoverHeadcountContext = turnoverHeadcountContextFromResults(storedResults);
+  const intakeOptions = { toolsOptional, turnoverCompanies, turnoverHeadcountContext };
 
   let validated:
     | { ok: true; value: IntakeAnswers }
@@ -63,9 +68,9 @@ export async function POST(request: NextRequest) {
 
   if (phase === "remaining") {
     const base = mergeIntake(null, existing.intake ?? {});
-    validated = validateRemainingIntake(source.intake, base, { toolsOptional });
+    validated = validateRemainingIntake(source.intake, base, intakeOptions);
   } else {
-    validated = validateIntake(source.intake, { toolsOptional });
+    validated = validateIntake(source.intake, intakeOptions);
   }
 
   if (!validated.ok) {
@@ -76,7 +81,7 @@ export async function POST(request: NextRequest) {
   }
 
   const markComplete =
-    phase === "full" || isRemainingIntakeComplete(validated.value, { toolsOptional });
+    phase === "full" || isRemainingIntakeComplete(validated.value, intakeOptions);
 
   const saved = await store.saveIntake(assessmentId, validated.value, { markComplete });
   if (!saved) {

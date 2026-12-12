@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isDevFixtureAllowed } from "@/lib/dev-only";
+import { emptyIntake, type IntakeAnswers } from "@/lib/consult-intake";
+import { mergeIntake } from "@/lib/consult-intake-phases";
 import { getConsultStore } from "@/lib/consult-store";
+import { saveResultsRecord, type StoredResults } from "@/lib/results-record";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -43,6 +46,27 @@ export async function POST(request: NextRequest) {
       bookingStart: new Date(Date.now() + 3 * 86400000).toISOString(),
       bookingEventId: "mock-booked-event",
     });
+  }
+  if (source.intake && typeof source.intake === "object" && !Array.isArray(source.intake) && paid) {
+    const intake = mergeIntake(emptyIntake(), source.intake as Partial<IntakeAnswers>);
+    await store.saveIntake(assessmentId, intake, { markComplete: false });
+  }
+  const resultsRecord = source.resultsRecord;
+  if (resultsRecord && typeof resultsRecord === "object" && !Array.isArray(resultsRecord)) {
+    const base = resultsRecord as StoredResults;
+    if (base.submissionId?.trim()) {
+      await saveResultsRecord({
+        submissionId: base.submissionId.trim(),
+        likert: base.likert ?? { q7: "agree" },
+        risks: base.risks ?? [],
+        firstName: base.firstName ?? "Screenshot",
+        lastName: base.lastName ?? "Client",
+        email: base.email ?? "screenshot@example.com",
+        savedAt: base.savedAt ?? new Date().toISOString(),
+        multiCompany: base.multiCompany ?? undefined,
+        profile: base.profile,
+      });
+    }
   }
   return NextResponse.json({
     ok: true,
