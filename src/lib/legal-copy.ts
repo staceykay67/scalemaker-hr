@@ -65,7 +65,7 @@ export const PRIVACY_POLICY: LegalPageCopy = {
         },
         {
           lead: "Your interest in our services.",
-          text: "For example, whether you're interested in consulting, Scalemaker HRis (HRIS), ATS, time keeping, or more than one of those; whether you'd like to see Scalemaker HRis in your results review; and what you tell us you need on our contact form.",
+          text: "For example, whether you're interested in consulting, Scalemaker HRis (HRIS), ATS, time keeping, or more than one of those; whether you opted in to see Scalemaker HRis during a paid project-plan walkthrough; and what you tell us you need on our contact form.",
         },
         {
           lead: "Optional HR tools questions.",
@@ -90,7 +90,7 @@ export const PRIVACY_POLICY: LegalPageCopy = {
         { text: "To reply to you." },
         { text: "To score your assessment and show your results." },
         { text: "To email a copy of your assessment results to the email address you enter. This happens automatically when you complete the assessment. If you complete the optional HR tools questions, we may also email your Systems Score to that address." },
-        { text: "To prepare for your results call and, if you ask for one, a proposal." },
+        { text: "To follow up when you ask about consulting, a paid project-plan consult, or a proposal." },
         { text: "To keep our site running and safe." },
       ],
     },
@@ -128,7 +128,7 @@ export const PRIVACY_POLICY: LegalPageCopy = {
         },
         {
           lead: "Google Workspace",
-          text: "runs our email, calendar and files. Your answers land in our email, and we may copy notes into our files to prepare for your call.",
+          text: "runs our email, calendar and files. Your answers land in our email, and we may copy notes into our files to prepare for follow-up you request.",
         },
         {
           lead: "Upstash",
@@ -140,7 +140,7 @@ export const PRIVACY_POLICY: LegalPageCopy = {
         },
       ],
       after: [
-        "If you book a call, Google's booking page handles those details.",
+        "If you book a paid walkthrough after checkout, Google's booking page handles the time details.",
         "We'd also share information if the law requires it, or if our business changes hands.",
       ],
     },
@@ -242,7 +242,7 @@ export const TERMS_OF_USE: LegalPageCopy = {
     {
       heading: "Other websites",
       paragraphs: [
-        "We link to a few outside services, like Google's booking page. Their own rules apply there.",
+        "We link to outside services for payments and scheduling. Their own rules apply there.",
       ],
     },
     {
