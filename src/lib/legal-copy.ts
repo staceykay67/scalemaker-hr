@@ -140,7 +140,7 @@ export const PRIVACY_POLICY: LegalPageCopy = {
         },
       ],
       after: [
-        "If you book a call, Google's booking page handles those details.",
+        "If you book a paid consult, we use trusted scheduling and payment providers to set up your session and process payment.",
         "We'd also share information if the law requires it, or if our business changes hands.",
       ],
     },
@@ -242,7 +242,7 @@ export const TERMS_OF_USE: LegalPageCopy = {
     {
       heading: "Other websites",
       paragraphs: [
-        "We link to a few outside services, like Google's booking page. Their own rules apply there.",
+        "We link to a few outside services when needed. Their own rules apply there.",
       ],
     },
     {
