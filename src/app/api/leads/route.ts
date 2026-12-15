@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 import {
@@ -128,7 +128,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    void postAssessmentToHris(lead);
+    try {
+      after(() => postAssessmentToHris(lead));
+    } catch {
+      void postAssessmentToHris(lead);
+    }
 
     return NextResponse.json({ ok: true });
   } catch {
