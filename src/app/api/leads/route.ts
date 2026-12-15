@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 import {
@@ -9,9 +9,10 @@ import {
   getClientIp,
   peekAssessmentRateLimit,
 } from "@/lib/assessment-rate-limit";
-import { buildAssessmentFormspreePayload } from "@/lib/form-payloads";
+import { buildAssessmentFormspreePayload, type AssessmentLeadInput } from "@/lib/form-payloads";
 import { readHrisInterest } from "@/lib/hris-interest";
 import { getFormspreeEndpoint, submitToFormspree } from "@/lib/formspree";
+import { postAssessmentToHris } from "@/lib/hris-assessment-ingest";
 import {
   legacyProfileFromMultiCompany,
   readMultiCompanyFromBody,
@@ -93,41 +94,44 @@ export async function POST(request: NextRequest) {
         ? legacyProfileFromMultiCompany(multiBundle.state, multiBundle.routing, profileSource)
         : profileSource;
 
-    const result = await submitToFormspree(
-      endpoint,
-      buildAssessmentFormspreePayload({
-        contact: {
-          firstName: String(contact.firstName ?? ""),
-          lastName: String(contact.lastName ?? ""),
-          businessName: String(contact.businessName ?? ""),
-          email: String(contact.email ?? ""),
-          phone: String(contact.phone ?? ""),
-          issue: String(contact.issue ?? ""),
-          schedule: String(contact.schedule ?? ""),
-        },
-        profile,
-        likert: body?.likert ?? {},
-        risks: Array.isArray(body?.risks) ? body.risks.map(String) : [],
-        impact: body?.impact ?? {},
-        outcomes: Array.isArray(body?.outcomes) ? body.outcomes.map(String) : [],
-        outcomeOther:
-          typeof body?.outcomeOther === "string" ? body.outcomeOther : "",
-        timeline: typeof body?.timeline === "string" ? body.timeline : "",
-        hrisInterest: readHrisInterest(body?.hrisInterest),
-        completedAt: body?.completedAt ?? null,
-        submissionId:
-          typeof body?.submissionId === "string" ? body.submissionId.slice(0, 80) : null,
-        systems: systemsMapEnabled() ? readSystemsAnswers(body?.systems) : null,
-        multiCompany: multiBundle?.state ?? null,
-        multiCompanyRouting: multiBundle?.routing ?? null,
-      })
-    );
+    const lead: AssessmentLeadInput = {
+      contact: {
+        firstName: String(contact.firstName ?? ""),
+        lastName: String(contact.lastName ?? ""),
+        businessName: String(contact.businessName ?? ""),
+        email: String(contact.email ?? ""),
+        phone: String(contact.phone ?? ""),
+        issue: String(contact.issue ?? ""),
+        schedule: String(contact.schedule ?? ""),
+      },
+      profile,
+      likert: body?.likert ?? {},
+      risks: Array.isArray(body?.risks) ? body.risks.map(String) : [],
+      impact: body?.impact ?? {},
+      outcomes: Array.isArray(body?.outcomes) ? body.outcomes.map(String) : [],
+      outcomeOther: typeof body?.outcomeOther === "string" ? body.outcomeOther : "",
+      timeline: typeof body?.timeline === "string" ? body.timeline : "",
+      hrisInterest: readHrisInterest(body?.hrisInterest),
+      completedAt: body?.completedAt ?? null,
+      submissionId: typeof body?.submissionId === "string" ? body.submissionId.slice(0, 80) : null,
+      systems: systemsMapEnabled() ? readSystemsAnswers(body?.systems) : null,
+      multiCompany: multiBundle?.state ?? null,
+      multiCompanyRouting: multiBundle?.routing ?? null,
+    };
+
+    const result = await submitToFormspree(endpoint, buildAssessmentFormspreePayload(lead));
 
     if (!result.ok) {
       return NextResponse.json(
         { ok: false, error: result.error ?? "Could not send the assessment lead." },
         { status: 502 }
       );
+    }
+
+    try {
+      after(() => postAssessmentToHris(lead));
+    } catch {
+      void postAssessmentToHris(lead);
     }
 
     return NextResponse.json({ ok: true });
