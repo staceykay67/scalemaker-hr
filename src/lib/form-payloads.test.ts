@@ -6,7 +6,6 @@ import {
   prioritiesFingerprint,
 } from "@/lib/assessment-lead";
 import { emptyRecord } from "@/lib/storage";
-import { BOOKING_LABEL, BOOKING_URL } from "@/lib/site-contact";
 import { buildAssessmentFormspreePayload, buildContactFormspreePayload } from "@/lib/form-payloads";
 import { readSystemsAnswers } from "@/lib/systems-data";
 
@@ -30,7 +29,7 @@ describe("contact form payload", () => {
     });
 
     assert.equal(payload.topic, "HRis walk through");
-    assert.equal(payload._subject, "Scalemaker HR website contact — HRis walk through");
+    assert.equal(payload._subject, "Scalemaker HR website contact: HRis walk through");
   });
 
   it("leaves the topic off a general message", () => {
@@ -46,6 +45,32 @@ describe("contact form payload", () => {
     assert.equal(payload.message, "");
     assert.equal(payload.business, "Northwind");
     assert.equal(payload._subject, "Scalemaker HR website contact");
+  });
+
+  it("joins several interests and still accepts a single legacy value", () => {
+    const many = buildContactFormspreePayload({
+      name: "Ada Lovelace",
+      email: "ada@example.com",
+      message: "We need a few things.",
+      interest: ["timekeeping", "consulting", "ats"],
+    });
+    assert.equal(many.interest, "Consulting, ATS, Time Keeping");
+
+    const single = buildContactFormspreePayload({
+      name: "Ada Lovelace",
+      email: "ada@example.com",
+      message: "",
+      interest: "hris",
+    });
+    assert.equal(single.interest, "Scalemaker HRis");
+
+    const both = buildContactFormspreePayload({
+      name: "Ada Lovelace",
+      email: "ada@example.com",
+      message: "",
+      interest: "both",
+    });
+    assert.equal(both.interest, "Consulting, Scalemaker HRis");
   });
 });
 
@@ -102,7 +127,7 @@ describe("assessment lead payload", () => {
     assert.equal(payload.outcomes, "");
     assert.equal(payload.timeline, "");
     assert.equal(
-      payload._subject.startsWith("People & Growth Assessment — "),
+      payload._subject.startsWith("People & Growth Assessment: "),
       true
     );
     assert.equal(payload.message.includes("What matters most:"), false);
@@ -144,7 +169,7 @@ describe("assessment lead payload", () => {
       likert: { q8: "agree", q21: "agree" },
       systems: readSystemsAnswers({
         tools: { payroll: ["ADP"], records: ["BambooHR"] },
-        monthlySpend: "$250–$999",
+        monthlySpend: "$250 to $999",
         adminWho: "Office or operations manager",
         backup: "Yes",
         frustrations: ["Hard to use"],
@@ -155,21 +180,13 @@ describe("assessment lead payload", () => {
     });
 
     assert.match(payload._subject, /systems map/);
+    assert.match(payload.message, /Do you use an HRIS\/HCM\?: not answered/);
+    assert.match(payload.message, /Benefits enrollment and administration/);
     assert.match(payload.message, /Systems Score:/);
     assert.match(payload.message, /Recommendation hypothesis:/);
     assert.match(payload.message, /HRis interest: No/);
     assert.equal(/savings/i.test(payload.message), false);
     assert.equal(payload.hrisInterest, "No");
-  });
-});
-
-describe("booking URL", () => {
-  it("uses the Google Appointment scheduling link and exact CTA label", () => {
-    assert.equal(
-      BOOKING_URL,
-      "https://calendar.app.google/ZFCQCVsqrkq9RUTp6"
-    );
-    assert.equal(BOOKING_LABEL, "Schedule a complimentary 30-minute results review");
   });
 });
 

@@ -1,0 +1,71 @@
+import type { AssessmentScores } from "@/lib/scoring";
+
+export const CONSULT_PRICE_LABEL = "$249";
+export const CONSULT_BUTTON_LABEL = "Get your 90-day plan and Project Plan Review";
+export const CONSULT_PRODUCT = "plan-b-consult";
+export const CONSULT_SITE_ORIGIN = "https://scalemakerhr.com";
+
+/**
+ * Approved wording. This is the only customer-facing copy for the refund and reschedule rule.
+ */
+export const CONSULT_REFUND_POLICY =
+  "Full refund or reschedule up to 24 hours before your call. No refunds once your plan has been delivered.";
+
+export const CONSULT_CREDIT_NOTE =
+  "The amount you pay is credited toward future HR services with Scalemaker HR, including Fractional HR, if you book within 30 days of your walkthrough call.";
+
+export function consultGapNames(scores: AssessmentScores): string[] {
+  if (!scores.overallAvailable) return [];
+  return scores.areasWorthExploring.slice(0, 2).map((area) => area.name);
+}
+
+export function consultOfferCopy(gapNames: string[]): { heading: string; body: string } {
+  if (gapNames.length >= 2) {
+    return {
+      heading: `Your two biggest gaps are ${gapNames[0]} and ${gapNames[1]}.`,
+      body: "The report above is yours to keep. If you want a 90-day plan for those areas, in project format, plus a Project Plan Review, you can book a paid project-plan consult.",
+    };
+  }
+  if (gapNames.length === 1) {
+    return {
+      heading: `Your biggest gap is ${gapNames[0]}.`,
+      body: "The report above is yours to keep. If you want a 90-day plan for that area, in project format, plus a Project Plan Review, you can book a paid project-plan consult.",
+    };
+  }
+  return {
+    heading: "A 90-day plan for the areas that need attention.",
+    body: "The report above is yours to keep. If you want a 90-day plan, in project format, plus a Project Plan Review, you can book a paid project-plan consult.",
+  };
+}
+
+export function consultStartUrl(input?: {
+  assessmentId?: string;
+  email?: string;
+  name?: string;
+  origin?: string;
+}): string {
+  const origin = (input?.origin ?? CONSULT_SITE_ORIGIN).replace(/\/$/, "");
+  const url = new URL("/assessment/consult", origin);
+  const assessmentId = input?.assessmentId?.trim();
+  if (assessmentId) url.searchParams.set("assessmentId", assessmentId);
+  const hash = new URLSearchParams();
+  const email = input?.email?.trim();
+  const name = input?.name?.trim();
+  if (email) hash.set("email", email);
+  if (name) hash.set("name", name);
+  const fragment = hash.toString();
+  if (fragment) url.hash = fragment;
+  return url.toString();
+}
+
+export function readConsultHash(hash: string): { email: string; name: string } {
+  const params = new URLSearchParams(hash.replace(/^#/, ""));
+  return {
+    email: params.get("email")?.trim() ?? "",
+    name: params.get("name")?.trim() ?? "",
+  };
+}
+
+export function intakePathFor(assessmentId: string): string {
+  return `/assessment/consult/intake?assessmentId=${encodeURIComponent(assessmentId)}`;
+}

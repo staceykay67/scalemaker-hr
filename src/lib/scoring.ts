@@ -118,6 +118,12 @@ export function compareAreasForExploration(a: CategoryScore, b: CategoryScore): 
   return categoryOrder(a.id) - categoryOrder(b.id);
 }
 
+/** Weakest first. Areas without enough scored statements come before scored areas. */
+export function compareAreasWeakestToStrongest(a: CategoryScore, b: CategoryScore): number {
+  if (a.enough !== b.enough) return a.enough ? 1 : -1;
+  return compareAreasForExploration(a, b);
+}
+
 export function areaNote(scoredCount: number): string | null {
   if (scoredCount < AREA_MINIMUM_SCORED) return "Not enough information";
   if (scoredCount === AREA_MINIMUM_SCORED) {

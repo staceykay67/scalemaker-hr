@@ -117,7 +117,7 @@ export default function ServicesPage() {
           </p>
           <div className="mt-6 space-y-3 text-sm leading-relaxed text-muted-foreground">
             <ul className="list-disc space-y-2 pl-5">
-              <li><strong>Two ways to run it.</strong> Basic covers the everyday people, time, and pay records for a small team. Lite is everything in Basic, plus hiring, documents, and people tools for a growing team.</li>
+              <li><strong>Two ways to run it.</strong> Basic comes with a 90-day no charge trial, for up to 150 employees, with up to 5 open jobs and payroll CSV export. Document storage is on paid plans. Lite is everything in Basic, plus a full hiring pipeline, document storage, Employee Resources, and people tools for a growing team.</li>
               <li><strong>Built for everyone who uses it.</strong> Built for the employee who uses it twice a year, not the administrator who uses it twice a day.</li>
               <li><strong>Works with your payroll.</strong> HRis doesn&apos;t run payroll. CSV payroll exports now, API connections to payroll vendors coming.</li>
               <li><strong>Your data is yours.</strong> Export it anytime.</li>
@@ -179,9 +179,8 @@ export default function ServicesPage() {
           How to get started
         </h2>
         <div className="mt-6 space-y-4 text-sm leading-relaxed text-muted-foreground">
-          <p><strong>1. Take the complimentary assessment.</strong> About 5–7 minutes. You&apos;ll see your results on screen and receive a copy by email.</p>
-          <p><strong>2. Schedule a complimentary 30-minute results review.</strong> We&apos;ll talk through your results and whether consulting, Scalemaker HRis, or both makes sense. No obligation.</p>
-          <p><strong>3. Choose what fits.</strong> We put the scope in writing before any work begins.</p>
+          <p><strong>1. Take the complimentary assessment.</strong> About 10 minutes, 18 statements. You&apos;ll see your results on screen and receive a copy by email.</p>
+          <p><strong>2. Choose what fits.</strong> We&apos;ll look at whether consulting, Scalemaker HRis, or both makes sense, and we put the scope in writing before any work begins.</p>
         </div>
         <div className="mt-8 flex flex-wrap gap-4">
           <Link

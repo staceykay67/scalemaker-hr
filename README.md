@@ -4,31 +4,34 @@ A simple professional website for **Scalemaker HR**, including a working **Peopl
 
 Pages:
 
-- Home — who we help, problems we address, and the assessment as the primary call to action
-- About — founder narrative, how Scalemaker HR works with growing businesses, and Stacey Kay’s credentials
-- Approach — assessment, complimentary results review, and paid diagnostic
-- Contact — message form and email
-- Assessment — scored survey and results
+- Home: who we help, problems we address, and the assessment as the primary call to action
+- About: founder narrative, how Scalemaker HR works with growing businesses, and Stacey Kay’s credentials
+- Approach: assessment, then consulting, Scalemaker HRis, or both, and a paid diagnostic
+- Contact: message form and email
+- Assessment: scored survey and results
 
 There is no industry-specific landing page. The main site uses growing-business language.
 
-The assessment follows the company’s complimentary assessment spec: business-profile questions, 18 scored statements in six categories, risk and impact questions, lead capture, scored results, critical-attention and business-impact flags, and a complimentary results-review invitation.
+The assessment follows the company’s complimentary assessment spec: business-profile questions, 18 scored statements in six categories, risk and impact questions, lead capture, scored results, critical-attention and business-impact flags, and a paid 90-day project-plan consult on the results page.
 
 ## What visitors can do
 
 - Read who Scalemaker HR helps
-- Complete the 5–7 minute assessment on desktop or phone
+- Complete the assessment on desktop or phone. It takes about 10 minutes and covers 18 statements.
 - See an overall readiness score and six category scores
 - Receive recommended next steps based on the score band:
-  - 80–100% Scale Ready
-  - 65–79% Developing
-  - 45–64% Growth Constrained
+  - 80 to 100% Scale Ready
+  - 65 to 79% Developing
+  - 45 to 64% Growth Constrained
   - Below 45% Foundation at Risk
-- Schedule a complimentary 30-minute results review from the results page or footer
+- Book a paid 90-day project plan from the results page (2 areas $249, 3 areas $378, 4 areas $449, shown only there, in the results email, and on the payment confirmation)
+- Start from the assessment, or use Contact when you want to talk first
 
 This is the assessment experience itself. It does not replace ScoreApp’s email automations, CRM, or PDF reports. Results are calculated in the browser. Progress and results are also saved in the visitor’s browser so they can return to the results page.
 
 Contact messages and completed assessment lead captures are emailed to **staceykay@scalemakerhr.com** through Formspree. The site posts to `/api/contact` and `/api/leads`, which forward to Formspree using environment variables. Form IDs are not hardcoded in application source. Assessment posts to `/api/leads` are rate-limited by IP on the server (see below). Contact posts are not.
+
+The copy of results sent to the visitor (`/api/results-email`) is separate. It sends only through Resend when `RESEND_API_KEY` is set. That variable is not on the Vercel project, so the visitor results email does not send in production today. The score still appears on the results page.
 
 ## Connect Formspree (required for live email)
 
@@ -97,7 +100,9 @@ Manual check against a running app (`npm run dev`):
 What Stacey receives:
 
 - **Contact:** name, email, phone (if provided), business name (if provided), and message.
-- **Assessment:** name, email, phone (if provided), business, discussion preference, optional HR issue, overall score and band (Scale Ready / Developing / Growth Constrained / Foundation at Risk), category scores, risk/impact flags, profile answers, and scored-statement answers when they are already in the submitted record. If the visitor submits **Tell us what matters most** on the results page, or clicks **Schedule a complimentary 30-minute results review** after choosing outcomes, a follow-up email includes those outcomes, any custom “Other” text, and the ideal start timeline. Scheduling saves the answers without a separate submit. The same answers are not emailed again unless they change.
+- **Assessment:** name, email, phone (if provided), business, discussion preference, optional HR issue, overall score and band (Scale Ready / Developing / Growth Constrained / Foundation at Risk), category scores, risk/impact flags, profile answers, and scored-statement answers when they are already in the submitted record. If the visitor submits **Tell us what matters most** on the results page, or clicks **Get your 90-day plan and Project Plan Review** after choosing outcomes, a follow-up email includes those outcomes, any custom “Other” text, and the ideal start timeline. Opening the consult saves the answers without a separate submit. The same answers are not emailed again unless they change.
+
+The paid consult (checkout, webhook, Business Profile, and the env vars it needs) is documented in [docs/plan-b-consult.md](docs/plan-b-consult.md).
 
 ## Run locally
 
@@ -122,4 +127,4 @@ Colors, voice, and logo files follow the Scalemaker HR brand standards:
 
 ## Scoring
 
-Questions 7–24 are scored. Strongly disagree = 1 through strongly agree = 5. Unsure = 3. There are 90 possible points, 15 per category. Risk flags do not change the percentage; they add extra guidance on the results page.
+Questions 7 to 24 are scored. Strongly disagree = 1 through strongly agree = 5. Unsure = 3. There are 90 possible points, 15 per category. Risk flags do not change the percentage; they add extra guidance on the results page.

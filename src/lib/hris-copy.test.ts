@@ -85,7 +85,7 @@ describe("HRis interest checkbox", () => {
     );
     assert.equal(
       HRIS_INTEREST_HELP,
-      "It's now in early access. If you check this, we'll include a short walkthrough on a sample company in your results review. Unchecked is fine. It doesn't change your results."
+      "It's now in early access. If you check this, we can include a short walkthrough on a sample company if you book a paid project-plan consult. Unchecked is fine. It doesn't change your results."
     );
   });
 });
@@ -126,6 +126,9 @@ describe("sitemap", () => {
     const paths = sitemapEntries().map((entry) => new URL(entry.url).pathname);
     assert.equal(paths.includes("/hris"), true);
     assert.equal(paths.includes("/about"), true);
+    assert.equal(paths.includes("/services"), true);
+    assert.equal(paths.includes("/coming-next"), true);
+    assert.equal(paths.includes("/faq"), true);
     assert.equal(paths.includes("/privacy"), true);
     assert.equal(paths.includes("/terms"), true);
   });

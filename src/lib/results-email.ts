@@ -1,13 +1,35 @@
 import {
+  INSUFFICIENT_RESULTS_CLOSE,
+  PLAN_AMOUNTS,
+  PLAN_CALL_MINUTES,
+  PLAN_CREDIT_PAY,
+  PLAN_EMAIL_LINK_LABEL,
+  PLAN_OFFER_DETAIL,
+  PLAN_OFFER_HEADING,
+  PLAN_RATE_LINE,
+  formatPlanPrice,
+} from "@/lib/plan-pricing";
+import {
+  OUTLINE_ATTACHMENT_NOTE,
+  planOutlineFromScores,
+  shouldAttachPlanOutline,
+} from "@/lib/plan-outline";
+import { tryBuildPlanOutlineAttachment } from "@/lib/plan-outline-pdf";
+import { sendResendEmail, type ResendAttachment } from "@/lib/resend";
+import {
   DONT_KNOW_LABEL,
   INSUFFICIENT_OVERALL_MESSAGE,
   RESULTS_CAVEAT,
+  compareAreasWeakestToStrongest,
   limitedInformationNote,
   resultCopy,
   scoreAssessment,
   type AssessmentScores,
 } from "@/lib/scoring";
-import { BOOKING_LABEL, BOOKING_URL, CONTACT_EMAIL, CREDENTIALS_LINE } from "@/lib/site-contact";
+import { CONTACT_EMAIL, CREDENTIALS_LINE } from "@/lib/site-contact";
+
+export const RESULTS_UNAVAILABLE =
+  "These results aren't available. They may have expired. Open your results page and try again.";
 
 export const RESULTS_FROM = "Scalemaker HR <results@scalemakerhr.com>";
 export const RESULTS_REPLY_TO = CONTACT_EMAIL;
@@ -36,14 +58,157 @@ function areaLine(area: AssessmentScores["categories"][number]): string {
   return `${area.name}: ${area.displayPercent}%${note}`;
 }
 
+export const PLAN_INCLUDED_HEADING = "What would be included in your full 90-day plan";
+
+export const PLAN_INCLUDED_ITEMS = [
+  {
+    label: "13-week project map",
+    description:
+      "A week-by-week timeline, laid out like a Gantt chart, showing when each task starts and finishes across the Stabilize, Build and Embed phases.",
+  },
+  {
+    label: "Step-by-step task instructions",
+    description:
+      "Every task is broken into plain-language steps your team can follow without guesswork.",
+  },
+  {
+    label: "Task owners",
+    description:
+      "Each task is assigned to a real role in your company, such as your Operations Manager or office lead.",
+  },
+  {
+    label: "Time estimates",
+    description:
+      "Roughly how many hours each task takes, so you can plan around the work you already have.",
+  },
+  {
+    label: "Resources for each task",
+    description:
+      "What each step needs to get done: people and time, tools or access, and any budget.",
+  },
+  {
+    label: "Role sheets",
+    description:
+      "One page per role listing only that person's tasks, so everyone knows exactly what's theirs.",
+  },
+  {
+    label: "Checklists",
+    description:
+      "Printable checklists to track progress and confirm each phase is finished.",
+  },
+  {
+    label: "Task list you can import",
+    description:
+      "A spreadsheet of every task, ready for your project tool or calendar.",
+  },
+  {
+    label: "Consultant walkthrough",
+    description:
+      "A live call where we go through the plan together and adjust it to fit your business.",
+  },
+] as const;
+
+const ADD_AREAS_LINE = "You can add a third or fourth area on your results page before you pay.";
+const REFUND_LINE =
+  "Full refund or reschedule up to 24 hours before your call. No refunds once your plan has been delivered.";
+
+export function scoredPlanOfferLead(areaNameA: string, areaNameB: string): string {
+  const callMinutes = PLAN_CALL_MINUTES[2];
+  const fee = formatPlanPrice(PLAN_AMOUNTS[2]);
+  return `If you want the full 90-day HR project plan for ${areaNameA} and ${areaNameB}, with detailed step-by-step instructions for implementing it, plus a ${callMinutes}-minute walkthrough call, the fee is ${fee}.`;
+}
+
+function planIncludedTextLines(): string[] {
+  return [
+    PLAN_INCLUDED_HEADING,
+    ...PLAN_INCLUDED_ITEMS.map((item) => `- ${item.label}: ${item.description}`),
+  ];
+}
+
+function planIncludedHtml(): string {
+  const rows = PLAN_INCLUDED_ITEMS.map(
+    (item) => `<li><strong>${escapeHtml(item.label)}:</strong> ${escapeHtml(item.description)}</li>`
+  ).join("");
+  return `<p style="font-weight:700;color:#0b422c;">${escapeHtml(PLAN_INCLUDED_HEADING)}</p><ul>${rows}</ul>`;
+}
+
+export function scoredPlanOfferText(areaNameA: string, areaNameB: string, url: string): string[] {
+  return [
+    PLAN_OFFER_HEADING,
+    "",
+    scoredPlanOfferLead(areaNameA, areaNameB),
+    "",
+    ...planIncludedTextLines(),
+    "",
+    ADD_AREAS_LINE,
+    "",
+    PLAN_RATE_LINE,
+    "",
+    PLAN_OFFER_DETAIL,
+    "",
+    PLAN_CREDIT_PAY,
+    "",
+    REFUND_LINE,
+    "",
+    `${PLAN_EMAIL_LINK_LABEL}:`,
+    url,
+  ];
+}
+
+function resultsOfferUrl(origin: string | undefined, assessmentId?: string): string {
+  const base = (origin?.trim() || "http://127.0.0.1:43127").replace(/\/$/, "");
+  const url = new URL("/assessment/results", base);
+  if (assessmentId?.trim()) url.searchParams.set("submission", assessmentId.trim());
+  return url.toString();
+}
+
+function planOfferParts(input: {
+  scores: AssessmentScores;
+  assessmentId?: string;
+  origin?: string;
+}): { text: string[]; html: string[] } {
+  if (!input.scores.overallAvailable || input.scores.areasWorthExploring.length < 2) {
+    return {
+      text: [INSUFFICIENT_RESULTS_CLOSE],
+      html: [`<p>${escapeHtml(INSUFFICIENT_RESULTS_CLOSE)}</p>`],
+    };
+  }
+  const [first, second] = input.scores.areasWorthExploring;
+  const url = resultsOfferUrl(input.origin, input.assessmentId);
+  const lead = scoredPlanOfferLead(first.name, second.name);
+  return {
+    text: scoredPlanOfferText(first.name, second.name, url),
+    html: [
+      `<p style="font-weight:700;color:#0b422c;">${escapeHtml(PLAN_OFFER_HEADING)}</p>`,
+      `<p>${escapeHtml(lead)}</p>`,
+      planIncludedHtml(),
+      `<p>${escapeHtml(ADD_AREAS_LINE)}</p>`,
+      `<p>${escapeHtml(PLAN_RATE_LINE)}</p>`,
+      `<p>${escapeHtml(PLAN_OFFER_DETAIL)}</p>`,
+      `<p>${escapeHtml(PLAN_CREDIT_PAY)}</p>`,
+      `<p>${escapeHtml(REFUND_LINE)}</p>`,
+      `<p><a href="${escapeHtml(url)}" style="display:inline-block;background:#0b422c;color:#ffffff;text-decoration:none;padding:12px 18px;border-radius:8px;font-family:Arial,sans-serif;font-weight:700;">${escapeHtml(PLAN_EMAIL_LINK_LABEL)}</a></p>`,
+    ],
+  };
+}
+
 export function renderProspectResultsEmail(input: {
   firstName?: string;
+  lastName?: string;
+  email?: string;
+  assessmentId?: string;
+  origin?: string;
   scores: AssessmentScores;
 }): ProspectEmail {
   const scores = input.scores;
   const greetingName = input.firstName?.trim() || "there";
   const thanks = `Thank you for completing the People & Growth Readiness Assessment.`;
-  const areas = scores.categories.map(areaLine);
+  const areas = [...scores.categories].sort(compareAreasWeakestToStrongest).map(areaLine);
+  const offer = planOfferParts({
+    scores,
+    assessmentId: input.assessmentId,
+    origin: input.origin,
+  });
   const gaps = scores.categories
     .filter((area) => !area.enough)
     .map((area) => `${area.name} (${area.scoredCount} of 3 statements scored)`);
@@ -90,9 +255,7 @@ export function renderProspectResultsEmail(input: {
       limited ? "" : null,
       ...clarify,
       clarify.length ? "" : null,
-      `${BOOKING_LABEL}: ${BOOKING_URL}`,
-      "",
-      "There's no obligation to purchase services.",
+      ...offer.text,
       "",
       ...signature,
     ]
@@ -111,13 +274,14 @@ export function renderProspectResultsEmail(input: {
           listHtml("Results in six key areas", areas),
           limited ? `<p>${escapeHtml(limited)}</p>` : "",
           clarify.length ? listHtml(clarify[0], clarify.slice(1).map((line) => line.replace(/^- /, ""))) : "",
+          ...offer.html,
         ],
       }),
     };
   }
 
   const band = resultCopy(scores.tier);
-  const scoreLine = `Your People & Growth Readiness Score is ${scores.displayPercent}% — ${band.name}`;
+  const scoreLine = `Your People & Growth Readiness Score is ${scores.displayPercent}%: ${band.name}`;
   const subject = scoreLine;
   const text = [
     `Hello ${greetingName},`,
@@ -138,9 +302,7 @@ export function renderProspectResultsEmail(input: {
     limited ? "" : null,
     ...clarify,
     clarify.length ? "" : null,
-    `${BOOKING_LABEL}: ${BOOKING_URL}`,
-    "",
-    "There's no obligation to purchase services.",
+    ...offer.text,
     "",
     ...signature,
   ]
@@ -166,6 +328,7 @@ export function renderProspectResultsEmail(input: {
               clarify.slice(1).map((line) => line.replace(/^- /, ""))
             )
           : "",
+        ...offer.html,
       ],
     }),
   };
@@ -189,8 +352,6 @@ function layoutHtml(input: { greetingName: string; thanks: string; blocks: strin
           <p>Hello ${escapeHtml(input.greetingName)},</p>
           <p>${escapeHtml(input.thanks)}</p>
           ${input.blocks.join("\n")}
-          <p><a href="${BOOKING_URL}" style="color:#0b422c;">${escapeHtml(BOOKING_LABEL)}</a></p>
-          <p>There's no obligation to purchase services.</p>
           <p style="margin-top:24px;">
             ${escapeHtml(CREDENTIALS_LINE)}<br />
             Founder, Scalemaker HR<br />
@@ -207,56 +368,99 @@ function layoutHtml(input: { greetingName: string; thanks: string; blocks: strin
 
 export function prospectEmailForLead(input: {
   firstName?: string;
+  lastName?: string;
+  email?: string;
+  assessmentId?: string;
+  origin?: string;
   likert: Record<string, string | undefined>;
   risks: string[];
 }): ProspectEmail {
   return renderProspectResultsEmail({
     firstName: input.firstName,
+    lastName: input.lastName,
+    email: input.email,
+    assessmentId: input.assessmentId,
+    origin: input.origin,
     scores: scoreAssessment(input.likert, input.risks),
   });
+}
+
+export type OutlineEmailContext = {
+  scores: AssessmentScores;
+  firstName?: string;
+  lastName?: string;
+  origin?: string;
+  assessmentId?: string;
+  now?: Date;
+  focusAreaNames?: string[];
+};
+
+export function withOutlineAttachmentNote(email: ProspectEmail): ProspectEmail {
+  if (email.kind !== "results") return email;
+  if (email.text.includes(OUTLINE_ATTACHMENT_NOTE)) return email;
+  const heading = PLAN_OFFER_HEADING;
+  const text = email.text.includes(heading)
+    ? email.text.replace(heading, `${OUTLINE_ATTACHMENT_NOTE}\n\n${heading}`)
+    : `${email.text}\n\n${OUTLINE_ATTACHMENT_NOTE}\n`;
+  const headingHtml = `<p style="font-weight:700;color:#0b422c;">${escapeHtml(heading)}</p>`;
+  const noteHtml = `<p><strong>${escapeHtml(OUTLINE_ATTACHMENT_NOTE)}</strong></p>`;
+  const html = email.html.includes(headingHtml)
+    ? email.html.replace(headingHtml, `${noteHtml}\n${headingHtml}`)
+    : email.html;
+  return { ...email, text, html };
 }
 
 export async function deliverProspectEmail(
   email: ProspectEmail,
   to: string,
-  fetchImpl: typeof fetch = fetch
+  fetchImpl: typeof fetch = fetch,
+  outline?: OutlineEmailContext,
+  buildOutlineAttachment: typeof tryBuildPlanOutlineAttachment = tryBuildPlanOutlineAttachment
 ): Promise<{ ok: boolean; status: number; error?: string; skipped?: "missing-key" }> {
-  const key = process.env.RESEND_API_KEY?.trim();
-  if (!key) {
+  let message = email;
+  let attachments: ResendAttachment[] | undefined;
+  if (outline && shouldAttachPlanOutline(outline.scores)) {
+    const plan = planOutlineFromScores(outline);
+    if (plan) {
+      try {
+        const attachment = await buildOutlineAttachment(plan);
+        if (attachment) {
+          attachments = [attachment];
+          message = withOutlineAttachmentNote(email);
+        }
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : String(error);
+        console.error(
+          `Plan outline PDF failed; sending results email without attachment. ${detail}`
+        );
+      }
+    }
+  }
+
+  const result = await sendResendEmail(
+    {
+      from: RESULTS_FROM,
+      to: [to],
+      replyTo: RESULTS_REPLY_TO,
+      subject: message.subject,
+      html: message.html,
+      text: message.text,
+      attachments,
+    },
+    fetchImpl
+  );
+  if (result.skipped) {
     console.info("Prospect results email skipped: RESEND_API_KEY is not set.");
     return {
-      ok: false,
-      status: 0,
-      skipped: "missing-key",
+      ...result,
       error: "We couldn't email your results just now. Please try again in a moment.",
     };
   }
-
-  const response = await fetchImpl("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${key}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: RESULTS_FROM,
-      to: [to],
-      reply_to: RESULTS_REPLY_TO,
-      subject: email.subject,
-      html: email.html,
-      text: email.text,
-    }),
-  });
-
-  if (response.ok) return { ok: true, status: response.status };
-
-  let error = "We couldn't email your results just now. Please try again.";
-  try {
-    const body = (await response.json()) as { message?: string };
-    if (body?.message) error = body.message;
-  } catch {
-    // Keep the generic message when Resend does not return JSON.
-  }
-  console.info(`Prospect results email failed with status ${response.status}.`);
-  return { ok: false, status: response.status, error };
+  if (result.ok) return { ok: true, status: result.status };
+  console.info(`Prospect results email failed with status ${result.status}.`);
+  return {
+    ok: false,
+    status: result.status,
+    error: result.error || "We couldn't email your results just now. Please try again.",
+  };
 }

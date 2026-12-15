@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { AssessmentRecord } from "@/lib/storage";
 
 export function AutoEmailResults({
@@ -20,14 +20,19 @@ export function AutoEmailResults({
         : "idle"
   );
   const [attempts, setAttempts] = useState(storedAttempts);
+  // Tracks the attempt count already handed to fetch. Setting status to
+  // "sending" re-runs this effect; the ref stops a second request, and the
+  // in-flight response is still applied because cleanup does not cancel it.
+  const startedAttempt = useRef<number | null>(null);
 
   useEffect(() => {
     if (status !== "idle" || !email) return;
-    
-    let cancelled = false;
+    if (startedAttempt.current === attempts) return;
+    startedAttempt.current = attempts;
+
     const nextAttempts = attempts + 1;
     setStatus("sending");
-    
+
     fetch("/api/results-email", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -36,11 +41,15 @@ export function AutoEmailResults({
         contact: record.contact,
         likert: record.likert,
         risks: record.risks,
+        profile: record.profile,
+        multiCompany:
+          record.multiCompany.runsMultipleCompanies === "yes"
+            ? record.multiCompany
+            : undefined,
       }),
     })
       .then((response) => response.json())
       .then((data: { ok?: boolean; error?: string; retryAllowed?: boolean; sentTo?: string }) => {
-        if (cancelled) return;
         if (!data?.ok) {
           const allowRetry = data?.retryAllowed !== false && nextAttempts < 2;
           const storedAttempts = allowRetry ? nextAttempts : Math.max(nextAttempts, 2);
@@ -62,7 +71,6 @@ export function AutoEmailResults({
         });
       })
       .catch(() => {
-        if (cancelled) return;
         const allowRetry = nextAttempts < 2;
         const storedAttempts = allowRetry ? nextAttempts : 2;
         setAttempts(storedAttempts);
@@ -73,14 +81,11 @@ export function AutoEmailResults({
           resultsEmailAttempts: storedAttempts,
         });
       });
-
-    return () => {
-      cancelled = true;
-    };
   }, [status, email, attempts, record, onPersist]);
 
   async function retry() {
     if (status !== "failed" || attempts >= 2 || !email) return;
+    startedAttempt.current = null;
     setStatus("idle");
   }
 

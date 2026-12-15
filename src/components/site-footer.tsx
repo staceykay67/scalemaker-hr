@@ -52,6 +52,16 @@ export function SiteFooter() {
             </Link>
           </p>
           <p>
+            <Link href="/coming-next" className="underline-offset-4 hover:underline">
+              Coming next
+            </Link>
+          </p>
+          <p>
+            <Link href="/faq" className="underline-offset-4 hover:underline">
+              FAQ
+            </Link>
+          </p>
+          <p>
             <Link href="/privacy" className="underline-offset-4 hover:underline">
               Privacy Policy
             </Link>
@@ -80,7 +90,7 @@ export function SiteFooter() {
             substitute for review by qualified legal counsel.
           </p>
           <p>
-            *PHR® and SPHR® are marks of HR Certification Institute (HRCI). SHRM-CP® and SHRM-SCP® are marks of SHRM. Scalemaker HR is not affiliated with or endorsed by HRCI or SHRM.
+            *SHRM-SCP® is a registered certification mark of the Society for Human Resource Management. SPHR® is a registered mark of the Human Resource Certification Institute (HRCI). Stacey Kay holds these certifications personally; Scalemaker HR does not hold them and is not affiliated with, sponsored by or endorsed by SHRM or HRCI.
           </p>
         </div>
       </div>

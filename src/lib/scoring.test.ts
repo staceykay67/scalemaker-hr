@@ -11,6 +11,7 @@ import {
 } from "@/lib/assessment-data";
 import {
   DONT_KNOW_LABEL,
+  compareAreasWeakestToStrongest,
   displayPercent,
   limitedInformationNote,
   scoreAssessment,
@@ -289,5 +290,22 @@ describe("scoring v2", () => {
     const previous = scoreV1(fill("unsure"));
     assert.equal(previous.band, "Growth Constrained");
     assert.equal(v2Label(scoreAssessment(fill("unsure"), [])), "withheld");
+  });
+
+  it("sorts areas weakest to strongest, with thin areas first", () => {
+    const scores = scoreAssessment(
+      fill("strongly_agree", {
+        q13: "strongly_disagree",
+        q14: "strongly_disagree",
+        q15: "strongly_disagree",
+        q22: "unsure",
+        q23: "unsure",
+        q24: "unsure",
+      }),
+      []
+    );
+    const ordered = [...scores.categories].sort(compareAreasWeakestToStrongest).map((area) => area.id);
+    assert.equal(ordered[0], "growth");
+    assert.ok(ordered.indexOf("hiring") < ordered.indexOf("foundation"));
   });
 });
