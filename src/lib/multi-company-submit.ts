@@ -7,6 +7,10 @@ import {
   computeMultiCompanyRouting,
   pickMainCompanyIndex,
 } from "@/lib/multi-company-routing";
+import {
+  flattenMultiCompanyAnswersForLegacyFields,
+  isActiveMultiCompanyAssessment,
+} from "@/lib/multi-company-assessment";
 import type { AssessmentRecord } from "@/lib/storage";
 
 export function ensureGroupId(state: MultiCompanyState): MultiCompanyState {
@@ -14,7 +18,7 @@ export function ensureGroupId(state: MultiCompanyState): MultiCompanyState {
   return { ...state, groupId: crypto.randomUUID() };
 }
 
-/** Until PR 2: score statements using the main company's headcount and location profile. */
+/** Sync main-company profile and legacy likert/risk fields before submit. */
 export function syncProfileForMultiCompanyScoring(
   record: AssessmentRecord
 ): AssessmentRecord {
@@ -33,7 +37,11 @@ export function syncProfileForMultiCompanyScoring(
     return { ...record, multiCompany: state };
   }
   const profile = profileFromMainCompany(main, record.profile);
-  return { ...record, profile, multiCompany: state };
+  let next: AssessmentRecord = { ...record, profile, multiCompany: state };
+  if (isActiveMultiCompanyAssessment(next)) {
+    next = flattenMultiCompanyAnswersForLegacyFields(next, routing.mainCompanyIndex);
+  }
+  return next;
 }
 
 function profileFromMainCompany(

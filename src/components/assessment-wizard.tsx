@@ -27,6 +27,13 @@ import {
   SCORED_QUESTIONS,
   type LikertValue,
 } from "@/lib/assessment-data";
+import { AssessmentMultiCompanyRisks } from "@/components/assessment-multi-company-risks";
+import { AssessmentMultiCompanyStatements } from "@/components/assessment-multi-company-statements";
+import {
+  isActiveMultiCompanyAssessment,
+  likertForCompany,
+  risksForCompany,
+} from "@/lib/multi-company-assessment";
 import { syncProfileForMultiCompanyScoring } from "@/lib/multi-company-submit";
 import { AssessmentRateLimitNotice } from "@/components/assessment-rate-limit-notice";
 import { SubmitConsent } from "@/components/submit-consent";
@@ -77,6 +84,7 @@ export function AssessmentWizard() {
   const [rateLimited, setRateLimited] = useState(false);
 
   const multiCompanyFlow = useAboutFlowEnabled();
+  const multiStatements = multiCompanyFlow && isActiveMultiCompanyAssessment(record);
 
   useEffect(() => {
     const loaded = loadProgress();
@@ -125,16 +133,33 @@ export function AssessmentWizard() {
     }
 
     if (step >= 1 && step <= 3) {
-      const unanswered = QUESTION_GROUPS[step - 1].some(
-        (question) => !record.likert[question.id]
-      );
-      if (unanswered) {
-        return "Please rate every statement before continuing.";
+      const questions = QUESTION_GROUPS[step - 1];
+      if (multiStatements) {
+        for (const company of record.multiCompany.companies) {
+          const likert = likertForCompany(record, company.companyIndex);
+          const unanswered = questions.some((question) => !likert[question.id]);
+          const label = company.name.trim() || `Company ${company.companyIndex + 1}`;
+          if (unanswered) {
+            return `Please rate every statement for ${label} before continuing.`;
+          }
+        }
+      } else {
+        const unanswered = questions.some((question) => !record.likert[question.id]);
+        if (unanswered) {
+          return "Please rate every statement before continuing.";
+        }
       }
     }
 
     if (step === 4) {
-      if (record.risks.length === 0) {
+      if (multiStatements) {
+        for (const company of record.multiCompany.companies) {
+          if (risksForCompany(record, company.companyIndex).length === 0) {
+            const label = company.name.trim() || `Company ${company.companyIndex + 1}`;
+            return `Please select at least one risk option for ${label}.`;
+          }
+        }
+      } else if (record.risks.length === 0) {
         return "Please select at least one option for what your business has experienced.";
       }
       for (const question of IMPACT_QUESTIONS) {
@@ -301,95 +326,113 @@ export function AssessmentWizard() {
                     Choose Don&apos;t know / not enough information if you do not
                     have enough information.
                   </p>
+                  {multiStatements ? (
+                    <p>
+                      Rate each statement for every company. Use Same as or Same
+                      for all when practices match.
+                    </p>
+                  ) : null}
                 </CardContent>
               </Card>
             )}
-            {groupedQuestions.map((category) => (
-              <section key={category.id} className="space-y-4">
-                <h2 className="font-heading text-lg font-semibold text-forest">
-                  {category.name}
-                </h2>
-                {category.questions.map((question) => (
-                  <Card key={question.id}>
-                    <CardContent className="pt-1">
-                      <p className="font-medium leading-relaxed">
-                        {question.text}
-                      </p>
-                      {QUESTION_HELPERS[question.id] ? (
-                        <p className="mt-1 text-sm text-muted-foreground">
-                          {QUESTION_HELPERS[question.id]}
+            {multiStatements ? (
+              <AssessmentMultiCompanyStatements
+                record={record}
+                update={update}
+                groupedQuestions={groupedQuestions}
+              />
+            ) : (
+              groupedQuestions.map((category) => (
+                <section key={category.id} className="space-y-4">
+                  <h2 className="font-heading text-lg font-semibold text-forest">
+                    {category.name}
+                  </h2>
+                  {category.questions.map((question) => (
+                    <Card key={question.id}>
+                      <CardContent className="pt-1">
+                        <p className="font-medium leading-relaxed">
+                          {question.text}
                         </p>
-                      ) : null}
-                      <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        {LIKERT_OPTIONS.map((option) => {
-                          const selected =
-                            record.likert[question.id] === option.value;
-                          return (
-                            <button
-                              key={option.value}
-                              type="button"
-                              onClick={() =>
-                                update({
-                                  likert: {
-                                    ...record.likert,
-                                    [question.id]: option.value as LikertValue,
-                                  },
-                                })
-                              }
-                              className={cn(
-                                "rounded-lg border px-3 py-3 text-left text-sm transition",
-                                selected
-                                  ? "border-primary bg-primary text-primary-foreground"
-                                  : "border-border bg-white hover:border-sage"
-                              )}
-                            >
-                              {option.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </section>
-            ))}
+                        {QUESTION_HELPERS[question.id] ? (
+                          <p className="mt-1 text-sm text-muted-foreground">
+                            {QUESTION_HELPERS[question.id]}
+                          </p>
+                        ) : null}
+                        <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          {LIKERT_OPTIONS.map((option) => {
+                            const selected =
+                              record.likert[question.id] === option.value;
+                            return (
+                              <button
+                                key={option.value}
+                                type="button"
+                                onClick={() =>
+                                  update({
+                                    likert: {
+                                      ...record.likert,
+                                      [question.id]: option.value as LikertValue,
+                                    },
+                                  })
+                                }
+                                className={cn(
+                                  "rounded-lg border px-3 py-3 text-left text-sm transition",
+                                  selected
+                                    ? "border-primary bg-primary text-primary-foreground"
+                                    : "border-border bg-white hover:border-sage"
+                                )}
+                              >
+                                {option.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </section>
+              ))
+            )}
           </div>
         )}
 
         {step === 4 && (
           <div className="space-y-8">
-            <div>
-              <p className="mb-4 font-medium">
-                During the past 12 months, which of the following has your
-                business experienced? Select all that apply.
-              </p>
-              <div className="space-y-3">
-                {RISK_OPTIONS.map((option) => {
-                  const checked = record.risks.includes(option.id);
-                  return (
-                    <label
-                      key={option.id}
-                      className="flex cursor-pointer items-start gap-3 rounded-lg border bg-white p-3"
-                    >
-                      <Checkbox
-                        checked={checked}
-                        onCheckedChange={() =>
-                          toggleRisk(option.id, option.exclusive)
-                        }
-                        className="mt-0.5"
-                      />
-                      <span className="text-sm leading-relaxed">
-                        {option.label}
-                      </span>
-                    </label>
-                  );
-                })}
+            {multiStatements ? (
+              <AssessmentMultiCompanyRisks record={record} update={update} />
+            ) : (
+              <div>
+                <p className="mb-4 font-medium">
+                  During the past 12 months, which of the following has your
+                  business experienced? Select all that apply.
+                </p>
+                <div className="space-y-3">
+                  {RISK_OPTIONS.map((option) => {
+                    const checked = record.risks.includes(option.id);
+                    return (
+                      <label
+                        key={option.id}
+                        className="flex cursor-pointer items-start gap-3 rounded-lg border bg-white p-3"
+                      >
+                        <Checkbox
+                          checked={checked}
+                          onCheckedChange={() =>
+                            toggleRisk(option.id, option.exclusive)
+                          }
+                          className="mt-0.5"
+                        />
+                        <span className="text-sm leading-relaxed">
+                          {option.label}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+                <p className="mt-4 text-sm text-muted-foreground">
+                  Please do not submit employee names, medical information or
+                  confidential details through this assessment.
+                </p>
               </div>
-              <p className="mt-4 text-sm text-muted-foreground">
-                Please do not submit employee names, medical information or
-                confidential details through this assessment.
-              </p>
-            </div>
+            )}
             {IMPACT_QUESTIONS.map((question) => (
               <Field key={question.id} label={question.label}>
                 <select

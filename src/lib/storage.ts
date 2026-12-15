@@ -19,7 +19,11 @@ export type AssessmentRecord = {
   multiCompany: MultiCompanyState;
   profile: Record<string, string>;
   likert: Record<string, LikertValue>;
+  /** Per-company Likert answers when multi-company path is active (key = company index). */
+  likertByCompany: Record<string, Record<string, LikertValue>>;
   risks: string[];
+  /** Per-company risk checklist when multi-company path is active. */
+  risksByCompany: Record<string, string[]>;
   impact: Record<string, string>;
   contact: {
     firstName: string;
@@ -53,7 +57,9 @@ export const emptyRecord = (): AssessmentRecord => ({
   multiCompany: emptyMultiCompanyState(),
   profile: {},
   likert: {},
+  likertByCompany: {},
   risks: [],
+  risksByCompany: {},
   impact: {},
   contact: {
     firstName: "",
