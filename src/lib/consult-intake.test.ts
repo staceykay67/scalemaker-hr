@@ -15,6 +15,26 @@ describe("consult intake validation", () => {
     assert.equal(result.value.employeeRelationsMatter, "no");
     assert.equal("employeeRelationsDetails" in result.value, false);
     assert.match(intakeSummary(result.value), /Roles that turn over most: Field leads and drivers/);
+    assert.match(intakeSummary(result.value), /12-month turnover: 4 left \(About 18\.2% turnover\)/);
+  });
+
+  it("summarizes legacy turnover answers unchanged", () => {
+    const result = validateIntake(
+      sampleIntake({
+        turnover: "About 20% voluntary",
+        turnoverLeavers: "",
+        turnoverPercent: "",
+      })
+    );
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.match(intakeSummary(result.value), /12-month turnover: About 20% voluntary/);
+  });
+
+  it("requires a leaver count for new intakes", () => {
+    const result = validateIntake(sampleIntake({ turnoverLeavers: "", turnover: "", turnoverPercent: "" }));
+    assert.equal(result.ok, false);
+    if (!result.ok) assert.match(result.fields.turnoverLeavers ?? "", /whole number/);
   });
 
   it("prefills size, locations, and states from the assessment", () => {

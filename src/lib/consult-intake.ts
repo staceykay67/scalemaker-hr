@@ -1,5 +1,11 @@
 import { normalizeCompanyWebsite } from "@/lib/company-website";
 import { planDocWebsiteDisplayLine, readNoWebsiteFromInput } from "@/lib/consult-website-intake";
+import {
+  intakeTurnoverCompaniesFromStored,
+  turnoverSummaryLine,
+  validateTurnoverFields,
+  type TurnoverValidationCompanies,
+} from "@/lib/turnover-intake";
 
 export const BUDGET_OPTIONS = [
   "Under $2,500",
@@ -53,7 +59,14 @@ export type IntakeAnswers = {
   hrWho: string;
   hrHoursPerWeek: string;
   tools: string;
+  /** Legacy free-text turnover; new intakes use turnoverLeavers. */
   turnover: string;
+  turnoverLeavers: string;
+  turnoverPercent: string;
+  turnoverLeaversByCompany: Record<string, string>;
+  turnoverPercentByCompany: Record<string, string>;
+  turnoverPercentCombined: string;
+  turnoverCompanyNames: Record<string, string>;
   turnoverRoles: string;
   openRoles: string;
   hiringPlans: string;
@@ -114,6 +127,12 @@ export function emptyIntake(): IntakeAnswers {
     hrHoursPerWeek: "",
     tools: "",
     turnover: "",
+    turnoverLeavers: "",
+    turnoverPercent: "",
+    turnoverLeaversByCompany: {},
+    turnoverPercentByCompany: {},
+    turnoverPercentCombined: "",
+    turnoverCompanyNames: {},
     turnoverRoles: "",
     openRoles: "",
     hiringPlans: "",
@@ -258,9 +277,21 @@ function applyWebsiteValidation(
   value.website = website.url;
 }
 
+export type IntakeValidationOptions = {
+  toolsOptional?: boolean;
+  turnoverCompanies?: TurnoverValidationCompanies | null;
+  turnoverHeadcountContext?: {
+    profile?: Record<string, string> | null;
+    resultsCompanies?: Pick<
+      import("@/lib/multi-company-data").AssessmentCompany,
+      "fullTime" | "partTime"
+    >[] | null;
+  } | null;
+};
+
 export function validateIntake(
   input: unknown,
-  options?: { toolsOptional?: boolean }
+  options?: IntakeValidationOptions
 ): IntakeValidation {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     return { ok: false, error: "Business Profile answers are missing.", fields: {} };
@@ -304,7 +335,30 @@ export function validateIntake(
   value.hrHoursPerWeek = requireText(fields, source, "hrHoursPerWeek", "HR hours per week", 80);
   if (options?.toolsOptional) value.tools = text(source.tools).slice(0, 500);
   else value.tools = requireText(fields, source, "tools", "the payroll, HRis, and time tools", 500);
-  value.turnover = requireText(fields, source, "turnover", "12-month turnover", 300);
+  const turnover = validateTurnoverFields(source, value, {
+    multiCompanyCompanies: options?.turnoverCompanies ?? null,
+    headcountContext: options?.turnoverHeadcountContext ?? null,
+  });
+  if (turnover.fieldErrors.turnover) fields.turnover = turnover.fieldErrors.turnover;
+  if (turnover.fieldErrors.turnoverLeavers) fields.turnoverLeavers = turnover.fieldErrors.turnoverLeavers;
+  if (Object.keys(turnover.companyErrors).length) {
+    fields.turnoverLeavers = turnover.fieldErrors.turnoverLeavers ?? "Check the leaver counts for each company.";
+  } else {
+    value.turnover = turnover.turnover;
+    value.turnoverLeavers = turnover.turnoverLeavers;
+    value.turnoverPercent = turnover.turnoverPercent;
+    value.turnoverLeaversByCompany = turnover.turnoverLeaversByCompany;
+    value.turnoverPercentByCompany = turnover.turnoverPercentByCompany;
+    value.turnoverPercentCombined = turnover.turnoverPercentCombined;
+    if (options?.turnoverCompanies?.length) {
+      const names: Record<string, string> = {};
+      for (const company of options.turnoverCompanies) {
+        names[String(company.companyIndex)] = company.name.trim();
+      }
+      value.turnoverCompanyNames = names;
+    }
+  }
+
   value.turnoverRoles = requireText(
     fields,
     source,
@@ -391,7 +445,9 @@ export function sampleIntake(overrides: Partial<IntakeAnswers> = {}): IntakeAnsw
     hrWho: "Owner or founder",
     hrHoursPerWeek: "5",
     tools: "QuickBooks payroll, spreadsheets, and a shared inbox",
-    turnover: "About 20% in the last 12 months",
+    turnover: "",
+    turnoverLeavers: "4",
+    turnoverPercent: "18.2",
     turnoverRoles: "Field leads and drivers",
     openRoles: "Two field leads have been open for months",
     hiringPlans: "Add one office coordinator this year",
@@ -426,7 +482,7 @@ export function intakeSummary(answers: IntakeAnswers): string {
     answers.tools.trim()
       ? `Payroll, HRis, and time tools: ${answers.tools}`
       : "Payroll, HRis, and time tools: answered on the HR tools map.",
-    `12-month turnover: ${answers.turnover}`,
+    `12-month turnover: ${turnoverSummaryLine(answers)}`,
     `Roles that turn over most: ${answers.turnoverRoles}`,
     `Open or hard-to-fill roles: ${answers.openRoles}`,
     `12-month hiring plans: ${answers.hiringPlans}`,
@@ -446,3 +502,5 @@ export function intakeSummary(answers: IntakeAnswers): string {
 export function isAssessmentId(value: string): boolean {
   return /^[A-Za-z0-9_-]{8,80}$/.test(value);
 }
+
+export { intakeTurnoverCompaniesFromStored };
