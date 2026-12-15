@@ -27,6 +27,13 @@ export function hasPriorities(record: PriorityFields): boolean {
 }
 
 export function assessmentLeadBody(record: AssessmentRecord) {
+  const multiCompany =
+    record.multiCompany.runsMultipleCompanies === "yes" &&
+    !record.multiCompany.tooManyCompanies
+      ? record.multiCompany
+      : record.multiCompany.tooManyCompanies
+        ? { ...record.multiCompany, runsMultipleCompanies: "yes" as const }
+        : null;
   return {
     contact: record.contact,
     profile: record.profile,
@@ -40,6 +47,7 @@ export function assessmentLeadBody(record: AssessmentRecord) {
     completedAt: record.completedAt,
     submissionId: record.submissionId,
     systems: record.systemsSubmittedAt ? record.systems : null,
+    multiCompany,
   };
 }
 
@@ -50,6 +58,27 @@ export function systemsFingerprint(answers: SystemsAnswers): string {
 export function alreadySentPriorities(record: AssessmentRecord): boolean {
   if (!hasPriorities(record) || !record.prioritiesSubmittedAt) return false;
   return record.prioritiesFingerprint === prioritiesFingerprint(record);
+}
+
+export async function postResultsPriorities(
+  record: AssessmentRecord
+): Promise<{ ok: boolean; status: number }> {
+  const submissionId = record.submissionId?.trim();
+  if (!submissionId) return { ok: true, status: 200 };
+  const response = await fetch("/api/results-record", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      submissionId,
+      priorities: {
+        outcomes: record.outcomes,
+        outcomeOther: record.outcomeOther,
+        timeline: record.timeline,
+        interest: record.interest,
+      },
+    }),
+  });
+  return { ok: response.ok, status: response.status };
 }
 
 export async function postAssessmentLead(

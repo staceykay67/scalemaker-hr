@@ -1,11 +1,22 @@
 import type { LikertValue } from "@/lib/assessment-data";
+import { emptyMultiCompanyState, type MultiCompanyState } from "@/lib/multi-company-data";
 import type { SystemsAnswers } from "@/lib/systems-data";
 
-export const PROGRESS_KEY = "smhr-assessment-progress-v1";
+export const PROGRESS_KEY = "smhr-assessment-progress-v2";
 export const RESULTS_KEY = "smhr-assessment-results-v1";
+
+export type AboutPhase =
+  | "opening"
+  | "profile"
+  | "companies"
+  | "sharing"
+  | "groupProfile"
+  | "letsTalk";
 
 export type AssessmentRecord = {
   step: number;
+  aboutPhase: AboutPhase;
+  multiCompany: MultiCompanyState;
   profile: Record<string, string>;
   likert: Record<string, LikertValue>;
   risks: string[];
@@ -38,6 +49,8 @@ export type AssessmentRecord = {
 
 export const emptyRecord = (): AssessmentRecord => ({
   step: 0,
+  aboutPhase: "opening",
+  multiCompany: emptyMultiCompanyState(),
   profile: {},
   likert: {},
   risks: [],

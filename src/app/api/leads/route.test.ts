@@ -345,6 +345,67 @@ describe("/api/leads assessment rate limit", () => {
     assert.equal(sent.body?.systemsRecommendation, undefined);
   });
 
+  it("forwards multi-company group fields when the flag is on", async () => {
+    process.env.NEXT_PUBLIC_MULTI_COMPANY = "1";
+    const ip = "203.0.113.250";
+    const sent: { body?: Record<string, string> } = {};
+    globalThis.fetch = (async (_input, init) => {
+      sent.body = JSON.parse(String(init?.body)) as Record<string, string>;
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    }) as typeof fetch;
+
+    const response = await POST(
+      leadRequest(ip, {
+        contact: {
+          firstName: "Jordan",
+          lastName: "Lee",
+          businessName: "Example Co",
+          email: "jordan@example.com",
+        },
+        profile: { role: "Owner/Founder", growth: "Unsure", hrOwner: "Owner or founder" },
+        multiCompany: {
+          runsMultipleCompanies: "yes",
+          groupId: "00000000-0000-4000-8000-000000000099",
+          companies: [
+            {
+              companyIndex: 0,
+              name: "Alpha LLC",
+              industry: "Retail",
+              fullTime: "30",
+              partTime: "0",
+              states: "Arizona",
+              locations: "One",
+            },
+            {
+              companyIndex: 1,
+              name: "Beta LLC",
+              industry: "Retail",
+              fullTime: "5",
+              partTime: "0",
+              states: "Arizona",
+              locations: "One",
+            },
+          ],
+          sharing: {
+            sharedDecisions: "yes",
+            sharedHr: "yes",
+            sharedDecisionsCompanyIndexes: [],
+            sharedHrCompanyIndexes: [],
+            handbookByCompany: { "0": "yes", "1": "yes" },
+            payrollByCompany: { "0": "yes", "1": "yes" },
+            ownershipByCompany: {},
+          },
+          tooManyCompanies: false,
+        },
+      })
+    );
+    assert.equal(response.status, 200);
+    assert.equal(sent.body?.groupId, "00000000-0000-4000-8000-000000000099");
+    assert.equal(sent.body?.companyCount, "2");
+    assert.match(sent.body?.companyNames ?? "", /Alpha LLC/);
+    assert.equal(sent.body?.multiCompanyPlanCount, "1");
+  });
+
   it("reports remaining quota on GET without consuming it", async () => {
     const ip = "203.0.113.203";
     process.env.ASSESSMENT_RATE_LIMIT_MAX = "2";

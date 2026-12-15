@@ -4,9 +4,12 @@ export const PUBLIC_SITEMAP_PATHS = [
   "/",
   "/about",
   "/approach",
+  "/services",
   "/hris",
   "/contact",
   "/assessment",
+  "/coming-next",
+  "/faq",
   "/privacy",
   "/terms",
 ] as const;

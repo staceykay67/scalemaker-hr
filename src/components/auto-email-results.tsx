@@ -42,6 +42,10 @@ export function AutoEmailResults({
         likert: record.likert,
         risks: record.risks,
         profile: record.profile,
+        multiCompany:
+          record.multiCompany.runsMultipleCompanies === "yes"
+            ? record.multiCompany
+            : undefined,
       }),
     })
       .then((response) => response.json())

@@ -6,7 +6,8 @@ import {
   validateRemainingIntake,
 } from "@/lib/consult-intake-phases";
 import { isAssessmentId, validateIntake, type IntakeAnswers } from "@/lib/consult-intake";
-import { consultIntakeSubject } from "@/lib/consult-notify";
+import { businessProfileEmailSubject } from "@/lib/consult-notify";
+import { planDraftCompanyName } from "@/lib/plan-mail";
 import { readResultsRecord } from "@/lib/results-record";
 import { getConsultStore } from "@/lib/consult-store";
 
@@ -86,13 +87,12 @@ export async function POST(request: NextRequest) {
   }
 
   const isUpdate = Boolean(existing.intake && existing.bookedAt);
+  const companyName = planDraftCompanyName(validated.value, saved.customerName);
   const notify = await runIntakeNotifyAndDraft({
     record: saved,
     answers: validated.value,
     likertSource: source,
-    emailSubject: isUpdate
-      ? `${consultIntakeSubject(assessmentId)} (updated)`
-      : consultIntakeSubject(assessmentId),
+    emailSubject: businessProfileEmailSubject(assessmentId, companyName, isUpdate),
     draftNotePrefix: isUpdate ? "Updated after booking." : undefined,
     planDraftStage: phase === "remaining" ? "complete" : "booking",
   });

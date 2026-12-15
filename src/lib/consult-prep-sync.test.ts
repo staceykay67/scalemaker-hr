@@ -220,7 +220,7 @@ describe("consult prep calendar sync", () => {
         skipPlanDocSync: true,
         planDocUrl: "https://docs.google.com/document/d/doc123/edit",
       });
-      assert.deepEqual(subjects, []);
+      assert.deepEqual(subjects, [`[${assessmentId}] Business profile: Jordan Lee`]);
 
       subjects.length = 0;
       await runIntakeNotifyAndDraft({
@@ -231,7 +231,10 @@ describe("consult prep calendar sync", () => {
         skipPlanDocSync: true,
         planDocUrl: "https://docs.google.com/document/d/doc123/edit",
       });
-      assert.deepEqual(subjects, ["Plan draft complete assessment-12345678 Jordan Lee"]);
+      assert.deepEqual(subjects, [
+        "Plan draft complete assessment-12345678 Jordan Lee",
+        `[${assessmentId}] Business profile: Jordan Lee`,
+      ]);
     } finally {
       globalThis.fetch = originalFetch;
     }
