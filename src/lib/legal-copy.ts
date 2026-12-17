@@ -140,7 +140,7 @@ export const PRIVACY_POLICY: LegalPageCopy = {
         },
       ],
       after: [
-        "If you book a paid walkthrough after checkout, Google's booking page handles the time details.",
+        "If you book a paid walkthrough, we use trusted scheduling and payment providers to set up your session and process payment.",
         "We'd also share information if the law requires it, or if our business changes hands.",
       ],
     },

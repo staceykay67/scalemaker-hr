@@ -27,6 +27,11 @@ describe("legal pages", () => {
     assert.equal(/interim|attorney's review|We're checking/i.test(legalPlainText(TERMS_OF_USE)), false);
     assert.equal(/results call|review call/i.test(legalPlainText(PRIVACY_POLICY)), false);
     assert.equal(/results call|review call/i.test(legalPlainText(TERMS_OF_USE)), false);
+    assert.equal(/Google's booking page/i.test(legalPlainText(PRIVACY_POLICY)), false);
+    assert.match(
+      legalPlainText(PRIVACY_POLICY),
+      /If you book a paid walkthrough, we use trusted scheduling and payment providers to set up your session and process payment\./
+    );
   });
 
   it("uses the submit consent and the systems-step sentence", () => {
