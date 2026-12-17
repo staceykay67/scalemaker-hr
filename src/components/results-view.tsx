@@ -1,6 +1,5 @@
 "use client";
 
-// TODO(PR2): Side-by-side statement columns per company, combined scorecard, and per-company results sections.
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { AssessmentRateLimitNotice } from "@/components/assessment-rate-limit-notice";
@@ -48,6 +47,12 @@ import {
   saveResults,
   type AssessmentRecord,
 } from "@/lib/storage";
+import { MultiCompanyScorecard } from "@/components/multi-company-scorecard";
+import {
+  allRisksUnion,
+  isActiveMultiCompanyAssessment,
+  scoreMultiCompanyAssessment,
+} from "@/lib/multi-company-assessment";
 import { cn } from "@/lib/utils";
 
 export function ResultsView({
@@ -137,10 +142,45 @@ export function ResultsView({
     };
   }, [rateLimited, submissionId]);
 
+  const multiCompanyActive = record
+    ? isActiveMultiCompanyAssessment(record)
+    : false;
+
+  const scorecard = useMemo(() => {
+    if (!record?.completedAt || !multiCompanyActive) return null;
+    return scoreMultiCompanyAssessment(record);
+  }, [record, multiCompanyActive]);
+
   const scores = useMemo(() => {
     if (!record?.completedAt) return null;
+    if (scorecard) {
+      const combined = scorecard.combined;
+      const base = scoreAssessment(record.likert, allRisksUnion(record));
+      if (!combined.overallAvailable || combined.overallPercent === null) {
+        return { ...base, overallAvailable: combined.overallAvailable };
+      }
+      const tier = combined.tier;
+      return {
+        ...base,
+        percent: combined.overallPercent,
+        displayPercent: combined.overallDisplayPercent,
+        tier,
+        overallAvailable: true,
+        areasWorthExploring: scorecard.combined.categories
+          .filter((category) => category.enough)
+          .sort((a, b) => (a.percent ?? 0) - (b.percent ?? 0))
+          .slice(0, 2),
+        categories: scorecard.combined.categories,
+        criticalAttention: scorecard.companies.some(
+          (column) => column.scores.criticalAttention
+        ),
+        businessImpact: scorecard.companies.some(
+          (column) => column.scores.businessImpact
+        ),
+      };
+    }
     return scoreAssessment(record.likert, record.risks);
-  }, [record]);
+  }, [record, scorecard]);
 
   useEffect(() => {
     if (seededAreas.current || !scores?.overallAvailable) return;
@@ -181,7 +221,9 @@ export function ResultsView({
 
   const copy = scores.tier ? resultCopy(scores.tier) : null;
   const firstName = record.contact.firstName.trim() || "there";
-  const recommendedAreas = complianceCategoryIds(record.risks);
+  const recommendedAreas = complianceCategoryIds(
+    multiCompanyActive ? allRisksUnion(record) : record.risks
+  );
 
   function persist(next: AssessmentRecord) {
     setRecord(next);
@@ -518,6 +560,9 @@ export function ResultsView({
         </div>
       ) : null}
 
+      {scorecard ? <MultiCompanyScorecard scorecard={scorecard} /> : null}
+
+      {!scorecard ? (
       <section className="mt-10">
         <h2 className="font-heading text-xl font-semibold text-forest">
           Results in six key areas
@@ -552,6 +597,7 @@ export function ResultsView({
         </div>
         <EvidenceLabelsFootnote className="mt-4" />
       </section>
+      ) : null}
 
       {scores.areasWorthExploring.length > 0 ? (
         <section className="mt-10">
