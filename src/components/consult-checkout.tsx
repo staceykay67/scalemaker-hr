@@ -14,15 +14,20 @@ import {
 } from "@/lib/plan-pricing";
 import { loadConsultContext, saveConsultContext } from "@/lib/consult-browser";
 import { isAssessmentId } from "@/lib/consult-intake";
+import { decodeCompanyAreasParam } from "@/lib/multi-company-plan";
 import { loadResults } from "@/lib/storage";
 
 export function ConsultCheckout({
   initialAssessmentId = "",
   initialAreas = "",
+  initialGroupId = "",
+  initialCompanyAreas = "",
   canceled = false,
 }: {
   initialAssessmentId?: string;
   initialAreas?: string;
+  initialGroupId?: string;
+  initialCompanyAreas?: string;
   canceled?: boolean;
 }) {
   const [assessmentId, setAssessmentId] = useState(initialAssessmentId);
@@ -55,10 +60,25 @@ export function ConsultCheckout({
     setError("");
     saveConsultContext({ assessmentId, email, name });
     try {
+      const record = loadResults();
+      const multiCompany =
+        record?.multiCompany.runsMultipleCompanies === "yes" && !record.multiCompany.tooManyCompanies
+          ? record.multiCompany
+          : undefined;
+      const companyAreas = decodeCompanyAreasParam(initialCompanyAreas);
       const response = await fetch("/api/consult/checkout", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ assessmentId, email, name, areas: initialAreas.split(",").filter(Boolean) }),
+        body: JSON.stringify({
+          assessmentId,
+          email,
+          name,
+          areas: initialAreas.split(",").filter(Boolean),
+          sharedAreas: initialAreas.split(",").filter(Boolean),
+          groupId: initialGroupId || multiCompany?.groupId || undefined,
+          companyAreas: Object.keys(companyAreas).length ? companyAreas : undefined,
+          multiCompany,
+        }),
       });
       const body = (await response.json()) as {
         ok?: boolean;

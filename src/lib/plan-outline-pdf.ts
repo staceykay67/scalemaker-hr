@@ -459,6 +459,18 @@ function startPage2(ctx: DrawCtx): number {
 function drawDocument(ctx: DrawCtx) {
   const { input, left, contentW, compact } = ctx;
   let y = drawHeader(ctx) + 14;
+  if (input.trackTitle) {
+    y += drawText(ctx, input.trackTitle, left, y, contentW, FONT.bold, 11, FOREST, {
+      lineGap: 1,
+    });
+    y += 4;
+  }
+  if (input.trackNote) {
+    y += drawText(ctx, input.trackNote, left, y, contentW, FONT.regular, 9, MUTED, {
+      lineGap: 1.2,
+    });
+    y += 6;
+  }
   y += drawText(ctx, PLAN_OUTLINE_INTRO_HEADING, left, y, contentW, FONT.semibold, 15, FOREST, {
     lineGap: 2,
   });
@@ -508,6 +520,71 @@ function drawDocument(ctx: DrawCtx) {
   y += closingFits ? (compact ? 6 : 11) : 16;
   drawCta(ctx, y);
   drawFooter(ctx);
+}
+
+export async function buildMultiCompanyPlanOutlinePdf(
+  inputs: PlanOutlineInput[],
+  assets: PlanOutlineAssets = loadPlanOutlineAssets()
+): Promise<PlanOutlinePdf> {
+  if (!inputs.length) {
+    throw new Error("At least one outline track is required.");
+  }
+  const primary = inputs[0]!;
+  const date = primary.date ?? new Date();
+  const filename = planOutlineFilename(primary.preparedFor, date, primary.timeZone);
+
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({
+      size: "LETTER",
+      margin: 0,
+      info: {
+        Title: `${primary.preparedFor} - ${PLAN_OUTLINE_TITLE}`,
+        Author: "Scalemaker HR",
+        Creator: "Scalemaker HR",
+      },
+    });
+    const chunks: Buffer[] = [];
+    registerFonts(doc, assets);
+    const left = MARGIN;
+    const right = PAGE_W - MARGIN;
+    const ctx: DrawCtx = {
+      doc,
+      assets,
+      input: primary,
+      left,
+      right,
+      contentW: right - left,
+      compact: primary.focusAreaNames.length >= 3,
+      pageNo: 1,
+      pageCount: 1,
+    };
+    doc.on("data", (chunk: Buffer) => chunks.push(chunk));
+    doc.on("error", reject);
+    doc.on("end", () => {
+      resolve({
+        bytes: Buffer.concat(chunks),
+        filename,
+        focusAreaNames: inputs.flatMap((item) => item.focusAreaNames),
+        pageCount: ctx.pageCount,
+      });
+    });
+    try {
+      for (let index = 0; index < inputs.length; index += 1) {
+        const track = inputs[index]!;
+        if (index > 0) {
+          doc.addPage({ size: "LETTER", margin: 0 });
+          ctx.pageNo += 1;
+          ctx.pageCount = Math.max(ctx.pageCount, ctx.pageNo);
+        }
+        ctx.input = track;
+        ctx.compact = track.focusAreaNames.length >= 3;
+        drawDocument(ctx);
+      }
+      doc.end();
+    } catch (error) {
+      reject(error);
+    }
+  });
 }
 
 export async function buildPlanOutlinePdf(
@@ -560,6 +637,24 @@ export async function buildPlanOutlinePdf(
       reject(error);
     }
   });
+}
+
+export async function tryBuildMultiCompanyPlanOutlineAttachment(
+  inputs: PlanOutlineInput[],
+  build: typeof buildMultiCompanyPlanOutlinePdf = buildMultiCompanyPlanOutlinePdf
+): Promise<{ filename: string; content: string; content_type: string } | null> {
+  try {
+    const pdf = await build(inputs);
+    return {
+      filename: pdf.filename,
+      content: pdf.bytes.toString("base64"),
+      content_type: "application/pdf",
+    };
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    console.error(`Plan outline PDF failed; sending results email without attachment. ${detail}`);
+    return null;
+  }
 }
 
 export async function tryBuildPlanOutlineAttachment(

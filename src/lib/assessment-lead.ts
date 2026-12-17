@@ -38,9 +38,11 @@ export function assessmentLeadBody(record: AssessmentRecord) {
     contact: record.contact,
     profile: record.profile,
     likert: record.likert,
-    likertByCompany: record.likertByCompany,
+    likertByCompany:
+      Object.keys(record.likertByCompany).length > 0 ? record.likertByCompany : undefined,
     risks: record.risks,
-    risksByCompany: record.risksByCompany,
+    risksByCompany:
+      Object.keys(record.risksByCompany).length > 0 ? record.risksByCompany : undefined,
     impact: record.impact,
     outcomes: record.outcomes,
     outcomeOther: record.outcomeOther,

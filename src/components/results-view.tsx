@@ -8,6 +8,7 @@ import { SystemsMap } from "@/components/systems-map";
 import { SystemsScoreCard } from "@/components/systems-score-card";
 import { SubmitConsent } from "@/components/submit-consent";
 import { PlanAreaOffer } from "@/components/plan-area-offer";
+import { MultiCompanyPlanAreaOffer } from "@/components/multi-company-plan-area-offer";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -51,8 +52,11 @@ import { MultiCompanyScorecard } from "@/components/multi-company-scorecard";
 import {
   allRisksUnion,
   isActiveMultiCompanyAssessment,
+  risksForCompany,
   scoreMultiCompanyAssessment,
 } from "@/lib/multi-company-assessment";
+import { routingForRecord, seedMultiCompanyAreaSelection } from "@/lib/multi-company-plan";
+import { ensureGroupId } from "@/lib/multi-company-submit";
 import { cn } from "@/lib/utils";
 
 export function ResultsView({
@@ -77,7 +81,10 @@ export function ResultsView({
   const [systemsError, setSystemsError] = useState("");
   const sendingFingerprint = useRef<string | null>(null);
   const [selectedAreas, setSelectedAreas] = useState<string[]>([]);
+  const [sharedAreas, setSharedAreas] = useState<string[]>([]);
+  const [companyAreas, setCompanyAreas] = useState<Record<string, string[]>>({});
   const [areaNotice, setAreaNotice] = useState("");
+  const [companyAreaNotices, setCompanyAreaNotices] = useState<Record<string, string>>({});
   const seededAreas = useRef(false);
 
   useEffect(() => {
@@ -182,11 +189,27 @@ export function ResultsView({
     return scoreAssessment(record.likert, record.risks);
   }, [record, scorecard]);
 
+  const routing = useMemo(() => {
+    if (!record || !multiCompanyActive || !scorecard) return null;
+    return routingForRecord(record);
+  }, [record, multiCompanyActive, scorecard]);
+
   useEffect(() => {
     if (seededAreas.current || !scores?.overallAvailable) return;
     seededAreas.current = true;
-    setSelectedAreas(scores.areasWorthExploring.map((area) => area.id));
-  }, [scores]);
+  if (multiCompanyActive && scorecard && routing) {
+      const seed = seedMultiCompanyAreaSelection(scorecard, routing);
+      setSharedAreas(seed.sharedAreas);
+      setCompanyAreas(
+        Object.fromEntries(
+          Object.entries(seed.companyAreas).map(([key, ids]) => [key, [...ids]])
+        )
+      );
+      setSelectedAreas(seed.sharedAreas);
+    } else {
+      setSelectedAreas(scores.areasWorthExploring.map((area) => area.id));
+    }
+  }, [scores, multiCompanyActive, scorecard, routing]);
 
   if (!ready) {
     return (
@@ -765,7 +788,73 @@ export function ResultsView({
         )}
       </section>
 
-      {scores.overallAvailable ? (
+      {scores.overallAvailable && multiCompanyActive && scorecard && routing ? (
+        <MultiCompanyPlanAreaOffer
+          companies={record.multiCompany.companies}
+          routing={routing}
+          groupId={ensureGroupId(record.multiCompany).groupId ?? record.submissionId ?? ""}
+          sharedAreas={sharedAreas}
+          companyAreas={companyAreas}
+          sharedChoices={scores.categories.map((area) => ({
+            id: area.id,
+            name: area.name,
+            percent: area.displayPercent,
+            recommended: recommendedAreas.has(area.id),
+          }))}
+          companyChoices={Object.fromEntries(
+            scorecard.companies.map((column) => [
+              String(column.companyIndex),
+              column.scores.categories.map((area) => ({
+                id: area.id,
+                name: area.name,
+                percent: area.displayPercent,
+                recommended: complianceCategoryIds(
+                  risksForCompany(record, column.companyIndex)
+                ).has(area.id),
+              })),
+            ])
+          )}
+          notices={{ shared: areaNotice, companies: companyAreaNotices }}
+          assessmentId={record.submissionId ?? ""}
+          email={record.contact.email}
+          name={`${record.contact.firstName} ${record.contact.lastName}`.trim()}
+          onToggleShared={(id) => {
+            setAreaNotice("");
+            setSharedAreas((current) => {
+              if (current.includes(id)) return current.filter((areaId) => areaId !== id);
+              if (current.length >= 4) {
+                setAreaNotice(PLAN_MAX_NOTICE);
+                return current;
+              }
+              return [...current, id];
+            });
+            setSelectedAreas((current) => {
+              if (current.includes(id)) return current.filter((areaId) => areaId !== id);
+              if (current.length >= 4) return current;
+              return [...current, id];
+            });
+          }}
+          onToggleCompany={(companyIndex, id) => {
+            const key = String(companyIndex);
+            setCompanyAreaNotices((current) => ({ ...current, [key]: "" }));
+            setCompanyAreas((current) => {
+              const selected = current[key] ?? [];
+              if (selected.includes(id)) {
+                return { ...current, [key]: selected.filter((areaId) => areaId !== id) };
+              }
+              if (selected.length >= 4) {
+                setCompanyAreaNotices((notices) => ({
+                  ...notices,
+                  [key]: PLAN_MAX_NOTICE,
+                }));
+                return current;
+              }
+              return { ...current, [key]: [...selected, id] };
+            });
+          }}
+          onContinue={onScheduleClick}
+        />
+      ) : scores.overallAvailable ? (
         <PlanAreaOffer
           areas={scores.categories.map((area) => ({
             id: area.id,

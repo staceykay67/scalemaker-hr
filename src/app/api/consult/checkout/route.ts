@@ -61,6 +61,7 @@ export async function POST(request: NextRequest) {
       assessmentId: parsed.assessmentId,
       email: parsed.email,
       name: parsed.name,
+      multi: parsed.multi,
     });
     return NextResponse.json({ ok: true, url: created.url });
   } catch (error) {

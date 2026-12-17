@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import type Stripe from "stripe";
-import { CONSULT_INTEGRATION_IDENTIFIER, createConsultCheckoutSession } from "@/lib/consult-checkout";
+import {
+  CONSULT_INTEGRATION_IDENTIFIER,
+  createConsultCheckoutSession,
+  parseCheckoutRequest,
+} from "@/lib/consult-checkout";
 import { quotePlanAreas } from "@/lib/plan-pricing";
 import { MemoryConsultStore } from "@/lib/consult-store";
 
@@ -25,6 +29,14 @@ describe("consult checkout session", () => {
     const quoted = quotePlanAreas(["leadership", "foundation"]);
     assert.equal(quoted.ok, true);
     if (!quoted.ok) return;
+    const parsed = parseCheckoutRequest({
+      assessmentId: "assessment-12345678",
+      email: "jordan@example.com",
+      name: "Jordan Lee",
+      areas: ["leadership", "foundation"],
+    });
+    assert.equal(parsed.ok && !parsed.multi, true);
+    if (!parsed.ok) return;
     const created = await createConsultCheckoutSession({
       createSession: async (params, options) => {
         calls.push({ params, options });
@@ -32,10 +44,11 @@ describe("consult checkout session", () => {
       },
       store,
       origin: "http://localhost:43127",
-      quote: quoted.quote,
-      assessmentId: "assessment-12345678",
-      email: "jordan@example.com",
-      name: "Jordan Lee",
+      quote: parsed.quote,
+      assessmentId: parsed.assessmentId,
+      email: parsed.email,
+      name: parsed.name,
+      multi: false,
     });
 
     assert.equal(created.sessionId, "cs_test_consult");
@@ -84,6 +97,7 @@ describe("consult checkout session", () => {
       assessmentId: "assessment-12345678",
       email: "jordan@example.com",
       name: "Jordan Lee",
+      multi: false,
     });
     await createConsultCheckoutSession({
       createSession: create,
@@ -93,6 +107,7 @@ describe("consult checkout session", () => {
       assessmentId: "assessment-87654321",
       email: "jordan@example.com",
       name: "Jordan Lee",
+      multi: false,
     });
     const threeAmounts = (seen[0].line_items ?? []).map((item) => item.price_data?.unit_amount);
     const fourAmounts = (seen[1].line_items ?? []).map((item) => item.price_data?.unit_amount);

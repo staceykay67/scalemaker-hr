@@ -13,6 +13,12 @@ export const PLAN_AMOUNTS = {
   4: 44900,
 } as const;
 
+/**
+ * Placeholder add-on per extra company plan in multi-company checkout (PR 3).
+ * Intentionally 0 until pricing is finalized; single-company PLAN_AMOUNTS are unchanged.
+ */
+export const EXTRA_COMPANY_AMOUNT = 0;
+
 /** 2 areas 60 minutes, 3 areas 90 minutes, 4 areas 120 minutes. */
 export const PLAN_CALL_MINUTES = {
   2: 60,
@@ -161,7 +167,25 @@ export function quotePlanAreas(
   };
 }
 
-export function planLineItems(quote: PlanQuote): PlanLine[] {
+export function planLineItems(
+  quote: PlanQuote,
+  options?: { extraCompanyCount?: number; extraCompanyAmountCents?: number }
+): PlanLine[] {
+  const items = basePlanLineItems(quote);
+  const extraCount = options?.extraCompanyCount ?? 0;
+  const extraAmount = options?.extraCompanyAmountCents ?? EXTRA_COMPANY_AMOUNT * extraCount;
+  if (extraCount > 0 && extraAmount > 0) {
+    items.push(
+      line(
+        extraAmount,
+        `Additional company plan (${extraCount} ${extraCount === 1 ? "company" : "companies"})`
+      )
+    );
+  }
+  return items;
+}
+
+function basePlanLineItems(quote: PlanQuote): PlanLine[] {
   if (quote.areas.length === 3) {
     return [
       line(24900, "90-day HR project plan for 3 areas, with a 90-minute walkthrough call"),
@@ -172,6 +196,10 @@ export function planLineItems(quote: PlanQuote): PlanLine[] {
     return [line(44900, "90-day HR project plan for 4 areas, with a 120-minute walkthrough call")];
   }
   return [line(24900, "90-day HR project plan for 2 areas, with a 60-minute walkthrough call")];
+}
+
+export function singleCompanyPlanLineItems(quote: PlanQuote): PlanLine[] {
+  return basePlanLineItems(quote);
 }
 
 export function paymentReceivedLine(quote: PlanQuote): string {
