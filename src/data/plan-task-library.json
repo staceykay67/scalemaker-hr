@@ -1,0 +1,182 @@
+[
+  {
+    "id": "foundation-i9-audit",
+    "area": "foundation",
+    "title": "Audit I-9 forms and reverify expiring documents",
+    "scope": "per_company",
+    "defaultOwnerRole": "Office manager",
+    "hours": 4,
+    "phase": "Stabilize",
+    "weekStart": 1
+  },
+  {
+    "id": "foundation-posters",
+    "area": "foundation",
+    "title": "Post required federal and state workplace posters",
+    "scope": "per_company",
+    "defaultOwnerRole": "Office manager",
+    "hours": 2,
+    "phase": "Stabilize",
+    "weekStart": 1
+  },
+  {
+    "id": "foundation-handbook-core",
+    "area": "foundation",
+    "title": "Draft or refresh core employee handbook policies",
+    "scope": "either",
+    "defaultOwnerRole": "HR lead",
+    "hours": 8,
+    "phase": "Build",
+    "weekStart": 3
+  },
+  {
+    "id": "foundation-state-addendum",
+    "area": "foundation",
+    "title": "Add state-specific handbook sections for each employer",
+    "scope": "per_company",
+    "defaultOwnerRole": "HR lead",
+    "hours": 3,
+    "phase": "Build",
+    "weekStart": 4
+  },
+  {
+    "id": "leadership-accountability-chart",
+    "area": "leadership",
+    "title": "Document who decides hiring, pay, and discipline",
+    "scope": "shared",
+    "defaultOwnerRole": "Owner",
+    "hours": 3,
+    "phase": "Stabilize",
+    "weekStart": 2
+  },
+  {
+    "id": "leadership-manager-cadence",
+    "area": "leadership",
+    "title": "Set a standard manager 1:1 cadence and agenda",
+    "scope": "shared",
+    "defaultOwnerRole": "Operations leader",
+    "hours": 4,
+    "phase": "Build",
+    "weekStart": 3
+  },
+  {
+    "id": "leadership-manager-training",
+    "area": "leadership",
+    "title": "Train managers on feedback and documentation basics",
+    "scope": "shared",
+    "defaultOwnerRole": "HR lead",
+    "hours": 6,
+    "phase": "Embed",
+    "weekStart": 8
+  },
+  {
+    "id": "hiring-open-roles",
+    "area": "hiring",
+    "title": "Prioritize open roles and document why hiring is hard",
+    "scope": "per_company",
+    "defaultOwnerRole": "Hiring manager",
+    "hours": 3,
+    "phase": "Stabilize",
+    "weekStart": 2
+  },
+  {
+    "id": "hiring-onboarding-checklist",
+    "area": "hiring",
+    "title": "Create a repeatable new-hire onboarding checklist",
+    "scope": "either",
+    "defaultOwnerRole": "HR lead",
+    "hours": 5,
+    "phase": "Build",
+    "weekStart": 4
+  },
+  {
+    "id": "hiring-turnover-review",
+    "area": "hiring",
+    "title": "Review last-year leavers and exit themes by role",
+    "scope": "per_company",
+    "defaultOwnerRole": "Operations leader",
+    "hours": 3,
+    "phase": "Stabilize",
+    "weekStart": 2
+  },
+  {
+    "id": "performance-review-cycle",
+    "area": "performance",
+    "title": "Design a simple annual or semi-annual review cycle",
+    "scope": "shared",
+    "defaultOwnerRole": "HR lead",
+    "hours": 6,
+    "phase": "Build",
+    "weekStart": 5
+  },
+  {
+    "id": "performance-concern-playbook",
+    "area": "performance",
+    "title": "Write a manager playbook for concerns and documentation",
+    "scope": "shared",
+    "defaultOwnerRole": "HR lead",
+    "hours": 4,
+    "phase": "Build",
+    "weekStart": 6
+  },
+  {
+    "id": "performance-er-triage",
+    "area": "performance",
+    "title": "Confirm whether any open employee-relations matters need counsel",
+    "scope": "per_company",
+    "defaultOwnerRole": "Owner",
+    "hours": 2,
+    "phase": "Stabilize",
+    "weekStart": 1
+  },
+  {
+    "id": "systems-inventory",
+    "area": "systems",
+    "title": "Inventory payroll, time, and HR record tools",
+    "scope": "either",
+    "defaultOwnerRole": "Controller",
+    "hours": 3,
+    "phase": "Stabilize",
+    "weekStart": 2
+  },
+  {
+    "id": "systems-access-roles",
+    "area": "systems",
+    "title": "Document who has admin access to each HR system",
+    "scope": "per_company",
+    "defaultOwnerRole": "IT or office lead",
+    "hours": 3,
+    "phase": "Build",
+    "weekStart": 4
+  },
+  {
+    "id": "systems-file-structure",
+    "area": "systems",
+    "title": "Organize employee files and retention rules",
+    "scope": "per_company",
+    "defaultOwnerRole": "Office manager",
+    "hours": 5,
+    "phase": "Build",
+    "weekStart": 5
+  },
+  {
+    "id": "growth-hiring-plan",
+    "area": "growth",
+    "title": "Align the 12-month hiring plan to business goals",
+    "scope": "per_company",
+    "defaultOwnerRole": "Owner",
+    "hours": 4,
+    "phase": "Build",
+    "weekStart": 3
+  },
+  {
+    "id": "growth-capacity-check",
+    "area": "growth",
+    "title": "Compare growth targets to current team capacity",
+    "scope": "shared",
+    "defaultOwnerRole": "Operations leader",
+    "hours": 3,
+    "phase": "Embed",
+    "weekStart": 9
+  }
+]

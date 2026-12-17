@@ -5,6 +5,9 @@ import { generateConsultPlanDraft, runIntakeNotifyAndDraft } from "@/lib/consult
 import { syncConsultPlanGoogleDoc } from "@/lib/consult-plan-google-doc";
 import { mergeIntake } from "@/lib/consult-intake-phases";
 import { validatePreBookIntake } from "@/lib/consult-intake";
+import { multiCompanyEnabled } from "@/lib/multi-company-flag";
+import { validateMultiCompanyIntake } from "@/lib/multi-company-intake";
+import { readResultsRecord } from "@/lib/results-record";
 import { clientWalkthroughDescription, prepCompanyName, prepEventDescription, prepEventTitle } from "@/lib/consult-prep-event";
 import { formatAreaList } from "@/lib/plan-pricing";
 import { getConsultStore } from "@/lib/consult-store";
@@ -45,16 +48,41 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  const validatedIntake = validatePreBookIntake(source.intake);
-  if (!validatedIntake.ok) {
-    return NextResponse.json(
-      { ok: false, error: validatedIntake.error, fields: validatedIntake.fields },
-      { status: 400 }
+  const storedResults = await readResultsRecord(record.assessmentId).catch(() => null);
+  const multi =
+    multiCompanyEnabled() &&
+    storedResults?.multiCompany &&
+    storedResults.multiCompany.companies.length >= 2
+      ? storedResults.multiCompany
+      : null;
+
+  let mergedIntakeAnswers;
+  if (multi && source.multiCompanyPack) {
+    const validatedMulti = validateMultiCompanyIntake(
+      source.multiCompanyPack,
+      multi.companies,
+      multi.routing.mainCompanyIndex
     );
+    if (!validatedMulti.ok) {
+      return NextResponse.json(
+        { ok: false, error: validatedMulti.error, fields: validatedMulti.fields },
+        { status: 400 }
+      );
+    }
+    mergedIntakeAnswers = validatedMulti.legacy;
+  } else {
+    const validatedIntake = validatePreBookIntake(source.intake);
+    if (!validatedIntake.ok) {
+      return NextResponse.json(
+        { ok: false, error: validatedIntake.error, fields: validatedIntake.fields },
+        { status: 400 }
+      );
+    }
+    mergedIntakeAnswers = validatedIntake.value;
   }
 
   const store = getConsultStore();
-  const mergedIntake = mergeIntake(record.intake, validatedIntake.value);
+  const mergedIntake = mergeIntake(record.intake, mergedIntakeAnswers);
   const savedIntake = await store.saveIntake(record.assessmentId, mergedIntake);
   if (!savedIntake) {
     return NextResponse.json({ ok: false, error: "Complete payment before booking." }, { status: 409 });

@@ -12,7 +12,12 @@ import { logPlanDraft, preparePlanDraft } from "@/lib/plan-draft";
 import { syncConsultPlanGoogleDoc } from "@/lib/consult-plan-google-doc";
 import { patchConsultCalendarEventPlanDocLink } from "@/lib/google-calendar-client";
 import { type PlanDraftEmailStage, planDraftCompanyName, sendPlanDraftToStacey } from "@/lib/plan-mail";
+import { decodeCompanyAreasParam } from "@/lib/multi-company-plan";
+import { multiCompanyPlanDraftBrief } from "@/lib/multi-company-plan-draft";
+import { multiCompanyEnabled } from "@/lib/multi-company-flag";
+import type { CategoryId } from "@/lib/assessment-data";
 import { quotePlanAreas } from "@/lib/plan-pricing";
+import { readResultsRecord } from "@/lib/results-record";
 
 const SAVED_BUT_NOT_SENT =
   "We saved your answers, but the notification did not send. Please submit again in a moment.";
@@ -42,7 +47,12 @@ export async function generateConsultPlanDraft(input: {
     input.answers,
     scoresText,
     systemsText,
-    input.draftNotePrefix
+    input.draftNotePrefix,
+    input.record.assessmentId,
+    {
+      groupId: input.record.groupId,
+      companyAreasEncoded: input.record.companyAreasEncoded,
+    }
   );
 }
 
@@ -71,7 +81,10 @@ export async function runIntakeNotifyAndDraft(input: {
 
   const draft =
     input.draftBundle ??
-    (await buildDraft(record.selectedAreas, answers, scoresText, systemsText, input.draftNotePrefix));
+    (await buildDraft(record.selectedAreas, answers, scoresText, systemsText, input.draftNotePrefix, record.assessmentId, {
+      groupId: record.groupId,
+      companyAreasEncoded: record.companyAreasEncoded,
+    }));
   if (record.bookedAt) {
     try {
       if (answers.noWebsite) {
@@ -167,15 +180,32 @@ async function buildDraft(
   answers: IntakeAnswers,
   scoresText: string,
   systemsText: string,
-  notePrefix?: string
+  notePrefix?: string,
+  assessmentId?: string,
+  consultMeta?: { groupId?: string | null; companyAreasEncoded?: string | null }
 ): Promise<ConsultPlanDraftBundle> {
   try {
     const quoted = quotePlanAreas(areas);
+    let multiCompanyBrief: string | undefined;
+    if (multiCompanyEnabled() && assessmentId) {
+      const stored = await readResultsRecord(assessmentId).catch(() => null);
+      const multi = stored?.multiCompany;
+      if (multi && multi.groupId && (consultMeta?.groupId ? consultMeta.groupId === multi.groupId : true)) {
+        const companyAreas = decodeCompanyAreasParam(consultMeta?.companyAreasEncoded ?? "");
+        multiCompanyBrief = multiCompanyPlanDraftBrief({
+          answers,
+          multiCompany: multi,
+          sharedAreas: (quoted.ok ? quoted.quote.areas : areas) as CategoryId[],
+          companyAreas,
+        });
+      }
+    }
     const result = await preparePlanDraft({
       answers,
       areaNames: quoted.ok ? quoted.quote.areaNames : [],
       scoresText,
       systemsText,
+      multiCompanyBrief,
     });
     if (notePrefix && result.note) {
       return { ...result, note: `${notePrefix} ${result.note}` };
