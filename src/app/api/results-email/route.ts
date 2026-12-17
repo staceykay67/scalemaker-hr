@@ -5,6 +5,11 @@ import {
   publicResultsEmailError,
 } from "@/lib/results-email-guard";
 import { deliverProspectEmail, renderProspectResultsEmail, RESULTS_UNAVAILABLE } from "@/lib/results-email";
+import {
+  assessmentRecordFromEmailBody,
+  deliverMultiCompanyProspectEmail,
+  routingForEmailRecord,
+} from "@/lib/multi-company-results-email-delivery";
 import { scoreAssessment } from "@/lib/scoring";
 import { readMultiCompanyFromBody } from "@/lib/multi-company-server";
 import { saveResultsRecord, type StoredMultiCompany } from "@/lib/results-record";
@@ -24,6 +29,16 @@ function answeredLikert(value: unknown): Record<string, string> {
   return likert;
 }
 
+function hasScoredAnswers(body: Record<string, unknown>): boolean {
+  if (Object.keys(answeredLikert(body.likert)).length > 0) return true;
+  const byCompany = body.likertByCompany;
+  if (!byCompany || typeof byCompany !== "object" || Array.isArray(byCompany)) return false;
+  for (const row of Object.values(byCompany)) {
+    if (Object.keys(answeredLikert(row)).length > 0) return true;
+  }
+  return false;
+}
+
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
@@ -40,16 +55,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Results are not stored on the server. The page sends the answers it
-    // still has. An id alone means that copy is missing or expired.
-    const likert = answeredLikert(body?.likert);
-    const risks = Array.isArray(body?.risks) ? body.risks.map(String) : [];
-    if (Object.keys(likert).length === 0) {
+  const bodyRecord = body && typeof body === "object" && !Array.isArray(body) ? body : {};
+    if (!hasScoredAnswers(bodyRecord)) {
       return NextResponse.json(
         { ok: false, error: RESULTS_UNAVAILABLE, retryAllowed: false, code: "results_unavailable" },
         { status: 404 }
       );
     }
+
+    const likert = answeredLikert(body?.likert);
+    const risks = Array.isArray(body?.risks) ? body.risks.map(String) : [];
 
     const profile =
       body?.profile && typeof body.profile === "object" && !Array.isArray(body.profile)
@@ -109,24 +124,42 @@ export async function POST(request: NextRequest) {
 
     const lastName = typeof contact.lastName === "string" ? contact.lastName : "";
     const origin = request.nextUrl.origin;
-    const scores = scoreAssessment(likert, risks);
-    const message = renderProspectResultsEmail({
-      firstName,
-      lastName,
-      email,
-      assessmentId: submissionId,
-      origin,
-      scores,
-    });
 
     try {
-      const result = await deliverProspectEmail(message, email, fetch, {
-        scores,
-        firstName,
-        lastName,
-        origin,
-        assessmentId: submissionId,
-      });
+      const multiRecord = assessmentRecordFromEmailBody(bodyRecord);
+      const result =
+        multiRecord && multiBundle
+          ? await deliverMultiCompanyProspectEmail(
+              {
+                firstName,
+                lastName,
+                email,
+                assessmentId: submissionId,
+                origin,
+                record: multiRecord,
+                routing: routingForEmailRecord(multiRecord),
+              },
+              fetch
+            )
+          : await (async () => {
+              const scores = scoreAssessment(likert, risks);
+              const message = renderProspectResultsEmail({
+                firstName,
+                lastName,
+                email,
+                assessmentId: submissionId,
+                origin,
+                scores,
+              });
+              return deliverProspectEmail(message, email, fetch, {
+                scores,
+                firstName,
+                lastName,
+                origin,
+                assessmentId: submissionId,
+              });
+            })();
+
       if (!result.ok) {
         const finished = await finishResultsEmail(submissionId, "failed");
         return NextResponse.json(

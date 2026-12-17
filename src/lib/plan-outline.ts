@@ -111,7 +111,13 @@ export type PlanOutlineInput = {
   resultsUrl: string;
   date?: Date;
   timeZone?: string;
+  /** Multi-company PDF: shared track or company track heading. */
+  trackTitle?: string;
+  /** Fold-in companies shown inside the main track. */
+  trackNote?: string;
 };
+
+export const PLAN_OUTLINE_SHARED_TRACK_TITLE = "Shared track (combined)";
 
 export function shouldAttachPlanOutline(scores: AssessmentScores): boolean {
   return Boolean(

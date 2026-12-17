@@ -16,7 +16,9 @@ import {
   scoreAssessment,
   type AssessmentScores,
 } from "@/lib/scoring";
+import { scoreMultiCompanyAssessment } from "@/lib/multi-company-assessment";
 import type { MultiCompanyState } from "@/lib/multi-company-data";
+import { emptyRecord, type AssessmentRecord } from "@/lib/storage";
 import type { MultiCompanyRoutingResult } from "@/lib/multi-company-routing";
 import {
   companyNamesForLead,
@@ -47,7 +49,9 @@ export type AssessmentLeadInput = {
   };
   profile?: Record<string, string>;
   likert?: Record<string, string>;
+  likertByCompany?: Record<string, Record<string, string>>;
   risks?: string[];
+  risksByCompany?: Record<string, string[]>;
   impact?: Record<string, string>;
   outcomes?: string[];
   outcomeOther?: string;
@@ -319,15 +323,18 @@ export function buildAssessmentFormspreePayload(
     }
     payload.multiCompanySharingDecisions = multi.sharing.sharedDecisions || "not answered";
     payload.multiCompanySharingHr = multi.sharing.sharedHr || "not answered";
-    if (message.length) {
+    const scorecardBlock = multiCompanyScorecardLines(input, multi, routing);
+    if (message.length || scorecardBlock.length) {
       payload.message = [
         message,
-        "",
+        message.length ? "" : null,
         "Multi-company profile:",
         `Group id: ${multi.groupId}`,
         `Companies (${names.length}): ${names.join(", ")}`,
         `Routing: ${routing.planCount} plan(s). ${routing.reason}`,
         routing.someAnswersFlag ? "Partial sharing: confirm on the call." : null,
+        scorecardBlock.length ? "" : null,
+        ...scorecardBlock,
       ]
         .filter((line): line is string => Boolean(line))
         .join("\n");
@@ -335,4 +342,45 @@ export function buildAssessmentFormspreePayload(
   }
 
   return payload;
+}
+
+function multiCompanyScorecardLines(
+  input: AssessmentLeadInput,
+  multi: MultiCompanyState,
+  routing: MultiCompanyRoutingResult
+): string[] {
+  if (!input.likertByCompany || !Object.keys(input.likertByCompany).length) return [];
+  const record: AssessmentRecord = {
+    ...emptyRecord(),
+    multiCompany: multi,
+    likert: (input.likert ?? {}) as AssessmentRecord["likert"],
+    likertByCompany: (input.likertByCompany ?? {}) as AssessmentRecord["likertByCompany"],
+    risks: input.risks ?? [],
+    risksByCompany: input.risksByCompany ?? {},
+    completedAt: input.completedAt ?? new Date().toISOString(),
+  };
+  const scorecard = scoreMultiCompanyAssessment(record);
+  if (!scorecard) return [];
+  const lines = ["Multi-company scorecard (summary):"];
+  for (const company of scorecard.companies) {
+    const band = company.scores.tier ? resultCopy(company.scores.tier).name : "n/a";
+    lines.push(
+      `- ${company.name}: ${
+        company.scores.displayPercent !== null
+          ? `${company.scores.displayPercent}% (${band})`
+          : "not enough data"
+      }`
+    );
+  }
+  if (scorecard.combined.overallDisplayPercent !== null) {
+    lines.push(
+      `- Combined: ${scorecard.combined.overallDisplayPercent}%${
+        scorecard.combined.tierLabel ? ` (${scorecard.combined.tierLabel})` : ""
+      }`
+    );
+  }
+  if (routing.planCount === 2) {
+    lines.push("Two-plan note: We will prepare two plans based on your sharing answers.");
+  }
+  return lines;
 }

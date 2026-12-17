@@ -188,7 +188,7 @@ export function scoreMultiCompanyAssessment(
   };
 }
 
-/** Persist main-company likert/risks on the legacy fields for systems scoring and email (until PR 3). */
+/** Persist main-company likert/risks on the legacy fields for systems scoring and Formspree. */
 export function flattenMultiCompanyAnswersForLegacyFields(
   record: AssessmentRecord,
   mainCompanyIndex: number

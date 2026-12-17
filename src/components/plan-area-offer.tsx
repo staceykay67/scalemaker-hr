@@ -37,6 +37,10 @@ export function PlanAreaOffer({
   assessmentId,
   email,
   name,
+  heading = PLAN_CHOOSER_HEADING,
+  helper = PLAN_CHOOSER_HELPER,
+  hideCheckoutLink = false,
+  variant = "full",
   onToggle,
   onContinue,
 }: {
@@ -46,6 +50,10 @@ export function PlanAreaOffer({
   assessmentId: string;
   email: string;
   name: string;
+  heading?: string;
+  helper?: string;
+  hideCheckoutLink?: boolean;
+  variant?: "full" | "areas-only";
   onToggle: (id: string) => void;
   onContinue?: (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
@@ -59,16 +67,22 @@ export function PlanAreaOffer({
   const href = `/assessment/consult?${params.toString()}${hash.toString() ? `#${hash.toString()}` : ""}`;
 
   return (
-    <Card className="mt-10">
-      <CardHeader>
-        <CardTitle className="text-xl font-semibold text-forest">{PLAN_OFFER_HEADING}</CardTitle>
-      </CardHeader>
+    <Card className={variant === "full" ? "mt-10" : "mt-0"}>
+      {variant === "full" ? (
+        <CardHeader>
+          <CardTitle className="text-xl font-semibold text-forest">{PLAN_OFFER_HEADING}</CardTitle>
+        </CardHeader>
+      ) : null}
       <CardContent className="space-y-4 text-sm leading-relaxed text-muted-foreground">
-        <p>{PLAN_OFFER_BODY}</p>
-        <p>{PLAN_OFFER_DETAIL}</p>
+        {variant === "full" ? (
+          <>
+            <p>{PLAN_OFFER_BODY}</p>
+            <p>{PLAN_OFFER_DETAIL}</p>
+          </>
+        ) : null}
         <div>
-          <h2 className="font-heading text-lg font-semibold text-forest">{PLAN_CHOOSER_HEADING}</h2>
-          <p className="mt-1">{PLAN_CHOOSER_HELPER}</p>
+          <h2 className="font-heading text-lg font-semibold text-forest">{heading}</h2>
+          <p className="mt-1">{helper}</p>
         </div>
         <ul className="space-y-3">
           {areas.map((area) => {
@@ -102,15 +116,19 @@ export function PlanAreaOffer({
             {notice}
           </p>
         ) : null}
-        {quoted.ok ? (
+        {variant === "full" && quoted.ok ? (
           <p className="text-base font-semibold text-forest">{quoted.quote.totalLine}</p>
-        ) : (
+        ) : variant === "full" ? (
           <p role="status">{selected.length < 2 ? PLAN_NEED_TWO : PLAN_MAX_NOTICE}</p>
-        )}
-        <p>{PLAN_RATE_LINE}</p>
-        <p>{PLAN_CREDIT_PAY}</p>
-        <p>{CONSULT_REFUND_POLICY}</p>
-        {quoted.ok ? (
+        ) : null}
+        {variant === "full" ? (
+          <>
+            <p>{PLAN_RATE_LINE}</p>
+            <p>{PLAN_CREDIT_PAY}</p>
+            <p>{CONSULT_REFUND_POLICY}</p>
+          </>
+        ) : null}
+        {quoted.ok && !hideCheckoutLink ? (
           <Link
             href={href}
             onClick={onContinue}
@@ -118,7 +136,7 @@ export function PlanAreaOffer({
           >
             {quoted.quote.buttonLabel}
           </Link>
-        ) : (
+        ) : !hideCheckoutLink ? (
           <button
             type="button"
             disabled
@@ -126,8 +144,8 @@ export function PlanAreaOffer({
           >
             Continue to payment
           </button>
-        )}
-        <p>{PLAN_QUESTIONS_BEFORE}</p>
+        ) : null}
+        {variant === "full" ? <p>{PLAN_QUESTIONS_BEFORE}</p> : null}
       </CardContent>
     </Card>
   );

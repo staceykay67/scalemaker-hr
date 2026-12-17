@@ -40,7 +40,9 @@ export function AutoEmailResults({
         submissionId: record.submissionId,
         contact: record.contact,
         likert: record.likert,
+        likertByCompany: record.likertByCompany,
         risks: record.risks,
+        risksByCompany: record.risksByCompany,
         profile: record.profile,
         multiCompany:
           record.multiCompany.runsMultipleCompanies === "yes"

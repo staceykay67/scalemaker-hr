@@ -106,6 +106,14 @@ export async function POST(request: NextRequest) {
       },
       profile,
       likert: body?.likert ?? {},
+      likertByCompany:
+        body?.likertByCompany && typeof body.likertByCompany === "object"
+          ? (body.likertByCompany as AssessmentLeadInput["likertByCompany"])
+          : undefined,
+      risksByCompany:
+        body?.risksByCompany && typeof body.risksByCompany === "object"
+          ? (body.risksByCompany as AssessmentLeadInput["risksByCompany"])
+          : undefined,
       risks: Array.isArray(body?.risks) ? body.risks.map(String) : [],
       impact: body?.impact ?? {},
       outcomes: Array.isArray(body?.outcomes) ? body.outcomes.map(String) : [],
