@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { SCORED_QUESTIONS } from "@/lib/assessment-data";
 import { buildAssessmentFormspreePayload } from "@/lib/form-payloads";
+import { intakeSummary, sampleIntake } from "@/lib/consult-intake";
 import { parseCheckoutRequest, createConsultCheckoutSession } from "@/lib/consult-checkout";
 import { renderProspectResultsEmail } from "@/lib/results-email";
 import { planLineItems, PLAN_AMOUNTS } from "@/lib/plan-pricing";
@@ -23,6 +24,34 @@ function likert(value: string) {
 }
 
 describe("single-company path regression", () => {
+  it("keeps intakeSummary byte-for-byte for sampleIntake", () => {
+    const summary = intakeSummary(sampleIntake());
+  const baseline = `Legal name: Jordan Lee
+Website: example.com
+Industry: Specialty trades
+States and locations: Arizona; Two locations
+Size from assessment: 10 to 24
+Headcount: 18 full-time, 4 part-time, 0 seasonal, 2 contractors
+Who does HR: Owner or founder
+HR hours per week: 5
+Payroll, HRis, and time tools: QuickBooks payroll, spreadsheets, and a shared inbox
+12-month turnover: 4 left (About 18.2% turnover)
+Roles that turn over most: Field leads and drivers
+Open or hard-to-fill roles: Two field leads have been open for months
+12-month hiring plans: Add one office coordinator this year
+Handbook: Yes, last updated 2022
+Job descriptions: No
+1:1 cadence: Informal, when something is wrong
+Review cadence: No formal reviews
+Current employee-relations issue, claim, or agency matter: No
+90-day win: A written 90-day plan the owner can run without adding an HR hire.
+Internal owners: Jordan Lee, owner
+Hours they can give: 3 hours a week
+Budget range for follow-on help: Not sure yet
+Anything else: (none)`;
+    assert.equal(summary, baseline);
+  });
+
   it("keeps results email copy and plan offer amounts for two areas", () => {
     const scores = scoreAssessment(likert("agree"), []);
     const email = renderProspectResultsEmail({ firstName: "Jordan", scores });

@@ -1,4 +1,5 @@
 import { normalizeCompanyWebsite } from "@/lib/company-website";
+import type { MultiCompanyIntakePack } from "@/lib/multi-company-intake";
 import { planDocWebsiteDisplayLine, readNoWebsiteFromInput } from "@/lib/consult-website-intake";
 import {
   intakeTurnoverCompaniesFromStored,
@@ -82,6 +83,8 @@ export type IntakeAnswers = {
   ownerHours: string;
   budgetRange: string;
   anythingElse: string;
+  /** Present only on multi-company consult intakes (PR 4). */
+  multiCompanyPack?: MultiCompanyIntakePack | null;
 };
 
 export type IntakeField = keyof IntakeAnswers;

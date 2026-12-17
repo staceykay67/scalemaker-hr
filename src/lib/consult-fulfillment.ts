@@ -25,6 +25,8 @@ function readSession(object: unknown): {
   customerName: string;
   product: string;
   areas: string;
+  groupId: string;
+  companyAreas: string;
 } | null {
   if (!object || typeof object !== "object") return null;
   const session = object as Stripe.Checkout.Session;
@@ -46,6 +48,8 @@ function readSession(object: unknown): {
     customerName,
     product: metadata.product?.trim() ?? "",
     areas: metadata.areas?.trim() ?? "",
+    groupId: metadata.groupId?.trim() ?? "",
+    companyAreas: metadata.companyAreas?.trim() ?? "",
   };
 }
 
@@ -84,6 +88,8 @@ export async function fulfillConsultCheckoutEvent(
     email: session.email.toLowerCase(),
     customerName: session.customerName,
     stripeSessionId: session.id,
+    groupId: session.groupId || null,
+    companyAreasEncoded: session.companyAreas || null,
     selectedAreas: quoted.ok ? quoted.quote.areas : undefined,
     amountCents: quoted.ok ? quoted.quote.amountCents : undefined,
   });

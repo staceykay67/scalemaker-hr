@@ -21,6 +21,8 @@ const record: ConsultRecord = {
   assessmentId: ASSESSMENT_ID,
   email: "jordan@example.com",
   customerName: "Tester Company",
+  groupId: null,
+  companyAreasEncoded: null,
   stripeSessionId: "cs_screenshot",
   paidAt: "2026-12-04T20:00:00.000Z",
   bookingClickedAt: null,

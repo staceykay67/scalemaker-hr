@@ -9,6 +9,7 @@ import { mergeIntake } from "@/lib/consult-intake-phases";
 import { emptyIntake, prefillIntakeFromProfile } from "@/lib/consult-intake";
 import { bookingTimezone } from "@/lib/google-calendar-config";
 import { isGoogleCalendarConnected, queryFreeBusy } from "@/lib/google-calendar-client";
+import { multiCompanyEnabled } from "@/lib/multi-company-flag";
 import { readResultsRecord } from "@/lib/results-record";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +26,17 @@ export async function GET(request: NextRequest) {
   const { record, quote } = loaded;
   const connected = await isGoogleCalendarConnected();
   const storedResults = await readResultsRecord(record.assessmentId).catch(() => null);
+  const multiActive =
+    multiCompanyEnabled() &&
+    storedResults?.multiCompany?.runsMultipleCompanies === "yes" &&
+    (storedResults.multiCompany.companies.length ?? 0) >= 2;
+  const multiCompanyContext = multiActive
+    ? {
+        groupId: storedResults.multiCompany!.groupId,
+        companies: storedResults.multiCompany!.companies,
+        routing: storedResults.multiCompany!.routing,
+      }
+    : null;
   const prefill = mergeIntake(emptyIntake(), {
     ...prefillIntakeFromProfile(storedResults?.profile, {
       firstName: storedResults?.firstName,
@@ -47,6 +59,7 @@ export async function GET(request: NextRequest) {
       intakeComplete: Boolean(record.intakeCompleteAt),
       followUpToken: record.intakeResumeToken,
       toolsFromAssessment: Boolean(storedResults?.systems),
+      multiCompanyContext,
     });
   }
 
@@ -78,5 +91,6 @@ export async function GET(request: NextRequest) {
     intakePrefill: prefill,
     intakeComplete: Boolean(record.intakeCompleteAt),
     toolsFromAssessment: Boolean(storedResults?.systems),
+    multiCompanyContext,
   });
 }

@@ -2,15 +2,29 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { MultiCompanyConsultIntake } from "@/components/multi-company-consult-intake";
 import { PreBookIntakeFields, focusFirstIntakeFieldError } from "@/components/consult-intake-fields";
 import { ConsultRemainingIntake } from "@/components/consult-remaining-intake";
 import { buttonVariants } from "@/components/ui/button";
 import { emptyIntake, validatePreBookIntake, type IntakeAnswers, type IntakeField } from "@/lib/consult-intake";
+import {
+  emptyMultiCompanyIntakePack,
+  validateMultiCompanyIntake,
+  type MultiCompanyIntakePack,
+} from "@/lib/multi-company-intake";
+import type { AssessmentCompany } from "@/lib/multi-company-data";
+import type { MultiCompanyRoutingResult } from "@/lib/multi-company-routing";
 import { PREBOOK_INTAKE_FIELDS } from "@/lib/consult-intake-phases";
 import { PLAN_BOOKING_NOT_CONNECTED } from "@/lib/plan-pricing";
 import { cn } from "@/lib/utils";
 
 const DEFAULT_BOOKING_TZ = "America/Phoenix";
+
+type MultiCompanyBookingContext = {
+  groupId: string;
+  companies: AssessmentCompany[];
+  routing: MultiCompanyRoutingResult;
+};
 
 type SlotsPayload =
   | {
@@ -23,6 +37,7 @@ type SlotsPayload =
       intakePrefill?: IntakeAnswers;
       toolsFromAssessment?: boolean;
       followUpToken?: string | null;
+      multiCompanyContext?: MultiCompanyBookingContext | null;
     }
   | {
       ok: true;
@@ -42,6 +57,7 @@ type SlotsPayload =
       intakeComplete?: boolean;
       toolsFromAssessment?: boolean;
       followUpToken?: string | null;
+      multiCompanyContext?: MultiCompanyBookingContext | null;
     };
 
 function formatBookButtonLabel(iso: string, timeZone: string): string {
@@ -97,6 +113,9 @@ export function ConsultBooking({
   const [assessmentIdResolved, setAssessmentIdResolved] = useState(assessmentId);
   const [followUpToken, setFollowUpToken] = useState<string | null>(null);
   const [toolsFromAssessment, setToolsFromAssessment] = useState(false);
+  const [multiCompanyContext, setMultiCompanyContext] = useState<MultiCompanyBookingContext | null>(null);
+  const [multiCompanyPack, setMultiCompanyPack] = useState<MultiCompanyIntakePack | null>(null);
+  const [multiFieldErrors, setMultiFieldErrors] = useState<Record<string, string>>({});
   useEffect(() => {
     if (!sessionId && !assessmentId) {
       setStatus("error");
@@ -124,6 +143,13 @@ export function ConsultBooking({
         if ("assessmentId" in body && body.assessmentId) setAssessmentIdResolved(body.assessmentId);
         if ("toolsFromAssessment" in body) setToolsFromAssessment(Boolean(body.toolsFromAssessment));
         if ("followUpToken" in body && body.followUpToken) setFollowUpToken(body.followUpToken);
+        if ("multiCompanyContext" in body && body.multiCompanyContext) {
+          setMultiCompanyContext(body.multiCompanyContext);
+          setMultiCompanyPack(emptyMultiCompanyIntakePack(body.multiCompanyContext.companies));
+        } else {
+          setMultiCompanyContext(null);
+          setMultiCompanyPack(null);
+        }
         setStatus("ready");
       } catch {
         if (!cancelled) {
@@ -145,12 +171,26 @@ export function ConsultBooking({
 
   async function confirmBooking() {
     if (!selected) return;
-    const validated = validatePreBookIntake(intakeValues);
-    if (!validated.ok) {
-      setIntakeFields(validated.fields);
-      setError("");
-      focusFirstIntakeFieldError(validated.fields, PREBOOK_INTAKE_FIELDS);
-      return;
+    if (multiCompanyContext && multiCompanyPack) {
+      const validatedMulti = validateMultiCompanyIntake(
+        multiCompanyPack,
+        multiCompanyContext.companies,
+        multiCompanyContext.routing.mainCompanyIndex
+      );
+      if (!validatedMulti.ok) {
+        setMultiFieldErrors(validatedMulti.fields);
+        setError(validatedMulti.error);
+        return;
+      }
+      setMultiFieldErrors({});
+    } else {
+      const validated = validatePreBookIntake(intakeValues);
+      if (!validated.ok) {
+        setIntakeFields(validated.fields);
+        setError("");
+        focusFirstIntakeFieldError(validated.fields, PREBOOK_INTAKE_FIELDS);
+        return;
+      }
     }
     setBooking("sending");
     setError("");
@@ -164,6 +204,7 @@ export function ConsultBooking({
           assessmentId: assessmentId || undefined,
           start: selected,
           intake: intakeValues,
+          multiCompanyPack: multiCompanyPack ?? undefined,
         }),
       });
       const body = (await response.json()) as {
@@ -235,7 +276,17 @@ export function ConsultBooking({
       {status === "ready" && payload && !payload.booked && payload.calendarConnected ? (
         <>
           <div className="mt-6 space-y-6 pb-36 sm:pb-40">
-            <PreBookIntakeFields values={intakeValues} fields={intakeFields} setValue={setIntakeValue} />
+            {multiCompanyContext && multiCompanyPack ? (
+              <MultiCompanyConsultIntake
+                companies={multiCompanyContext.companies}
+                mainCompanyIndex={multiCompanyContext.routing.mainCompanyIndex}
+                value={multiCompanyPack}
+                onChange={setMultiCompanyPack}
+                fieldErrors={multiFieldErrors}
+              />
+            ) : (
+              <PreBookIntakeFields values={intakeValues} fields={intakeFields} setValue={setIntakeValue} />
+            )}
             <p className="text-sm text-muted-foreground">
               Choose one time for your {payload.callLabel || "walkthrough"} call. Times are shown in Arizona and your
               local timezone after you book.

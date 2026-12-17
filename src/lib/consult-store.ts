@@ -7,6 +7,8 @@ export type ConsultRecord = {
   assessmentId: string;
   email: string;
   customerName: string;
+  groupId: string | null;
+  companyAreasEncoded: string | null;
   stripeSessionId: string | null;
   paidAt: string | null;
   bookingClickedAt: string | null;
@@ -42,6 +44,8 @@ export type PaidConsult = {
   email: string;
   customerName: string;
   stripeSessionId: string;
+  groupId?: string | null;
+  companyAreasEncoded?: string | null;
   selectedAreas?: string[];
   amountCents?: number | null;
 };
@@ -106,6 +110,8 @@ export class MemoryConsultStore implements ConsultStore {
       assessmentId: input.assessmentId,
       email: input.email,
       customerName: input.customerName || existing?.customerName || "",
+      groupId: existing?.groupId ?? null,
+      companyAreasEncoded: existing?.companyAreasEncoded ?? null,
       stripeSessionId: existing?.paidAt ? existing.stripeSessionId : input.stripeSessionId,
       paidAt: existing?.paidAt ?? null,
       bookingClickedAt: existing?.bookingClickedAt ?? null,
@@ -134,6 +140,8 @@ export class MemoryConsultStore implements ConsultStore {
       assessmentId: existing?.assessmentId ?? input.assessmentId,
       email: input.email || existing?.email || "",
       customerName: input.customerName || existing?.customerName || "",
+      groupId: input.groupId?.trim() || existing?.groupId || null,
+      companyAreasEncoded: input.companyAreasEncoded?.trim() || existing?.companyAreasEncoded || null,
       stripeSessionId: input.stripeSessionId,
       paidAt: now,
       bookingClickedAt: existing?.bookingClickedAt ?? null,
@@ -325,6 +333,8 @@ type ConsultRow = {
   assessment_id: string;
   email: string;
   customer_name: string;
+  group_id?: string | null;
+  company_areas?: string | null;
   stripe_session_id: string | null;
   paid_at: Date | string | null;
   booking_clicked_at: Date | string | null;
@@ -369,6 +379,8 @@ function mapRow(row: ConsultRow): ConsultRecord {
     assessmentId: row.assessment_id,
     email: row.email,
     customerName: row.customer_name ?? "",
+    groupId: row.group_id?.trim() || null,
+    companyAreasEncoded: row.company_areas?.trim() || null,
     stripeSessionId: row.stripe_session_id,
     paidAt: iso(row.paid_at),
     bookingClickedAt: iso(row.booking_clicked_at),

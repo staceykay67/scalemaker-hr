@@ -78,9 +78,10 @@ export function planDraftPrompt(input: {
   scoresText: string;
   homepageText: string;
   systemsText?: string;
+  multiCompanyBrief?: string;
 }): string {
   const areas = input.areaNames.length ? input.areaNames.join(", ") : "Not recorded";
-  return [
+  const lines = [
     "Write a draft 90-day HR project plan for Stacey Kay at Scalemaker HR.",
     "The reader is Stacey, not the client. Do not address the client and do not include instructions to email the client.",
     "Use only the notes below. Do not invent employee names, medical details, or claim facts.",
@@ -99,7 +100,11 @@ export function planDraftPrompt(input: {
     "",
     "Public homepage text:",
     input.homepageText || "No homepage text was available.",
-  ].join("\n");
+  ];
+  if (input.multiCompanyBrief?.trim()) {
+    lines.push("", input.multiCompanyBrief.trim());
+  }
+  return lines.join("\n");
 }
 
 export async function preparePlanDraft(input: {
@@ -107,6 +112,7 @@ export async function preparePlanDraft(input: {
   areaNames: string[];
   scoresText: string;
   systemsText?: string;
+  multiCompanyBrief?: string;
   generate?: DraftGenerator;
   readPage?: PageReader;
 }): Promise<{ draft: string | null; note: string; unreadableWebsite: UnreadableWebsite | null }> {
@@ -142,6 +148,7 @@ export async function preparePlanDraft(input: {
           scoresText: input.scoresText,
           systemsText: input.systemsText,
           homepageText,
+          multiCompanyBrief: input.multiCompanyBrief,
         })
       )
     ).trim();
