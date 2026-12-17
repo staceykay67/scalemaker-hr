@@ -8,6 +8,7 @@ export const PUBLIC_SITEMAP_PATHS = [
   "/hris",
   "/contact",
   "/assessment",
+  "/sample-report",
   "/coming-next",
   "/faq",
   "/privacy",

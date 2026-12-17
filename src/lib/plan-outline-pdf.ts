@@ -1,5 +1,6 @@
 import PDFKit from "pdfkit";
 import { loadPlanOutlineAssets, type PlanOutlineAssets } from "@/lib/plan-outline-assets";
+import { EVIDENCE_LABELS_FOOTNOTE, EVIDENCE_SELF_REPORTED_LABEL } from "@/lib/evidence-labels";
 import {
   FULL_PLAN_ADDS,
   OUTLINE_PHASES,
@@ -40,6 +41,7 @@ const ROW_ALT = "#F3F5F1";
 const WHITE = "#FFFFFF";
 const DAYS_MUTED = "#5F6E50";
 const TABLE_DAYS = "#DCE3D4";
+const EVIDENCE_BG = "#E0E4DB";
 
 const FONT = {
   regular: "Montserrat",
@@ -165,6 +167,33 @@ function drawHeader(ctx: DrawCtx): number {
   return ruleY;
 }
 
+function drawEvidenceLabel(
+  ctx: DrawCtx,
+  x: number,
+  y: number,
+  align: "left" | "right" = "left"
+): number {
+  const { doc } = ctx;
+  const label = EVIDENCE_SELF_REPORTED_LABEL;
+  doc.font(FONT.medium).fontSize(7);
+  const w = doc.widthOfString(label) + 10;
+  const h = 12;
+  const bx = align === "right" ? x - w : x;
+  roundRect(doc, bx, y, w, h, 3, EVIDENCE_BG);
+  doc
+    .font(FONT.medium)
+    .fontSize(7)
+    .fillColor(FOREST)
+    .text(label, bx + 5, y + 2.5, { lineBreak: false });
+  return h;
+}
+
+function drawEvidenceFootnote(ctx: DrawCtx, y: number): number {
+  return drawText(ctx, EVIDENCE_LABELS_FOOTNOTE, ctx.left, y, ctx.contentW, FONT.regular, 6.5, MUTED, {
+    lineGap: 0.6,
+  });
+}
+
 function drawFooter(ctx: DrawCtx) {
   const { doc, input, left, right } = ctx;
   const lineY = PAGE_H - 0.42 * INCH;
@@ -220,6 +249,7 @@ function drawFocusTiles(ctx: DrawCtx, y: number): number {
             align: "right",
             lineBreak: false,
           });
+        drawEvidenceLabel(ctx, x + tw - 8, y + 22, "right");
       }
       drawText(ctx, name, x + 14, y + 24, tw - 24, FONT.semibold, 8.5, FOREST, { lineGap: 0.5 });
     } else {
@@ -237,6 +267,7 @@ function drawFocusTiles(ctx: DrawCtx, y: number): number {
             align: "right",
             lineBreak: false,
           });
+        drawEvidenceLabel(ctx, x + tw - 8, y + 38, "right");
       }
     }
   }
@@ -435,11 +466,16 @@ function drawDocument(ctx: DrawCtx) {
   y += drawText(ctx, outlineIntroBody(input), left, y, contentW + 8, FONT.regular, 10, INK, {
     lineGap: 3,
   });
-  y += compact ? 8 : 14;
+  y += 2;
+  drawEvidenceLabel(ctx, left, y);
+  y += 13;
+  y += compact ? 2 : 6;
   y = sectionTitle(ctx, PLAN_OUTLINE_FOCUS_HEADING, y);
   y += 4;
   y = drawFocusTiles(ctx, y);
-  y += compact ? 6 : 12;
+  y += 4;
+  y += drawEvidenceFootnote(ctx, y);
+  y += compact ? 4 : 8;
   y = sectionTitle(ctx, PLAN_OUTLINE_COVER_HEADING, y);
   y += drawText(ctx, PLAN_OUTLINE_COVER_SUB, left, y, contentW, FONT.regular, 9, MUTED, {
     lineGap: 1.5,

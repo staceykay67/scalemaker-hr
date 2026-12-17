@@ -280,6 +280,7 @@ export function AssessmentWizard() {
         {STEPS[step]}
       </h1>
       <Progress value={progressValue} className="mt-4" />
+      <p className="mt-2 text-xs text-muted-foreground">Progress saves automatically</p>
 
       <div className="mt-8 space-y-8">
         {step === 0 && <AssessmentAboutStep record={record} update={update} />}

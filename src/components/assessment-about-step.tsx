@@ -451,6 +451,14 @@ function IntroCopy() {
         Complimentary, about 10 minutes. 18 statements across six areas. Instant scored results,
         yours to keep.
       </p>
+      <p className="text-sm">
+        <Link
+          href="/sample-report"
+          className="font-medium text-forest underline-offset-4 hover:underline"
+        >
+          See a sample report
+        </Link>
+      </p>
       <p className="text-muted-foreground">
         Developed by Stacey Kay, MHR, SPHR, SHRM-SCP, from more than two decades of leading HR in
         multi-site healthcare organizations.*

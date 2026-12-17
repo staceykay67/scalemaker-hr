@@ -7,7 +7,7 @@ import { emptySharing } from "../src/lib/multi-company-data";
 const PORT = Number(process.env.SCREENSHOT_PORT || 43131);
 const BASE = `http://127.0.0.1:${PORT}`;
 const OUT = "/opt/cursor/artifacts";
-const PROGRESS_KEY = "smhr-assessment-progress-v2";
+const PROGRESS_KEY = "scalemaker_assessment_draft_v1";
 
 function baseRecord(overrides: Record<string, unknown> = {}) {
   return {
