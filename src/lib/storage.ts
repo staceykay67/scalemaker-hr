@@ -2,7 +2,8 @@ import type { LikertValue } from "@/lib/assessment-data";
 import { emptyMultiCompanyState, type MultiCompanyState } from "@/lib/multi-company-data";
 import type { SystemsAnswers } from "@/lib/systems-data";
 
-export const PROGRESS_KEY = "smhr-assessment-progress-v2";
+export const PROGRESS_KEY = "scalemaker_assessment_draft_v1";
+const LEGACY_PROGRESS_KEY = "smhr-assessment-progress-v2";
 export const RESULTS_KEY = "smhr-assessment-results-v1";
 
 export type AboutPhase =
@@ -99,17 +100,38 @@ function read(key: string): AssessmentRecord | null {
 }
 
 export function loadProgress(): AssessmentRecord {
-  return read(PROGRESS_KEY) ?? emptyRecord();
+  const current = read(PROGRESS_KEY);
+  if (current) return current;
+  const legacy = read(LEGACY_PROGRESS_KEY);
+  if (!legacy) return emptyRecord();
+  saveProgress(legacy);
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.removeItem(LEGACY_PROGRESS_KEY);
+    } catch {
+      // Private browsing or blocked storage; draft is still on the new key.
+    }
+  }
+  return legacy;
 }
 
 export function saveProgress(record: AssessmentRecord) {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(PROGRESS_KEY, JSON.stringify(record));
+  try {
+    window.localStorage.setItem(PROGRESS_KEY, JSON.stringify(record));
+  } catch {
+    // Storage full, private browsing, or disabled.
+  }
 }
 
 export function clearProgress() {
   if (typeof window === "undefined") return;
-  window.localStorage.removeItem(PROGRESS_KEY);
+  try {
+    window.localStorage.removeItem(PROGRESS_KEY);
+    window.localStorage.removeItem(LEGACY_PROGRESS_KEY);
+  } catch {
+    // Ignore blocked storage.
+  }
 }
 
 export function loadResults(): AssessmentRecord | null {

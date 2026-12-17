@@ -26,6 +26,11 @@ import {
   scoreAssessment,
   type AssessmentScores,
 } from "@/lib/scoring";
+import {
+  EVIDENCE_LABELS_FOOTNOTE,
+  EVIDENCE_SELF_REPORTED_LABEL,
+  areaResultsListLine,
+} from "@/lib/evidence-labels";
 import { CONTACT_EMAIL, CREDENTIALS_LINE } from "@/lib/site-contact";
 
 export const RESULTS_UNAVAILABLE =
@@ -51,11 +56,7 @@ function escapeHtml(value: string): string {
 }
 
 function areaLine(area: AssessmentScores["categories"][number]): string {
-  if (!area.enough || area.displayPercent === null) {
-    return `${area.name}: Not enough information`;
-  }
-  const note = area.note ? ` (${area.note})` : "";
-  return `${area.name}: ${area.displayPercent}%${note}`;
+  return areaResultsListLine(area);
 }
 
 export const PLAN_INCLUDED_HEADING = "What would be included in your full 90-day plan";
@@ -251,6 +252,8 @@ export function renderProspectResultsEmail(input: {
       "Results in six key areas:",
       ...areas.map((line) => `- ${line}`),
       "",
+      EVIDENCE_LABELS_FOOTNOTE,
+      "",
       limited,
       limited ? "" : null,
       ...clarify,
@@ -271,7 +274,7 @@ export function renderProspectResultsEmail(input: {
         thanks,
         blocks: [
           ...explanation.map((line) => `<p>${escapeHtml(line)}</p>`),
-          listHtml("Results in six key areas", areas),
+          ...areasResultsBlock(areas),
           limited ? `<p>${escapeHtml(limited)}</p>` : "",
           clarify.length ? listHtml(clarify[0], clarify.slice(1).map((line) => line.replace(/^- /, ""))) : "",
           ...offer.html,
@@ -289,12 +292,15 @@ export function renderProspectResultsEmail(input: {
     thanks,
     "",
     scoreLine,
+    EVIDENCE_SELF_REPORTED_LABEL,
     "",
     "Areas worth exploring:",
     ...exploring.map((line) => `- ${line}`),
     "",
     "Results in six key areas:",
     ...areas.map((line) => `- ${line}`),
+    "",
+    EVIDENCE_LABELS_FOOTNOTE,
     "",
     RESULTS_CAVEAT,
     "",
@@ -318,8 +324,9 @@ export function renderProspectResultsEmail(input: {
       thanks,
       blocks: [
         `<p style="font-size:20px;font-weight:700;color:#0b422c;">${escapeHtml(scoreLine)}</p>`,
+        `<p style="margin-top:6px;">${evidenceTagHtml()}</p>`,
         listHtml("Areas worth exploring", exploring),
-        listHtml("Results in six key areas", areas),
+        ...areasResultsBlock(areas),
         `<p>${escapeHtml(RESULTS_CAVEAT)}</p>`,
         limited ? `<p>${escapeHtml(limited)}</p>` : "",
         clarify.length
@@ -334,10 +341,22 @@ export function renderProspectResultsEmail(input: {
   };
 }
 
+function evidenceTagHtml(): string {
+  return `<span style="display:inline-block;font-family:Montserrat,Arial,sans-serif;font-size:11px;font-weight:600;color:#0b422c;background:#e0e4db;border-radius:4px;padding:2px 6px;">${escapeHtml(EVIDENCE_SELF_REPORTED_LABEL)}</span>`;
+}
+
+function evidenceFootnoteHtml(): string {
+  return `<p style="font-size:11px;line-height:1.5;color:#4a5c52;margin-top:8px;">${escapeHtml(EVIDENCE_LABELS_FOOTNOTE)}</p>`;
+}
+
 function listHtml(title: string, items: string[]): string {
   if (!items.length) return "";
   const rows = items.map((item) => `<li>${escapeHtml(item)}</li>`).join("");
   return `<p style="font-weight:700;color:#0b422c;">${escapeHtml(title)}</p><ul>${rows}</ul>`;
+}
+
+function areasResultsBlock(areas: string[]): string[] {
+  return [listHtml("Results in six key areas", areas), evidenceFootnoteHtml()];
 }
 
 function layoutHtml(input: { greetingName: string; thanks: string; blocks: string[] }): string {

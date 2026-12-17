@@ -1,4 +1,5 @@
 import { CATEGORIES } from "@/lib/assessment-data";
+import { EVIDENCE_LABELS_FOOTNOTE, EVIDENCE_SELF_REPORTED_LABEL } from "@/lib/evidence-labels";
 import { bookingTimezone } from "@/lib/google-calendar-config";
 import { resultCopy, type AssessmentScores } from "@/lib/scoring";
 
@@ -234,8 +235,12 @@ export function planOutlinePlainText(input: PlanOutlineInput): string {
     PLAN_OUTLINE_FOCUS_HEADING,
     ...input.focusAreaNames.map((name, index) => {
       const percent = areaPercent(input, name);
-      return `FOCUS AREA ${index + 1} ${name}${percent === null ? "" : ` ${percent}%`}`;
+      const score =
+        percent === null ? "" : ` ${percent}% (${EVIDENCE_SELF_REPORTED_LABEL})`;
+      return `FOCUS AREA ${index + 1} ${name}${score}`;
     }),
+    EVIDENCE_SELF_REPORTED_LABEL,
+    EVIDENCE_LABELS_FOOTNOTE,
     PLAN_OUTLINE_COVER_HEADING,
     PLAN_OUTLINE_COVER_SUB,
     ...input.focusAreaNames.flatMap((name) => {

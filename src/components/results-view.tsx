@@ -28,6 +28,8 @@ import { complianceCategoryIds, PLAN_MAX_NOTICE } from "@/lib/plan-pricing";
 import { CONTACT_EMAIL, CONTACT_PHONE_DISPLAY, CONTACT_PHONE_TEL } from "@/lib/site-contact";
 import { formatWhatMatters } from "@/lib/form-payloads";
 import { AutoEmailResults } from "@/components/auto-email-results";
+import { EvidenceLabelsFootnote, EvidenceTag } from "@/components/evidence-tag";
+import { shouldShowSelfReportedLabel } from "@/lib/evidence-labels";
 import {
   INSUFFICIENT_OVERALL_MESSAGE,
   RESULTS_CAVEAT,
@@ -396,6 +398,7 @@ export function ResultsView({
           {scores.overallAvailable && copy && scores.displayPercent !== null ? (
             <>
               <p className="text-sm font-medium text-sage">{copy.name}</p>
+              <EvidenceTag className="mt-1" />
               <p className="font-heading text-5xl font-bold text-forest">
                 {scores.displayPercent}%
               </p>
@@ -567,13 +570,16 @@ export function ResultsView({
         <div className="mt-4 space-y-4">
           {scores.categories.map((category) => (
             <div key={category.id}>
-              <div className="mb-1 flex items-baseline justify-between gap-3">
+              <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                 <p className="text-sm font-medium">{category.name}</p>
-                <p className="text-sm tabular-nums text-muted-foreground">
-                  {category.enough && category.displayPercent !== null
-                    ? `${category.displayPercent}%`
-                    : "Not enough information"}
-                </p>
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <p className="text-sm tabular-nums text-muted-foreground">
+                    {category.enough && category.displayPercent !== null
+                      ? `${category.displayPercent}%`
+                      : "Not enough information"}
+                  </p>
+                  {shouldShowSelfReportedLabel(category) ? <EvidenceTag /> : null}
+                </div>
               </div>
               {category.note && category.enough ? (
                 <p className="mb-1 text-xs text-muted-foreground">{category.note}</p>
@@ -589,6 +595,7 @@ export function ResultsView({
             </div>
           ))}
         </div>
+        <EvidenceLabelsFootnote className="mt-4" />
       </section>
       ) : null}
 
