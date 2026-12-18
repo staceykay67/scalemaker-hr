@@ -1,6 +1,7 @@
 import type { AssessmentScores } from "@/lib/scoring";
+import { CONSULT_PRICE_LABEL as CONSULT_PRICE_LABEL_VALUE, planCreditPayLine } from "@/lib/pricing-config";
 
-export const CONSULT_PRICE_LABEL = "$249";
+export const CONSULT_PRICE_LABEL = CONSULT_PRICE_LABEL_VALUE;
 export const CONSULT_BUTTON_LABEL = "Get your 90-day plan and Project Plan Review";
 export const CONSULT_PRODUCT = "plan-b-consult";
 export const CONSULT_SITE_ORIGIN = "https://scalemakerhr.com";
@@ -11,8 +12,7 @@ export const CONSULT_SITE_ORIGIN = "https://scalemakerhr.com";
 export const CONSULT_REFUND_POLICY =
   "Full refund or reschedule up to 24 hours before your call. No refunds once your plan has been delivered.";
 
-export const CONSULT_CREDIT_NOTE =
-  "The amount you pay is credited toward future HR services with Scalemaker HR, including Fractional HR, if you book within 30 days of your walkthrough call.";
+export const CONSULT_CREDIT_NOTE = planCreditPayLine();
 
 export function consultGapNames(scores: AssessmentScores): string[] {
   if (!scores.overallAvailable) return [];

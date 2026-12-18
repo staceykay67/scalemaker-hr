@@ -80,6 +80,8 @@ describe("multi-company plan checkout", () => {
     assert.equal(quoted.quote.amountCents, 24900);
     assert.equal(quoted.quote.extraCompanyCount, 1);
     assert.equal(quoted.quote.extraCompanyAmountCents, 0);
+    assert.match(quoted.quote.totalLine, /Price coming soon/);
+    assert.equal(quoted.quote.totalLine.includes("$0"), false);
   });
 
   it("round-trips company area params", () => {

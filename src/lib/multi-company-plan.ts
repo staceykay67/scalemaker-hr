@@ -15,6 +15,7 @@ import {
   type PlanQuote,
   quotePlanAreas,
 } from "@/lib/plan-pricing";
+import { extraCompanyPriceLabel } from "@/lib/pricing-config";
 import type { AssessmentRecord } from "@/lib/storage";
 import type { CategoryScore } from "@/lib/scoring";
 
@@ -168,15 +169,17 @@ export function quoteMultiCompanyPlan(input: {
       extraCompanyAmountCents,
       groupId,
       totalLine:
-        extraCompanyCount > 0 && extraCompanyAmountCents > 0
-          ? `${shared.quote.totalLine} Includes ${extraCompanyCount} additional company plan(s) at ${formatExtraCompanyPrice()}.`
+        extraCompanyCount > 0
+          ? `${shared.quote.totalLine} Includes ${extraCompanyCount} additional company plan(s)${
+              extraCompanyAmountCents > 0 ? " at" : ":"
+            } ${formatExtraCompanyPrice()}.`
           : shared.quote.totalLine,
     },
   };
 }
 
 export function formatExtraCompanyPrice(): string {
-  return EXTRA_COMPANY_AMOUNT === 0 ? "$0 (placeholder)" : `$${EXTRA_COMPANY_AMOUNT / 100}`;
+  return extraCompanyPriceLabel(EXTRA_COMPANY_AMOUNT);
 }
 
 export function encodeCompanyAreasParam(companyAreas: Record<string, CategoryId[]>): string {
