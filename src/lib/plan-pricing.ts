@@ -1,4 +1,14 @@
 import { CATEGORIES, type CategoryId } from "@/lib/assessment-data";
+import {
+  EXTRA_COMPANY_AMOUNT_CENTS,
+  PLAN_AREA_PRICES_CENTS,
+  PLAN_THREE_AREA_LINE_ITEMS_CENTS,
+  formatUsdFromCents,
+  planCreditPaidLine,
+  planCreditPayLine,
+  planEmailLinkLabel,
+  planRateLine,
+} from "@/lib/pricing-config";
 
 /** Stripe Checkout product name for every plan line item. */
 export const PLAN_PRODUCT_NAME = "Project Plan Review";
@@ -6,18 +16,11 @@ export const PLAN_PRODUCT_NAME = "Project Plan Review";
 export const PLAN_MIN_AREAS = 2;
 export const PLAN_MAX_AREAS = 4;
 
-/** Server-side amounts in cents. Four areas is the $449 bundle, never $507. */
-export const PLAN_AMOUNTS = {
-  2: 24900,
-  3: 37800,
-  4: 44900,
-} as const;
+/** Server-side amounts in cents. Four areas is the bundle price in pricing-config, never $507. */
+export const PLAN_AMOUNTS = PLAN_AREA_PRICES_CENTS;
 
-/**
- * Placeholder add-on per extra company plan in multi-company checkout (PR 3).
- * Intentionally 0 until pricing is finalized; single-company PLAN_AMOUNTS are unchanged.
- */
-export const EXTRA_COMPANY_AMOUNT = 0;
+/** Per extra company plan in multi-company checkout; 0 until pricing is finalized. */
+export const EXTRA_COMPANY_AMOUNT = EXTRA_COMPANY_AMOUNT_CENTS;
 
 /** 2 areas 60 minutes, 3 areas 90 minutes, 4 areas 120 minutes. */
 export const PLAN_CALL_MINUTES = {
@@ -40,8 +43,7 @@ export const COMPLIANCE_RISK_AREAS: Record<string, CategoryId> = {
   conflict: "performance",
 };
 
-export const PLAN_RATE_LINE =
-  "The plan is $249 for 2 areas, with a 60-minute walkthrough call. Three areas are $378, with a 90-minute walkthrough call. Four areas are $449, with a 120-minute walkthrough call.";
+export const PLAN_RATE_LINE = planRateLine(PLAN_CALL_MINUTES);
 
 export const PLAN_OFFER_HEADING = "A 90-day HR project plan and walkthrough";
 
@@ -66,11 +68,9 @@ export const PLAN_BADGE = "We recommend addressing this";
 export const PLAN_BADGE_HELP =
   "This is a recommendation, not a requirement. You can leave this area unchecked.";
 
-export const PLAN_CREDIT_PAY =
-  "The amount you pay is credited toward future HR services with Scalemaker HR, including Fractional HR, if you book within 30 days of your walkthrough call.";
+export const PLAN_CREDIT_PAY = planCreditPayLine();
 
-export const PLAN_CREDIT_PAID =
-  "The amount you paid is credited toward future HR services with Scalemaker HR, including Fractional HR, if you book within 30 days of your walkthrough call.";
+export const PLAN_CREDIT_PAID = planCreditPaidLine();
 
 export const PLAN_BOOKING_LATER = "We'll email you a booking link within one business day.";
 
@@ -84,7 +84,7 @@ export const PLAN_QUESTIONS_BEFORE =
 export const PLAN_QUESTIONS_AFTER =
   "Questions? Email staceykay@scalemakerhr.com or call (707) 722-5347.";
 
-export const PLAN_EMAIL_LINK_LABEL = "Review your areas and continue, starting at $249";
+export const PLAN_EMAIL_LINK_LABEL = planEmailLinkLabel();
 
 export const INSUFFICIENT_RESULTS_CLOSE =
   "When you have a moment, you can go back and answer more of the statements so we can give you an overall score. If you would rather talk first, email staceykay@scalemakerhr.com or call (707) 722-5347.";
@@ -115,7 +115,7 @@ export type PlanQuote = {
 };
 
 export function formatPlanPrice(cents: number): string {
-  return `$${cents / 100}`;
+  return formatUsdFromCents(cents);
 }
 
 export function complianceCategoryIds(risks: readonly string[]): Set<CategoryId> {
@@ -188,14 +188,27 @@ export function planLineItems(
 function basePlanLineItems(quote: PlanQuote): PlanLine[] {
   if (quote.areas.length === 3) {
     return [
-      line(24900, "90-day HR project plan for 3 areas, with a 90-minute walkthrough call"),
-      line(12900, "Additional plan area"),
+      line(
+        PLAN_THREE_AREA_LINE_ITEMS_CENTS.base,
+        "90-day HR project plan for 3 areas, with a 90-minute walkthrough call"
+      ),
+      line(PLAN_THREE_AREA_LINE_ITEMS_CENTS.additionalArea, "Additional plan area"),
     ];
   }
   if (quote.areas.length === 4) {
-    return [line(44900, "90-day HR project plan for 4 areas, with a 120-minute walkthrough call")];
+    return [
+      line(
+        PLAN_AREA_PRICES_CENTS[4],
+        "90-day HR project plan for 4 areas, with a 120-minute walkthrough call"
+      ),
+    ];
   }
-  return [line(24900, "90-day HR project plan for 2 areas, with a 60-minute walkthrough call")];
+  return [
+    line(
+      PLAN_AREA_PRICES_CENTS[2],
+      "90-day HR project plan for 2 areas, with a 60-minute walkthrough call"
+    ),
+  ];
 }
 
 export function singleCompanyPlanLineItems(quote: PlanQuote): PlanLine[] {
