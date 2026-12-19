@@ -1,4 +1,4 @@
-import type { AssessmentSubmissionPayload, AssessmentSubmissionRecord } from "@/lib/assessment-submissions-store";
+import type { AssessmentSubmissionRecord } from "@/lib/assessment-submissions-store";
 import {
   mergeAssessmentSubmissionSource,
   readAssessmentSubmission,
@@ -8,6 +8,7 @@ import {
 import type { ConsultRecord } from "@/lib/consult-store";
 import { getConsultStore } from "@/lib/consult-store";
 import type { IntakeAnswers } from "@/lib/consult-intake";
+import { stateAbbreviationsFromLocations } from "@/lib/systems-score";
 
 export type ClientApproveInput = {
   assessmentId?: string;
@@ -31,25 +32,25 @@ export type ClientApproveResult =
       status?: number;
     };
 
-export type PlatformProfileCreateBody = {
+export type PlatformCompanyWire = {
+  name: string;
+  industry?: string;
+  states?: string[];
+  headcount?: number;
+  sizeTier?: "small" | "midsize" | "large";
+};
+
+/** Request body for Command Center POST /api/platform/v1/profiles (PR #22). */
+export type PlatformProfileWireBody = {
   idempotencyKey: string;
   source: AssessmentSubmissionSource;
-  companyName: string;
-  workEmail: string;
-  websiteAssessmentId: string | null;
-  consultAssessmentId: string | null;
-  assessmentSubmissionId: string | null;
-  industry: string;
-  statesLocations: string;
-  headcounts: {
-    fullTime: string;
-    partTime: string;
-    seasonal: string;
-    contractors: string;
-  };
-  intake: IntakeAnswers | null;
-  assessment: AssessmentSubmissionPayload | null;
-  multiCompany: AssessmentSubmissionPayload["multiCompany"];
+  company: PlatformCompanyWire;
+  websiteAssessmentId?: string;
+  consultAssessmentId?: string;
+  ownerEmail?: string;
+  intake?: Record<string, unknown>;
+  assessment?: Record<string, unknown>;
+  multiCompany?: Record<string, unknown>;
 };
 
 export type PlatformProfileCreateResponse = {
@@ -99,13 +100,49 @@ function resolveWorkEmail(
   );
 }
 
-function headcountsFromIntake(intake: IntakeAnswers | null | undefined): PlatformProfileCreateBody["headcounts"] {
-  return {
-    fullTime: intake?.headcountFullTime?.trim() ?? "",
-    partTime: intake?.headcountPartTime?.trim() ?? "",
-    seasonal: intake?.headcountSeasonal?.trim() ?? "",
-    contractors: intake?.headcountContractors?.trim() ?? "",
-  };
+function parseHeadcountField(value: string | undefined): number {
+  const parsed = Number.parseInt(value?.trim() ?? "", 10);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+}
+
+function headcountFromIntake(intake: IntakeAnswers | null | undefined): number | undefined {
+  if (!intake) return undefined;
+  const total =
+    parseHeadcountField(intake.headcountFullTime) +
+    parseHeadcountField(intake.headcountPartTime) +
+    parseHeadcountField(intake.headcountSeasonal);
+  return total > 0 ? total : undefined;
+}
+
+/** Matches Command Center `headcountToSizeTier`. */
+export function headcountToSizeTier(total: number): "small" | "midsize" | "large" | undefined {
+  if (total <= 0) return undefined;
+  if (total < 15) return "small";
+  if (total < 50) return "midsize";
+  return "large";
+}
+
+function asJsonRecord(value: unknown): Record<string, unknown> | undefined {
+  if (value === null || value === undefined) return undefined;
+  if (typeof value !== "object" || Array.isArray(value)) return undefined;
+  return value as Record<string, unknown>;
+}
+
+/** Remove `null` and `undefined` keys recursively (zod `.optional()` rejects null). */
+export function omitNullishDeep<T>(value: T): T {
+  if (value === null || value === undefined) return value;
+  if (Array.isArray(value)) {
+    return value.map((item) => omitNullishDeep(item)) as T;
+  }
+  if (typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+      if (child === null || child === undefined) continue;
+      out[key] = omitNullishDeep(child);
+    }
+    return out as T;
+  }
+  return value;
 }
 
 export function buildPlatformProfilePayload(input: {
@@ -113,7 +150,7 @@ export function buildPlatformProfilePayload(input: {
   submission: AssessmentSubmissionRecord | null;
   companyNameOverride?: string;
   source?: AssessmentSubmissionSource;
-}): { body: PlatformProfileCreateBody; prefilledFields: string[] } {
+}): { body: PlatformProfileWireBody; wireJson: Record<string, unknown>; prefilledFields: string[] } {
   const { consult, submission } = input;
   const companyName = resolveCompanyName(consult, submission, input.companyNameOverride);
   const workEmail = resolveWorkEmail(consult, submission);
@@ -125,44 +162,62 @@ export function buildPlatformProfilePayload(input: {
   );
   const intake = consult?.intake ?? null;
   const assessmentPayload = submission?.payload ?? null;
-  const prefilledFields: string[] = [];
-  if (companyName) prefilledFields.push("companyName");
-  if (workEmail) prefilledFields.push("workEmail");
-  if (intake?.industry?.trim()) prefilledFields.push("industry");
-  if (intake?.statesLocations?.trim()) prefilledFields.push("statesLocations");
-  if (
-    intake?.headcountFullTime?.trim() ||
-    intake?.headcountPartTime?.trim() ||
-    intake?.headcountSeasonal?.trim() ||
-    intake?.headcountContractors?.trim()
-  ) {
-    prefilledFields.push("headcounts");
-  }
-  if (intake) prefilledFields.push("intake");
-  if (assessmentPayload) prefilledFields.push("assessment");
-  if (assessmentPayload?.multiCompany) prefilledFields.push("multiCompany");
-  if (assessmentPayload?.results) prefilledFields.push("assessment.results");
+  const states = intake?.statesLocations?.trim()
+    ? stateAbbreviationsFromLocations(intake.statesLocations)
+    : [];
+  const industry = intake?.industry?.trim();
+  const headcount = headcountFromIntake(intake);
+  const sizeTier = headcount !== undefined ? headcountToSizeTier(headcount) : undefined;
 
-  const body: PlatformProfileCreateBody = {
+  const company: PlatformCompanyWire = { name: companyName };
+  if (industry) company.industry = industry;
+  if (states.length > 0) company.states = states;
+  if (headcount !== undefined) company.headcount = headcount;
+  if (sizeTier) company.sizeTier = sizeTier;
+
+  const body: PlatformProfileWireBody = {
     idempotencyKey,
     source,
-    companyName,
-    workEmail,
-    websiteAssessmentId: submission?.submissionId ?? consult?.assessmentId ?? null,
-    consultAssessmentId: consult?.assessmentId ?? null,
-    assessmentSubmissionId: submission?.submissionId ?? null,
-    industry: intake?.industry?.trim() ?? "",
-    statesLocations: intake?.statesLocations?.trim() ?? "",
-    headcounts: headcountsFromIntake(intake),
-    intake,
-    assessment: assessmentPayload,
-    multiCompany: assessmentPayload?.multiCompany ?? null,
+    company,
   };
-  return { body, prefilledFields };
+
+  const websiteAssessmentId = submission?.submissionId?.trim();
+  if (websiteAssessmentId) body.websiteAssessmentId = websiteAssessmentId;
+
+  const consultAssessmentId = consult?.assessmentId?.trim();
+  if (consultAssessmentId) body.consultAssessmentId = consultAssessmentId;
+
+  if (workEmail) body.ownerEmail = workEmail;
+
+  const intakeRecord = asJsonRecord(intake);
+  if (intakeRecord) body.intake = intakeRecord;
+
+  const assessmentRecord = asJsonRecord(assessmentPayload);
+  if (assessmentRecord) body.assessment = assessmentRecord;
+
+  const multiCompanyRecord = asJsonRecord(assessmentPayload?.multiCompany);
+  if (multiCompanyRecord) body.multiCompany = multiCompanyRecord;
+
+  const prefilledFields: string[] = [];
+  if (companyName) prefilledFields.push("company.name");
+  if (workEmail) prefilledFields.push("ownerEmail");
+  if (industry) prefilledFields.push("company.industry");
+  if (states.length) prefilledFields.push("company.states");
+  if (headcount !== undefined) prefilledFields.push("company.headcount");
+  if (sizeTier) prefilledFields.push("company.sizeTier");
+  if (intakeRecord) prefilledFields.push("intake");
+  if (assessmentRecord) prefilledFields.push("assessment");
+  if (multiCompanyRecord) prefilledFields.push("multiCompany");
+  if (assessmentPayload && "results" in assessmentPayload && assessmentPayload.results) {
+    prefilledFields.push("assessment.results");
+  }
+
+  const wireJson = omitNullishDeep(body) as Record<string, unknown>;
+  return { body, wireJson, prefilledFields };
 }
 
 export async function postPlatformProfile(
-  body: PlatformProfileCreateBody
+  wireJson: Record<string, unknown>
 ): Promise<
   | { ok: true; platformId: string; companyId: string; prefilledFields: string[] }
   | { ok: false; reason: "not_configured" | "unreachable" | "rejected"; detail?: string }
@@ -178,7 +233,7 @@ export async function postPlatformProfile(
         "Content-Type": "application/json",
         "x-platform-secret": platformApiSecret(),
       },
-      body: JSON.stringify(body),
+      body: JSON.stringify(wireJson),
       signal: AbortSignal.timeout(20_000),
     });
     let parsed: PlatformProfileCreateResponse | null = null;
@@ -283,25 +338,25 @@ export async function approveClientAsAdmin(input: ClientApproveInput): Promise<C
     };
   }
 
-  const { body, prefilledFields: localPrefilled } = buildPlatformProfilePayload({
+  const { body, wireJson, prefilledFields: localPrefilled } = buildPlatformProfilePayload({
     consult,
     submission,
     companyNameOverride: input.companyName,
     source: input.source,
   });
 
-  if (!body.companyName.trim()) {
+  if (!body.company.name.trim()) {
     return {
       ok: false,
       error: "Company name is required (from intake, assessment, or companyName).",
       status: 400,
     };
   }
-  if (!body.workEmail.trim()) {
+  if (!body.ownerEmail?.trim()) {
     return { ok: false, error: "Work email is required on the consult or assessment.", status: 400 };
   }
 
-  const platformResult = await postPlatformProfile(body);
+  const platformResult = await postPlatformProfile(wireJson);
   const store = getConsultStore();
 
   if (!platformResult.ok) {

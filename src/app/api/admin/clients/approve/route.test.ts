@@ -123,7 +123,10 @@ describe("admin /api/admin/clients/approve", () => {
     assert.ok(body.prefilledFields?.includes("intake"));
     assert.ok(body.prefilledFields?.includes("assessment"));
     assert.equal(seenBody?.idempotencyKey, assessmentId);
-    assert.equal((seenBody?.companyName as string) || "", "Amphibian LLC");
+    const company = seenBody?.company as { name?: string } | undefined;
+    assert.equal(company?.name ?? "", "Amphibian LLC");
+    assert.equal(seenBody?.ownerEmail, "jordan@example.com");
+    assert.ok(!JSON.stringify(seenBody).includes(":null"));
 
     const saved = await getConsultStore().getByAssessmentId(assessmentId);
     assert.equal(saved?.platformId, "C-0042");
