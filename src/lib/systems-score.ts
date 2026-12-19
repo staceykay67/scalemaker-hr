@@ -271,6 +271,37 @@ export function countOperatingStates(text: string | undefined): number | null {
   return found.size;
 }
 
+/** US state abbreviations parsed from consult intake `statesLocations` free text. */
+export function stateAbbreviationsFromLocations(text: string | undefined): string[] {
+  const raw = (text ?? "").trim();
+  if (!raw || /^(unsure|not sure|unknown|n\/a|na|i don't know)$/i.test(raw)) return [];
+
+  const primary = raw.split(";")[0]?.trim() ?? raw;
+  const found = new Set<string>();
+  let remaining = ` ${primary.toLowerCase()} `;
+  for (const state of MULTI_WORD_STATES) {
+    const needle = state.name.toLowerCase();
+    if (remaining.includes(needle)) {
+      found.add(state.abbr);
+      remaining = remaining.split(needle).join(" ");
+    }
+  }
+  for (const state of SINGLE_WORD_STATES) {
+    const pattern = new RegExp(`\\b${state.name.toLowerCase()}\\b`);
+    if (pattern.test(remaining)) found.add(state.abbr);
+  }
+
+  const abbrToName = Object.fromEntries(STATE_NAMES.map((state) => [state.abbr, state.name]));
+  for (const token of primary.split(/[,;/|&]+|\band\b|\bor\b/i)) {
+    const code = token.trim();
+    if (/^[A-Za-z]{2}$/.test(code) && abbrToName[code.toUpperCase()]) {
+      found.add(code.toUpperCase());
+    }
+  }
+
+  return [...found];
+}
+
 function coveredByHris(categoryId: SystemsCategoryId, selected: string[]): boolean {
   return categoryId !== "hris" && selected.includes(INCLUDED_WITH_HRIS);
 }
