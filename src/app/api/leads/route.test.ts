@@ -4,6 +4,12 @@ import { NextRequest } from "next/server";
 import { GET, POST } from "@/app/api/leads/route";
 import { POST as contactPost } from "@/app/api/contact/route";
 import { ASSESSMENT_RATE_LIMITED_CODE } from "@/lib/assessment-rate-limit";
+import {
+  readAssessmentSubmission,
+  resetAssessmentSubmissionsStoreForTests,
+  setAssessmentSubmissionsStoreForTests,
+  type AssessmentSubmissionsStore,
+} from "@/lib/assessment-submissions-store";
 
 const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;
@@ -50,6 +56,9 @@ describe("/api/leads assessment rate limit", () => {
     process.env.ASSESSMENT_RATE_LIMIT_WINDOW_MS = "600000";
     process.env.FORMSPREE_ASSESSMENT_ID = "test-assessment-form";
     process.env.FORMSPREE_CONTACT_ID = "test-contact-form";
+    delete process.env.DATABASE_URL;
+    process.env.CONSULT_STORE = "memory";
+    resetAssessmentSubmissionsStoreForTests();
     globalThis.fetch = (async () =>
       new Response(JSON.stringify({ ok: true }), {
         status: 200,
@@ -60,6 +69,54 @@ describe("/api/leads assessment rate limit", () => {
   afterEach(() => {
     process.env = { ...originalEnv };
     globalThis.fetch = originalFetch;
+    resetAssessmentSubmissionsStoreForTests();
+  });
+
+  it("stores the assessment lead after Formspree accepts", async () => {
+    const ip = "203.0.113.199";
+    const response = await POST(
+      leadRequest(ip, {
+        contact: {
+          firstName: "Jordan",
+          lastName: "Lee",
+          businessName: "Amphibian",
+          email: "jordan@example.com",
+        },
+        submissionId: "persist-lead-1",
+        likert: { q2: "agree" },
+      })
+    );
+    assert.equal(response.status, 200);
+    const stored = await readAssessmentSubmission("persist-lead-1");
+    assert.ok(stored);
+    assert.equal(stored.workEmail, "jordan@example.com");
+    assert.equal(stored.payload.likert?.q2, "agree");
+  });
+
+  it("still returns ok when submission storage fails", async () => {
+    const throwing: AssessmentSubmissionsStore = {
+      async upsertFromLead() {
+        throw new Error("store down");
+      },
+      async getBySubmissionId() {
+        return null;
+      },
+    };
+    setAssessmentSubmissionsStoreForTests(throwing);
+    const response = await POST(
+      leadRequest("203.0.113.198", {
+        contact: {
+          firstName: "Jordan",
+          lastName: "Lee",
+          businessName: "Amphibian",
+          email: "jordan@example.com",
+        },
+        submissionId: "persist-fail-1",
+      })
+    );
+    assert.equal(response.status, 200);
+    const body = (await response.json()) as { ok?: boolean };
+    assert.equal(body.ok, true);
   });
 
   it("forwards the first three assessment leads from an IP and blocks the fourth", async () => {
