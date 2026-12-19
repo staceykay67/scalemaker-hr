@@ -14,6 +14,15 @@ import {
 const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;
 
+async function waitForSubmission(submissionId: string) {
+  for (let i = 0; i < 40; i += 1) {
+    const row = await readAssessmentSubmission(submissionId);
+    if (row) return row;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  return null;
+}
+
 function leadRequest(ip: string, body?: Record<string, unknown>) {
   return new NextRequest("http://localhost/api/leads", {
     method: "POST",
@@ -87,15 +96,68 @@ describe("/api/leads assessment rate limit", () => {
       })
     );
     assert.equal(response.status, 200);
-    const stored = await readAssessmentSubmission("persist-lead-1");
+    const stored = await waitForSubmission("persist-lead-1");
     assert.ok(stored);
     assert.equal(stored.workEmail, "jordan@example.com");
     assert.equal(stored.payload.likert?.q2, "agree");
   });
 
+  it("does not wait on the database before responding", async () => {
+    let release: (() => void) | undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let persisted: Awaited<ReturnType<typeof readAssessmentSubmission>> = null;
+    const slow: AssessmentSubmissionsStore = {
+      async upsertFromLead(lead) {
+        await gate;
+        const submissionId = lead.submissionId?.trim() || "persist-slow-1";
+        const now = new Date().toISOString();
+        persisted = {
+          submissionId,
+          payload: lead,
+          businessName: lead.contact.businessName,
+          workEmail: lead.contact.email,
+          source: "website",
+          completedAt: null,
+          createdAt: now,
+          lastContactAt: now,
+        };
+        return submissionId;
+      },
+      async mergeResults(submissionId) {
+        return submissionId;
+      },
+      async getBySubmissionId(submissionId) {
+        return persisted?.submissionId === submissionId ? persisted : null;
+      },
+    };
+    setAssessmentSubmissionsStoreForTests(slow);
+    const started = Date.now();
+    const response = await POST(
+      leadRequest("203.0.113.197", {
+        contact: {
+          firstName: "Jordan",
+          lastName: "Lee",
+          businessName: "Amphibian",
+          email: "jordan@example.com",
+        },
+        submissionId: "persist-slow-1",
+      })
+    );
+    assert.equal(response.status, 200);
+    assert.ok(Date.now() - started < 200);
+    release?.();
+    const stored = await waitForSubmission("persist-slow-1");
+    assert.ok(stored);
+  });
+
   it("still returns ok when submission storage fails", async () => {
     const throwing: AssessmentSubmissionsStore = {
       async upsertFromLead() {
+        throw new Error("store down");
+      },
+      async mergeResults() {
         throw new Error("store down");
       },
       async getBySubmissionId() {

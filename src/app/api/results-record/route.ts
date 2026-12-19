@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { scheduleAssessmentSubmissionResultsSave } from "@/lib/assessment-submissions-store";
 import { isAssessmentId } from "@/lib/consult-intake";
 import {
   readResultsRecord,
@@ -58,6 +59,11 @@ export async function POST(request: NextRequest) {
 
   if (systems) await saveResultsSystems(submissionId, systems);
   if (priorities) await saveResultsPriorities(submissionId, priorities);
+
+  scheduleAssessmentSubmissionResultsSave(submissionId, {
+    ...(priorities ? { priorities } : {}),
+    ...(systems ? { systems } : {}),
+  });
 
   return NextResponse.json({ ok: true });
 }

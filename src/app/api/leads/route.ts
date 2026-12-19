@@ -12,7 +12,7 @@ import {
 import { buildAssessmentFormspreePayload, type AssessmentLeadInput } from "@/lib/form-payloads";
 import { readHrisInterest } from "@/lib/hris-interest";
 import { getFormspreeEndpoint, submitToFormspree } from "@/lib/formspree";
-import { saveAssessmentSubmission } from "@/lib/assessment-submissions-store";
+import { scheduleAssessmentSubmissionSave } from "@/lib/assessment-submissions-store";
 import { postAssessmentToHris } from "@/lib/hris-assessment-ingest";
 import {
   legacyProfileFromMultiCompany,
@@ -139,7 +139,7 @@ export async function POST(request: NextRequest) {
 
     const source =
       body?.source === "referral" ? ("referral" as const) : ("website" as const);
-    await saveAssessmentSubmission(lead, { source });
+    scheduleAssessmentSubmissionSave(lead, { source });
 
     try {
       after(() => postAssessmentToHris(lead));

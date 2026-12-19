@@ -1,14 +1,26 @@
 import { randomUUID } from "node:crypto";
+import { after } from "next/server";
 import { Pool } from "pg";
 import type { AssessmentLeadInput } from "@/lib/form-payloads";
 import { consultStoreUsesMemory } from "@/lib/consult-store";
 import { PG_POOL_OPTIONS } from "@/lib/pg-pool";
+import type { StoredPriorities } from "@/lib/results-record";
+import type { SystemsAnswers } from "@/lib/systems-data";
 
 export type AssessmentSubmissionSource = "website" | "referral";
 
+export type AssessmentSubmissionResultsPayload = {
+  priorities?: StoredPriorities;
+  systems?: SystemsAnswers | null;
+};
+
+export type AssessmentSubmissionPayload = AssessmentLeadInput & {
+  results?: AssessmentSubmissionResultsPayload;
+};
+
 export type AssessmentSubmissionRecord = {
   submissionId: string;
-  payload: AssessmentLeadInput;
+  payload: AssessmentSubmissionPayload;
   businessName: string;
   workEmail: string;
   source: AssessmentSubmissionSource;
@@ -17,9 +29,31 @@ export type AssessmentSubmissionRecord = {
   lastContactAt: string;
 };
 
+export type AssessmentSubmissionResultsPatch = {
+  priorities?: StoredPriorities;
+  systems?: SystemsAnswers | null;
+};
+
 export interface AssessmentSubmissionsStore {
   upsertFromLead(lead: AssessmentLeadInput, source?: AssessmentSubmissionSource): Promise<string>;
+  mergeResults(
+    submissionId: string,
+    patch: AssessmentSubmissionResultsPatch,
+    source?: AssessmentSubmissionSource
+  ): Promise<string>;
   getBySubmissionId(submissionId: string): Promise<AssessmentSubmissionRecord | null>;
+}
+
+function emptyContact(): AssessmentLeadInput["contact"] {
+  return {
+    firstName: "",
+    lastName: "",
+    businessName: "",
+    email: "",
+    phone: "",
+    issue: "",
+    schedule: "",
+  };
 }
 
 function parseCompletedAt(value: string | null | undefined): Date | null {
@@ -27,6 +61,10 @@ function parseCompletedAt(value: string | null | undefined): Date | null {
   const parsed = Date.parse(value);
   if (Number.isNaN(parsed)) return null;
   return new Date(parsed);
+}
+
+function normalizeSubmissionId(submissionId: string): string {
+  return submissionId.trim().slice(0, 80);
 }
 
 function submissionIdForLead(lead: AssessmentLeadInput): string {
@@ -39,9 +77,47 @@ function normalizeSource(source?: AssessmentSubmissionSource): AssessmentSubmiss
   return source === "referral" ? "referral" : "website";
 }
 
+export function mergeAssessmentSubmissionSource(
+  existing: AssessmentSubmissionSource | undefined,
+  incoming: AssessmentSubmissionSource | undefined
+): AssessmentSubmissionSource {
+  if (existing === "referral") return "referral";
+  if (incoming === "referral") return "referral";
+  return existing ?? incoming ?? "website";
+}
+
+function mergeResultsIntoPayload(
+  existing: AssessmentSubmissionPayload | null,
+  submissionId: string,
+  patch: AssessmentSubmissionResultsPatch
+): AssessmentSubmissionPayload {
+  const base: AssessmentSubmissionPayload =
+    existing ??
+    ({
+      contact: emptyContact(),
+      submissionId,
+    } as AssessmentSubmissionPayload);
+  return {
+    ...base,
+    submissionId: base.submissionId ?? submissionId,
+    results: {
+      ...(base.results ?? {}),
+      ...(patch.priorities ? { priorities: patch.priorities } : {}),
+      ...(patch.systems !== undefined ? { systems: patch.systems } : {}),
+    },
+  };
+}
+
+function contactFieldsFromPayload(payload: AssessmentSubmissionPayload) {
+  return {
+    businessName: payload.contact.businessName?.trim() ?? "",
+    workEmail: payload.contact.email?.trim() ?? "",
+  };
+}
+
 type SubmissionRow = {
   submission_id: string;
-  payload: AssessmentLeadInput;
+  payload: AssessmentSubmissionPayload;
   business_name: string;
   work_email: string;
   source: AssessmentSubmissionSource;
@@ -69,6 +145,10 @@ function mapRow(row: SubmissionRow): AssessmentSubmissionRecord {
   };
 }
 
+function leadAsPayload(lead: AssessmentLeadInput): AssessmentSubmissionPayload {
+  return { ...lead };
+}
+
 class MemoryAssessmentSubmissionsStore implements AssessmentSubmissionsStore {
   private byId = new Map<string, AssessmentSubmissionRecord>();
 
@@ -79,16 +159,20 @@ class MemoryAssessmentSubmissionsStore implements AssessmentSubmissionsStore {
     const submissionId = submissionIdForLead(lead);
     const now = new Date().toISOString();
     const existing = this.byId.get(submissionId);
+    const payload = leadAsPayload(lead);
     const completedAt =
       parseCompletedAt(lead.completedAt ?? undefined)?.toISOString() ??
       existing?.completedAt ??
       null;
+    const contact = contactFieldsFromPayload(payload);
     const record: AssessmentSubmissionRecord = {
       submissionId,
-      payload: lead,
-      businessName: lead.contact.businessName?.trim() ?? "",
-      workEmail: lead.contact.email?.trim() ?? "",
-      source: normalizeSource(source),
+      payload: existing?.payload?.results
+        ? { ...payload, results: existing.payload.results }
+        : payload,
+      businessName: contact.businessName || existing?.businessName || "",
+      workEmail: contact.workEmail || existing?.workEmail || "",
+      source: mergeAssessmentSubmissionSource(existing?.source, normalizeSource(source)),
       completedAt,
       createdAt: existing?.createdAt ?? now,
       lastContactAt: now,
@@ -97,8 +181,33 @@ class MemoryAssessmentSubmissionsStore implements AssessmentSubmissionsStore {
     return submissionId;
   }
 
+  async mergeResults(
+    submissionId: string,
+    patch: AssessmentSubmissionResultsPatch,
+    source?: AssessmentSubmissionSource
+  ): Promise<string> {
+    const id = normalizeSubmissionId(submissionId);
+    if (!id) throw new Error("submission id required");
+    const now = new Date().toISOString();
+    const existing = this.byId.get(id);
+    const payload = mergeResultsIntoPayload(existing?.payload ?? null, id, patch);
+    const contact = contactFieldsFromPayload(payload);
+    const record: AssessmentSubmissionRecord = {
+      submissionId: id,
+      payload,
+      businessName: contact.businessName || existing?.businessName || "",
+      workEmail: contact.workEmail || existing?.workEmail || "",
+      source: mergeAssessmentSubmissionSource(existing?.source, normalizeSource(source)),
+      completedAt: existing?.completedAt ?? null,
+      createdAt: existing?.createdAt ?? now,
+      lastContactAt: now,
+    };
+    this.byId.set(id, record);
+    return id;
+  }
+
   async getBySubmissionId(submissionId: string): Promise<AssessmentSubmissionRecord | null> {
-    const trimmed = submissionId.trim().slice(0, 80);
+    const trimmed = normalizeSubmissionId(submissionId);
     if (!trimmed) return null;
     return this.byId.get(trimmed) ?? null;
   }
@@ -111,12 +220,14 @@ class PostgresAssessmentSubmissionsStore implements AssessmentSubmissionsStore {
     this.pool = new Pool({ connectionString, ...PG_POOL_OPTIONS });
   }
 
-  async upsertFromLead(
-    lead: AssessmentLeadInput,
-    source?: AssessmentSubmissionSource
-  ): Promise<string> {
-    const submissionId = submissionIdForLead(lead);
-    const completedAt = parseCompletedAt(lead.completedAt ?? undefined);
+  private async writeRow(input: {
+    submissionId: string;
+    payload: AssessmentSubmissionPayload;
+    source: AssessmentSubmissionSource;
+    completedAt: Date | null;
+    createdAt?: string;
+  }): Promise<string> {
+    const contact = contactFieldsFromPayload(input.payload);
     const result = await this.pool.query<SubmissionRow>(
       `INSERT INTO assessment_submissions (
          submission_id, payload, business_name, work_email, source, completed_at
@@ -124,26 +235,71 @@ class PostgresAssessmentSubmissionsStore implements AssessmentSubmissionsStore {
        VALUES ($1, $2::jsonb, $3, $4, $5, $6::timestamptz)
        ON CONFLICT (submission_id) DO UPDATE SET
          payload = EXCLUDED.payload,
-         business_name = EXCLUDED.business_name,
-         work_email = EXCLUDED.work_email,
-         source = EXCLUDED.source,
+         business_name = CASE
+           WHEN EXCLUDED.business_name <> '' THEN EXCLUDED.business_name
+           ELSE assessment_submissions.business_name
+         END,
+         work_email = CASE
+           WHEN EXCLUDED.work_email <> '' THEN EXCLUDED.work_email
+           ELSE assessment_submissions.work_email
+         END,
+         source = CASE
+           WHEN assessment_submissions.source = 'referral' THEN 'referral'
+           WHEN EXCLUDED.source = 'referral' THEN 'referral'
+           ELSE EXCLUDED.source
+         END,
          completed_at = COALESCE(EXCLUDED.completed_at, assessment_submissions.completed_at),
          last_contact_at = now()
        RETURNING *`,
       [
-        submissionId,
-        JSON.stringify(lead),
-        lead.contact.businessName?.trim() ?? "",
-        lead.contact.email?.trim() ?? "",
-        normalizeSource(source),
-        completedAt,
+        input.submissionId,
+        JSON.stringify(input.payload),
+        contact.businessName,
+        contact.workEmail,
+        input.source,
+        input.completedAt,
       ]
     );
     return mapRow(result.rows[0]).submissionId;
   }
 
+  async upsertFromLead(
+    lead: AssessmentLeadInput,
+    source?: AssessmentSubmissionSource
+  ): Promise<string> {
+    const submissionId = submissionIdForLead(lead);
+    const existing = await this.getBySubmissionId(submissionId);
+    const payload = leadAsPayload(lead);
+    if (existing?.payload?.results) {
+      payload.results = existing.payload.results;
+    }
+    return this.writeRow({
+      submissionId,
+      payload,
+      source: mergeAssessmentSubmissionSource(existing?.source, normalizeSource(source)),
+      completedAt: parseCompletedAt(lead.completedAt ?? undefined) ?? null,
+    });
+  }
+
+  async mergeResults(
+    submissionId: string,
+    patch: AssessmentSubmissionResultsPatch,
+    source?: AssessmentSubmissionSource
+  ): Promise<string> {
+    const id = normalizeSubmissionId(submissionId);
+    if (!id) throw new Error("submission id required");
+    const existing = await this.getBySubmissionId(id);
+    const payload = mergeResultsIntoPayload(existing?.payload ?? null, id, patch);
+    return this.writeRow({
+      submissionId: id,
+      payload,
+      source: mergeAssessmentSubmissionSource(existing?.source, normalizeSource(source)),
+      completedAt: existing?.completedAt ? new Date(existing.completedAt) : null,
+    });
+  }
+
   async getBySubmissionId(submissionId: string): Promise<AssessmentSubmissionRecord | null> {
-    const trimmed = submissionId.trim().slice(0, 80);
+    const trimmed = normalizeSubmissionId(submissionId);
     if (!trimmed) return null;
     const result = await this.pool.query<SubmissionRow>(
       "SELECT * FROM assessment_submissions WHERE submission_id = $1",
@@ -191,6 +347,14 @@ export function setAssessmentSubmissionsStoreForTests(store: AssessmentSubmissio
   }
 }
 
+function scheduleBackground(task: () => Promise<void>): void {
+  try {
+    after(task);
+  } catch {
+    void task();
+  }
+}
+
 /** Persist assessment lead answers after Formspree; never throws. Logs without PII on failure. */
 export async function saveAssessmentSubmission(
   lead: AssessmentLeadInput,
@@ -202,6 +366,35 @@ export async function saveAssessmentSubmission(
     const kind = error instanceof Error ? error.name : typeof error;
     console.warn("assessment submission store failed", kind);
   }
+}
+
+export function scheduleAssessmentSubmissionSave(
+  lead: AssessmentLeadInput,
+  options?: { source?: AssessmentSubmissionSource }
+): void {
+  scheduleBackground(() => saveAssessmentSubmission(lead, options));
+}
+
+/** Merge results-page priorities/systems into the submission row; never throws. */
+export async function saveAssessmentSubmissionResults(
+  submissionId: string,
+  patch: AssessmentSubmissionResultsPatch,
+  options?: { source?: AssessmentSubmissionSource }
+): Promise<void> {
+  try {
+    await activeStore().mergeResults(submissionId, patch, options?.source);
+  } catch (error) {
+    const kind = error instanceof Error ? error.name : typeof error;
+    console.warn("assessment submission results store failed", kind);
+  }
+}
+
+export function scheduleAssessmentSubmissionResultsSave(
+  submissionId: string,
+  patch: AssessmentSubmissionResultsPatch,
+  options?: { source?: AssessmentSubmissionSource }
+): void {
+  scheduleBackground(() => saveAssessmentSubmissionResults(submissionId, patch, options));
 }
 
 export async function readAssessmentSubmission(

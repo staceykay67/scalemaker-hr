@@ -2,12 +2,15 @@ import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import type { AssessmentLeadInput } from "@/lib/form-payloads";
 import {
+  mergeAssessmentSubmissionSource,
   readAssessmentSubmission,
   resetAssessmentSubmissionsStoreForTests,
   saveAssessmentSubmission,
+  saveAssessmentSubmissionResults,
   setAssessmentSubmissionsStoreForTests,
   type AssessmentSubmissionsStore,
 } from "@/lib/assessment-submissions-store";
+import { emptySystemsAnswers } from "@/lib/systems-data";
 import { consultStoreUsesMemory } from "@/lib/consult-store";
 
 const originalEnv = { ...process.env };
@@ -68,6 +71,9 @@ describe("assessment submissions store", () => {
       async upsertFromLead() {
         throw new Error("jordan@example.com should not appear");
       },
+      async mergeResults() {
+        throw new Error("merge failed");
+      },
       async getBySubmissionId() {
         return null;
       },
@@ -93,6 +99,52 @@ describe("assessment submissions store", () => {
     delete process.env.DATABASE_URL;
     delete process.env.CONSULT_STORE;
     assert.equal(consultStoreUsesMemory(), true);
+  });
+
+  it("merges results priorities and systems under payload.results", async () => {
+    delete process.env.DATABASE_URL;
+    process.env.CONSULT_STORE = "memory";
+    await saveAssessmentSubmission(sampleLead());
+    await saveAssessmentSubmissionResults("sub-test-001", {
+      priorities: {
+        outcomes: ["Growth"],
+        outcomeOther: "",
+        timeline: "6-12 months",
+        interest: "HRis",
+      },
+      systems: { ...emptySystemsAnswers(), backup: "Yes" },
+    });
+    const row = await readAssessmentSubmission("sub-test-001");
+    assert.ok(row?.payload.results?.priorities);
+    assert.equal(row.payload.results?.priorities?.interest, "HRis");
+    assert.equal(row.payload.results?.systems?.backup, "Yes");
+  });
+
+  it("does not downgrade source from referral to website on repeat lead save", async () => {
+    delete process.env.DATABASE_URL;
+    process.env.CONSULT_STORE = "memory";
+    const { getAssessmentSubmissionsStore } = await import("@/lib/assessment-submissions-store");
+    const store = getAssessmentSubmissionsStore();
+    await store.upsertFromLead(sampleLead(), "referral");
+    await store.upsertFromLead(sampleLead(), "website");
+    const row = await readAssessmentSubmission("sub-test-001");
+    assert.equal(row?.source, "referral");
+  });
+
+  it("allows source to move from website to referral", async () => {
+    delete process.env.DATABASE_URL;
+    process.env.CONSULT_STORE = "memory";
+    const { getAssessmentSubmissionsStore } = await import("@/lib/assessment-submissions-store");
+    const store = getAssessmentSubmissionsStore();
+    await store.upsertFromLead(sampleLead(), "website");
+    await store.upsertFromLead(sampleLead(), "referral");
+    const row = await readAssessmentSubmission("sub-test-001");
+    assert.equal(row?.source, "referral");
+  });
+
+  it("mergeAssessmentSubmissionSource keeps referral when incoming is website", () => {
+    assert.equal(mergeAssessmentSubmissionSource("referral", "website"), "referral");
+    assert.equal(mergeAssessmentSubmissionSource("website", "referral"), "referral");
   });
 
   it("generates a submission id when the lead omits one", async () => {
