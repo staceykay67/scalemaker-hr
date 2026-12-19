@@ -127,6 +127,10 @@ export const PRIVACY_POLICY: LegalPageCopy = {
           text: "hosts our site. Like most hosts, its logs record basic tech info such as IP addresses.",
         },
         {
+          lead: "Neon",
+          text: "hosts our website database, where we keep your assessment answers and booking details.",
+        },
+        {
           lead: "Google Workspace",
           text: "runs our email, calendar and files. Your answers land in our email, and we may copy notes into our files to prepare for follow-up you request.",
         },
@@ -147,7 +151,7 @@ export const PRIVACY_POLICY: LegalPageCopy = {
     {
       heading: "How long we keep it",
       paragraphs: [
-        "We keep it only as long as we need it to help you. Then we delete it from our email, our files, Formspree and Resend, no later than 24 months after we last talk.",
+        "We keep it only as long as we need it to help you. Then we delete it from our email, our files, our website database, Formspree and Resend, no later than 24 months after we last talk.",
         "The spam counter keeps your IP address for up to 24 hours. Host and form-tool logs follow those companies' own schedules.",
         "If you become a client, your client agreement takes over from there.",
       ],
