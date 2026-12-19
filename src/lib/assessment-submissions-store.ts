@@ -220,21 +220,26 @@ class PostgresAssessmentSubmissionsStore implements AssessmentSubmissionsStore {
     this.pool = new Pool({ connectionString, ...PG_POOL_OPTIONS });
   }
 
-  private async writeRow(input: {
-    submissionId: string;
-    payload: AssessmentSubmissionPayload;
-    source: AssessmentSubmissionSource;
-    completedAt: Date | null;
-    createdAt?: string;
-  }): Promise<string> {
-    const contact = contactFieldsFromPayload(input.payload);
+  async upsertFromLead(
+    lead: AssessmentLeadInput,
+    source?: AssessmentSubmissionSource
+  ): Promise<string> {
+    const submissionId = submissionIdForLead(lead);
+    const payload = leadAsPayload(lead);
+    const contact = contactFieldsFromPayload(payload);
+    const completedAt = parseCompletedAt(lead.completedAt ?? undefined);
+    const sourceNorm = normalizeSource(source);
     const result = await this.pool.query<SubmissionRow>(
       `INSERT INTO assessment_submissions (
          submission_id, payload, business_name, work_email, source, completed_at
        )
        VALUES ($1, $2::jsonb, $3, $4, $5, $6::timestamptz)
        ON CONFLICT (submission_id) DO UPDATE SET
-         payload = EXCLUDED.payload,
+         payload = CASE
+           WHEN assessment_submissions.payload ? 'results' THEN
+             EXCLUDED.payload || jsonb_build_object('results', assessment_submissions.payload -> 'results')
+           ELSE EXCLUDED.payload
+         END,
          business_name = CASE
            WHEN EXCLUDED.business_name <> '' THEN EXCLUDED.business_name
            ELSE assessment_submissions.business_name
@@ -248,54 +253,59 @@ class PostgresAssessmentSubmissionsStore implements AssessmentSubmissionsStore {
            WHEN EXCLUDED.source = 'referral' THEN 'referral'
            ELSE EXCLUDED.source
          END,
-         completed_at = COALESCE(EXCLUDED.completed_at, assessment_submissions.completed_at),
+         completed_at = COALESCE(assessment_submissions.completed_at, EXCLUDED.completed_at),
          last_contact_at = now()
        RETURNING *`,
       [
-        input.submissionId,
-        JSON.stringify(input.payload),
+        submissionId,
+        JSON.stringify(payload),
         contact.businessName,
         contact.workEmail,
-        input.source,
-        input.completedAt,
+        sourceNorm,
+        completedAt,
       ]
     );
     return mapRow(result.rows[0]).submissionId;
   }
 
-  async upsertFromLead(
-    lead: AssessmentLeadInput,
-    source?: AssessmentSubmissionSource
-  ): Promise<string> {
-    const submissionId = submissionIdForLead(lead);
-    const existing = await this.getBySubmissionId(submissionId);
-    const payload = leadAsPayload(lead);
-    if (existing?.payload?.results) {
-      payload.results = existing.payload.results;
-    }
-    return this.writeRow({
-      submissionId,
-      payload,
-      source: mergeAssessmentSubmissionSource(existing?.source, normalizeSource(source)),
-      completedAt: parseCompletedAt(lead.completedAt ?? undefined) ?? null,
-    });
-  }
-
   async mergeResults(
     submissionId: string,
     patch: AssessmentSubmissionResultsPatch,
-    source?: AssessmentSubmissionSource
+    _source?: AssessmentSubmissionSource
   ): Promise<string> {
+    void _source;
     const id = normalizeSubmissionId(submissionId);
     if (!id) throw new Error("submission id required");
-    const existing = await this.getBySubmissionId(id);
-    const payload = mergeResultsIntoPayload(existing?.payload ?? null, id, patch);
-    return this.writeRow({
+    const incomingResults: AssessmentSubmissionResultsPayload = {};
+    if (patch.priorities) incomingResults.priorities = patch.priorities;
+    if (patch.systems !== undefined) incomingResults.systems = patch.systems;
+    const insertPayload: AssessmentSubmissionPayload = {
+      contact: emptyContact(),
       submissionId: id,
-      payload,
-      source: mergeAssessmentSubmissionSource(existing?.source, normalizeSource(source)),
-      completedAt: existing?.completedAt ? new Date(existing.completedAt) : null,
-    });
+      results: incomingResults,
+    };
+    const result = await this.pool.query<SubmissionRow>(
+      `INSERT INTO assessment_submissions (
+         submission_id, payload, business_name, work_email, source, completed_at
+       )
+       VALUES ($1, $2::jsonb, '', '', 'website', NULL)
+       ON CONFLICT (submission_id) DO UPDATE SET
+         payload = jsonb_set(
+           COALESCE(assessment_submissions.payload, '{}'::jsonb),
+           '{results}',
+           (COALESCE(assessment_submissions.payload -> 'results', '{}'::jsonb))
+             || (EXCLUDED.payload -> 'results'),
+           true
+         ),
+         business_name = assessment_submissions.business_name,
+         work_email = assessment_submissions.work_email,
+         completed_at = assessment_submissions.completed_at,
+         source = assessment_submissions.source,
+         last_contact_at = now()
+       RETURNING *`,
+      [id, JSON.stringify(insertPayload)]
+    );
+    return mapRow(result.rows[0]).submissionId;
   }
 
   async getBySubmissionId(submissionId: string): Promise<AssessmentSubmissionRecord | null> {
