@@ -35,6 +35,10 @@ const record: ConsultRecord = {
   websiteUnreadableReason: null,
   selectedAreas: ["foundation", "leadership"],
   amountCents: 34900,
+  platformId: null,
+  approvedAt: null,
+  platformSyncStatus: null,
+  platformSyncError: null,
   createdAt: "2026-12-04T19:00:00.000Z",
   updatedAt: "2026-12-04T21:00:00.000Z",
 };

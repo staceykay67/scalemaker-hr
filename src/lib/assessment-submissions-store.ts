@@ -42,6 +42,7 @@ export interface AssessmentSubmissionsStore {
     source?: AssessmentSubmissionSource
   ): Promise<string>;
   getBySubmissionId(submissionId: string): Promise<AssessmentSubmissionRecord | null>;
+  getLatestByWorkEmail(workEmail: string): Promise<AssessmentSubmissionRecord | null>;
 }
 
 function emptyContact(): AssessmentLeadInput["contact"] {
@@ -211,6 +212,17 @@ class MemoryAssessmentSubmissionsStore implements AssessmentSubmissionsStore {
     if (!trimmed) return null;
     return this.byId.get(trimmed) ?? null;
   }
+
+  async getLatestByWorkEmail(workEmail: string): Promise<AssessmentSubmissionRecord | null> {
+    const needle = workEmail.trim().toLowerCase();
+    if (!needle) return null;
+    let best: AssessmentSubmissionRecord | null = null;
+    for (const row of this.byId.values()) {
+      if (row.workEmail.trim().toLowerCase() !== needle) continue;
+      if (!best || row.lastContactAt > best.lastContactAt) best = row;
+    }
+    return best;
+  }
 }
 
 class PostgresAssessmentSubmissionsStore implements AssessmentSubmissionsStore {
@@ -317,6 +329,19 @@ class PostgresAssessmentSubmissionsStore implements AssessmentSubmissionsStore {
     );
     return result.rows[0] ? mapRow(result.rows[0]) : null;
   }
+
+  async getLatestByWorkEmail(workEmail: string): Promise<AssessmentSubmissionRecord | null> {
+    const needle = workEmail.trim().toLowerCase();
+    if (!needle) return null;
+    const result = await this.pool.query<SubmissionRow>(
+      `SELECT * FROM assessment_submissions
+       WHERE lower(trim(work_email)) = $1
+       ORDER BY last_contact_at DESC
+       LIMIT 1`,
+      [needle]
+    );
+    return result.rows[0] ? mapRow(result.rows[0]) : null;
+  }
 }
 
 let memoryStore: MemoryAssessmentSubmissionsStore | null = null;
@@ -411,4 +436,10 @@ export async function readAssessmentSubmission(
   submissionId: string
 ): Promise<AssessmentSubmissionRecord | null> {
   return activeStore().getBySubmissionId(submissionId);
+}
+
+export async function readLatestAssessmentSubmissionByWorkEmail(
+  workEmail: string
+): Promise<AssessmentSubmissionRecord | null> {
+  return activeStore().getLatestByWorkEmail(workEmail);
 }

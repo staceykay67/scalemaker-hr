@@ -26,6 +26,10 @@ export type ConsultRecord = {
   websiteUnreadableReason: string | null;
   selectedAreas: string[];
   amountCents: number | null;
+  platformId: string | null;
+  approvedAt: string | null;
+  platformSyncStatus: string | null;
+  platformSyncError: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -82,6 +86,16 @@ export interface ConsultStore {
     assessmentId: string,
     input: { url: string; reason: string } | null
   ): Promise<ConsultRecord | null>;
+  getLatestByWorkEmail(workEmail: string): Promise<ConsultRecord | null>;
+  savePlatformSync(
+    assessmentId: string,
+    input: {
+      platformId?: string | null;
+      approvedAt?: string | null;
+      platformSyncStatus: string;
+      platformSyncError?: string | null;
+    }
+  ): Promise<ConsultRecord | null>;
 }
 
 type MemoryRow = ConsultRecord;
@@ -97,6 +111,19 @@ function intakeMeta(existing?: Partial<ConsultRecord>) {
     websiteUnreadableUrl: existing?.websiteUnreadableUrl ?? null,
     websiteUnreadableReason: existing?.websiteUnreadableReason ?? null,
   };
+}
+
+function platformMeta(existing?: Partial<ConsultRecord>) {
+  return {
+    platformId: existing?.platformId ?? null,
+    approvedAt: existing?.approvedAt ?? null,
+    platformSyncStatus: existing?.platformSyncStatus ?? null,
+    platformSyncError: existing?.platformSyncError ?? null,
+  };
+}
+
+function normalizeWorkEmail(email: string): string {
+  return email.trim().toLowerCase();
 }
 
 export class MemoryConsultStore implements ConsultStore {
@@ -120,6 +147,7 @@ export class MemoryConsultStore implements ConsultStore {
       bookingEventId: existing?.bookingEventId ?? null,
       intake: existing?.intake ?? null,
       ...intakeMeta(existing ?? undefined),
+      ...platformMeta(existing ?? undefined),
       selectedAreas: existing?.paidAt ? existing.selectedAreas : input.selectedAreas,
       amountCents: existing?.paidAt ? existing.amountCents : input.amountCents,
       createdAt: existing?.createdAt ?? now,
@@ -150,6 +178,7 @@ export class MemoryConsultStore implements ConsultStore {
       bookingEventId: existing?.bookingEventId ?? null,
       intake: existing?.intake ?? null,
       ...intakeMeta(existing ?? undefined),
+      ...platformMeta(existing ?? undefined),
       selectedAreas: input.selectedAreas?.length ? input.selectedAreas : existing?.selectedAreas ?? [],
       amountCents: input.amountCents ?? existing?.amountCents ?? null,
       createdAt: existing?.createdAt ?? now,
@@ -157,6 +186,41 @@ export class MemoryConsultStore implements ConsultStore {
     };
     this.save(record);
     return { record, alreadyPaid: false };
+  }
+
+  async getLatestByWorkEmail(workEmail: string): Promise<ConsultRecord | null> {
+    const needle = normalizeWorkEmail(workEmail);
+    if (!needle) return null;
+    let best: ConsultRecord | null = null;
+    for (const row of this.byAssessment.values()) {
+      if (normalizeWorkEmail(row.email) !== needle) continue;
+      if (!best || row.updatedAt > best.updatedAt) best = row;
+    }
+    return best;
+  }
+
+  async savePlatformSync(
+    assessmentId: string,
+    input: {
+      platformId?: string | null;
+      approvedAt?: string | null;
+      platformSyncStatus: string;
+      platformSyncError?: string | null;
+    }
+  ): Promise<ConsultRecord | null> {
+    const existing = this.byAssessment.get(assessmentId);
+    if (!existing) return null;
+    const record: ConsultRecord = {
+      ...existing,
+      platformId: input.platformId !== undefined ? input.platformId : existing.platformId,
+      approvedAt: input.approvedAt !== undefined ? input.approvedAt : existing.approvedAt,
+      platformSyncStatus: input.platformSyncStatus,
+      platformSyncError:
+        input.platformSyncError !== undefined ? input.platformSyncError : existing.platformSyncError,
+      updatedAt: new Date().toISOString(),
+    };
+    this.save(record);
+    return record;
   }
 
   async getByAssessmentId(assessmentId: string): Promise<ConsultRecord | null> {
@@ -352,6 +416,10 @@ type ConsultRow = {
   website_unreadable_reason: string | null;
   selected_areas: string | null;
   amount_cents: number | null;
+  platform_id?: string | null;
+  approved_at?: Date | string | null;
+  platform_sync_status?: string | null;
+  platform_sync_error?: string | null;
   created_at: Date | string;
   updated_at: Date | string;
 };
@@ -401,6 +469,10 @@ function mapRow(row: ConsultRow): ConsultRecord {
       .map((area) => area.trim())
       .filter(Boolean),
     amountCents: typeof row.amount_cents === "number" ? row.amount_cents : null,
+    platformId: row.platform_id?.trim() || null,
+    approvedAt: iso(row.approved_at ?? null),
+    platformSyncStatus: row.platform_sync_status?.trim() || null,
+    platformSyncError: row.platform_sync_error?.trim() || null,
     createdAt: iso(row.created_at) ?? new Date().toISOString(),
     updatedAt: iso(row.updated_at) ?? new Date().toISOString(),
   };
@@ -419,6 +491,7 @@ export class PostgresConsultStore implements ConsultStore {
   private pool: Pool;
   private followUpColumnsReady: boolean | null = null;
   private prepEventColumnReady: boolean | null = null;
+  private platformColumnsReady: boolean | null = null;
 
   constructor(connectionString: string) {
     this.pool = new Pool({
@@ -459,6 +532,24 @@ export class PostgresConsultStore implements ConsultStore {
       }
     }
     return this.prepEventColumnReady;
+  }
+
+  private async platformColumnsAvailable(): Promise<boolean> {
+    if (this.platformColumnsReady !== null) return this.platformColumnsReady;
+    try {
+      await this.pool.query(
+        `SELECT platform_id, approved_at, platform_sync_status, platform_sync_error
+         FROM consults WHERE false`
+      );
+      this.platformColumnsReady = true;
+    } catch (error) {
+      if (isPgMissingColumn(error)) {
+        this.platformColumnsReady = false;
+      } else {
+        throw error;
+      }
+    }
+    return this.platformColumnsReady;
   }
 
   async upsertPending(input: PendingConsult): Promise<ConsultRecord> {
@@ -776,6 +867,51 @@ export class PostgresConsultStore implements ConsultStore {
        WHERE assessment_id = $1 AND paid_at IS NOT NULL
        RETURNING *`,
       [assessmentId, input?.url.trim() || null, input?.reason.trim() || null]
+    );
+    return result.rows[0] ? mapRow(result.rows[0]) : null;
+  }
+
+  async getLatestByWorkEmail(workEmail: string): Promise<ConsultRecord | null> {
+    const needle = normalizeWorkEmail(workEmail);
+    if (!needle) return null;
+    const result = await this.pool.query<ConsultRow>(
+      `SELECT * FROM consults
+       WHERE lower(trim(email)) = $1
+       ORDER BY updated_at DESC
+       LIMIT 1`,
+      [needle]
+    );
+    return result.rows[0] ? mapRow(result.rows[0]) : null;
+  }
+
+  async savePlatformSync(
+    assessmentId: string,
+    input: {
+      platformId?: string | null;
+      approvedAt?: string | null;
+      platformSyncStatus: string;
+      platformSyncError?: string | null;
+    }
+  ): Promise<ConsultRecord | null> {
+    if (!(await this.platformColumnsAvailable())) {
+      return this.getByAssessmentId(assessmentId);
+    }
+    const result = await this.pool.query<ConsultRow>(
+      `UPDATE consults
+       SET platform_id = COALESCE($2, platform_id),
+           approved_at = COALESCE($3::timestamptz, approved_at),
+           platform_sync_status = $4,
+           platform_sync_error = $5,
+           updated_at = now()
+       WHERE assessment_id = $1
+       RETURNING *`,
+      [
+        assessmentId,
+        input.platformId ?? null,
+        input.approvedAt ?? null,
+        input.platformSyncStatus,
+        input.platformSyncError ?? null,
+      ]
     );
     return result.rows[0] ? mapRow(result.rows[0]) : null;
   }
