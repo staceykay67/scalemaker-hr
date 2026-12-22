@@ -26,7 +26,7 @@ export default function HrisDemoPage() {
               controls
               playsInline
               className="h-full w-full"
-              preload="metadata"
+              preload="auto"
             >
               <track
                 kind="captions"
