@@ -8,8 +8,7 @@ export const metadata: Metadata = {
   description: "See it for yourself. Scalemaker HRis, using a sample company.",
 };
 
-// Video URL or file path - update this constant when the recording is ready
-const DEMO_VIDEO_URL = "";
+const DEMO_VIDEO_URL = "/videos/scalemaker-hris-overview-v3.mp4";
 
 export default function HrisDemoPage() {
   return (
@@ -19,16 +18,22 @@ export default function HrisDemoPage() {
         See it for yourself
       </h1>
 
-      {/* Video player region - ready for video, empty for now */}
       <div className="mt-10 max-w-4xl">
         {DEMO_VIDEO_URL ? (
           <div className="relative aspect-video w-full overflow-hidden rounded-xl border bg-secondary/40">
             <video
               src={DEMO_VIDEO_URL}
               controls
+              playsInline
               className="h-full w-full"
               preload="metadata"
             >
+              <track
+                kind="captions"
+                src="/videos/scalemaker-hris-overview-v3.vtt"
+                srcLang="en"
+                label="English"
+              />
               Your browser does not support the video tag.
             </video>
           </div>

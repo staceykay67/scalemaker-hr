@@ -170,7 +170,7 @@ export const hrisAudience = {
 
 export const hrisWalkthrough = {
   heading: "See it for yourself",
-  body: "",
+  body: "Watch a short walkthrough on a sample company to see how records, time, hiring, onboarding, and more fit together in one place.",
   earlyAccess: HRIS_EARLY_ACCESS,
   note: "Not sure you need a platform yet? Start with the complimentary assessment. We'll tell you if Scalemaker HRis fits, and if it doesn't.",
 };
