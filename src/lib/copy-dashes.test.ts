@@ -33,10 +33,12 @@ describe("user-facing copy", () => {
     );
   });
 
-  it("describes the assessment as about 10 minutes and 18 statements", () => {
+  it("describes the assessment on the homepage", () => {
     const home = readFileSync(path.resolve("src/app/page.tsx"), "utf8");
-    assert.match(home, /takes about 10 minutes/);
-    assert.match(home, /18 statements across six key areas/);
+    const marketing = readFileSync(path.resolve("src/lib/marketing-copy.ts"), "utf8");
+    assert.match(marketing, /about 5 minutes/);
+    assert.match(marketing, /Eighteen statements across six key areas/);
+    assert.match(home, /ASSESSMENT_SPOTLIGHT/);
     assert.equal(home.includes("5-7"), false);
     assert.equal(DASH.test(home), false);
     assert.equal(/30-minute results review/i.test(home), false);

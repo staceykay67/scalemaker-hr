@@ -11,12 +11,18 @@ const montserrat = Montserrat({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://www.scalemakerhr.com"),
   title: {
-    default: "Scalemaker HR | People & Growth Readiness Assessment",
+    default: "Scalemaker HR | HR consulting and HR technology for growing businesses",
     template: "%s | Scalemaker HR",
   },
   description:
-    "A complimentary assessment of about 10 minutes, with 18 statements, to identify strengths, gaps, and the level of HR support your growing business may need next.",
+    "Strategic HR leadership, practical implementation, and Scalemaker HRis technology for growing businesses. Take the Complimentary HR Assessment to see where to focus next.",
+  openGraph: {
+    siteName: "Scalemaker HR",
+    type: "website",
+    locale: "en_US",
+  },
 };
 
 export default function RootLayout({

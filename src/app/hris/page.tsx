@@ -3,8 +3,12 @@ import { HrisContent } from "@/components/hris-content";
 import { hrisHero } from "@/lib/hris-copy";
 
 export const metadata: Metadata = {
-  title: "Scalemaker HRis",
+  title: "HR Technology | Scalemaker HRis",
   description: hrisHero.subhead,
+  openGraph: {
+    title: "Scalemaker HRis | HR technology built around how businesses actually work",
+    description: hrisHero.subhead,
+  },
 };
 
 export default function HrisPage() {

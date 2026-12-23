@@ -1,6 +1,6 @@
 import Link from "next/link";
+import { BrowserScreenshot } from "@/components/browser-screenshot";
 import { buttonVariants } from "@/components/ui/button";
-import { HRIS_PILOT_CONTACT_PATH } from "@/lib/hris-interest";
 import {
   CERT_FOOTNOTE,
   hrisAudience,
@@ -17,38 +17,28 @@ import {
 } from "@/lib/hris-copy";
 import { cn } from "@/lib/utils";
 
-function FeatureList({ features }: { features: HrisFeature[] }) {
+function FeatureBlock({ feature }: { feature: HrisFeature }) {
   return (
-    <ul className="mt-4 space-y-4">
-      {features.map((feature) => (
-        <li key={feature.title} className="text-base leading-relaxed text-muted-foreground">
-          <span className="font-medium text-foreground">{feature.title}</span>
-          {` ${feature.body}`}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function PilotLink({ className }: { className?: string }) {
-  return (
-    <Link
-      href="/hris/demo"
-      className={cn(buttonVariants(), "inline-flex h-11 px-5 font-semibold", className)}
-    >
-      {hrisHero.primaryCta}
-    </Link>
+    <article className="grid gap-6 lg:grid-cols-2 lg:items-center">
+      <div>
+        <h3 className="font-heading text-xl font-semibold text-forest">{feature.title}</h3>
+        <p className="mt-3 text-base leading-relaxed text-muted-foreground">{feature.body}</p>
+      </div>
+      {feature.image ? (
+        <BrowserScreenshot src={feature.image.src} alt={feature.image.alt} />
+      ) : null}
+    </article>
   );
 }
 
 function AssessmentNote({ note }: { note: string }) {
-  const [noteBefore, noteAfter] = note.split("complimentary assessment");
+  const [noteBefore, noteAfter] = note.split("complimentary HR Assessment");
 
   return (
     <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
       {noteBefore}
       <Link href="/assessment" className="font-medium text-forest underline-offset-4 hover:underline">
-        complimentary assessment
+        complimentary HR Assessment
       </Link>
       {noteAfter}
     </p>
@@ -58,24 +48,36 @@ function AssessmentNote({ note }: { note: string }) {
 export function HrisContent() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-      <div className="max-w-3xl">
-        <p className="text-sm font-medium text-sage">{hrisHero.eyebrow}</p>
-        <h1 className="mt-2 font-heading text-3xl font-bold text-forest sm:text-4xl">
-          {hrisHero.headline}
-        </h1>
-        <p className="mt-4 text-base leading-relaxed text-muted-foreground">{hrisHero.subhead}</p>
-        <div className="mt-6 flex flex-col items-start gap-3 sm:flex-row">
-          <PilotLink />
-          <Link
-            href="/assessment"
-            className={cn(
-              buttonVariants({ variant: "outline" }),
-              "inline-flex h-11 px-5 font-semibold"
-            )}
-          >
-            {hrisHero.secondaryCta}
-          </Link>
+      <div className="grid gap-10 lg:grid-cols-2 lg:items-center">
+        <div className="max-w-3xl">
+          <p className="text-sm font-medium text-sage">{hrisHero.eyebrow}</p>
+          <h1 className="mt-2 font-heading text-3xl font-bold text-forest sm:text-4xl">
+            {hrisHero.headline}
+          </h1>
+          <p className="mt-4 text-base leading-relaxed text-muted-foreground">{hrisHero.subhead}</p>
+          <div className="mt-6 flex flex-col items-start gap-3 sm:flex-row">
+            <Link
+              href="/hris/demo"
+              className={cn(buttonVariants(), "inline-flex h-11 px-5 font-semibold")}
+            >
+              {hrisHero.primaryCta}
+            </Link>
+            <Link
+              href="/assessment"
+              className={cn(
+                buttonVariants({ variant: "outline" }),
+                "inline-flex h-11 px-5 font-semibold"
+              )}
+            >
+              {hrisHero.secondaryCta}
+            </Link>
+          </div>
         </div>
+        <BrowserScreenshot
+          src="/images/hris/01-admin-dashboard-full.png"
+          alt="Scalemaker HRis admin dashboard"
+          priority
+        />
       </div>
 
       <section className="mt-14 max-w-3xl" aria-labelledby="hris-twice-a-year">
@@ -107,11 +109,13 @@ export function HrisContent() {
         </ul>
       </section>
 
-      <section className="mt-14 max-w-3xl" aria-labelledby="hris-features">
+      <section className="mt-16 space-y-12" aria-labelledby="hris-features">
         <h2 id="hris-features" className="font-heading text-2xl font-bold text-forest">
           {hrisFeaturesHeading}
         </h2>
-        <FeatureList features={hrisFeatures} />
+        {hrisFeatures.map((feature) => (
+          <FeatureBlock key={feature.title} feature={feature} />
+        ))}
       </section>
 
       <section className="mt-14 max-w-3xl" aria-labelledby="hris-modes">
@@ -156,7 +160,12 @@ export function HrisContent() {
           <p className="mt-4 text-base leading-relaxed text-muted-foreground">{hrisWalkthrough.body}</p>
         )}
         <div className="mt-6">
-          <PilotLink />
+          <Link
+            href="/hris/demo"
+            className={cn(buttonVariants(), "inline-flex h-11 px-5 font-semibold")}
+          >
+            {hrisHero.primaryCta}
+          </Link>
         </div>
         <AssessmentNote note={hrisWalkthrough.note} />
       </section>
@@ -173,9 +182,7 @@ export function HrisContent() {
             </div>
           ))}
         </div>
-        <p className="mt-8 text-xs text-muted-foreground">
-          *{CERT_FOOTNOTE}
-        </p>
+        <p className="mt-8 text-xs text-muted-foreground">*{CERT_FOOTNOTE}</p>
       </section>
     </div>
   );
