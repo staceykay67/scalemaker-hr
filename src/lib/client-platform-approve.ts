@@ -5,6 +5,11 @@ import {
   readLatestAssessmentSubmissionByWorkEmail,
   type AssessmentSubmissionSource,
 } from "@/lib/assessment-submissions-store";
+import {
+  commandCenterBaseUrl,
+  platformApiSecret,
+  platformConfigured,
+} from "@/lib/command-center-platform";
 import type { ConsultRecord } from "@/lib/consult-store";
 import { getConsultStore } from "@/lib/consult-store";
 import type { IntakeAnswers } from "@/lib/consult-intake";
@@ -60,18 +65,6 @@ export type PlatformProfileCreateResponse = {
   prefilledFields?: string[];
   error?: string;
 };
-
-function commandCenterBaseUrl(): string {
-  return process.env.COMMAND_CENTER_BASE_URL?.trim().replace(/\/$/, "") ?? "";
-}
-
-function platformApiSecret(): string {
-  return process.env.PLATFORM_API_SECRET?.trim() ?? "";
-}
-
-function platformConfigured(): boolean {
-  return Boolean(commandCenterBaseUrl() && platformApiSecret());
-}
 
 function resolveCompanyName(
   consult: ConsultRecord | null,

@@ -41,6 +41,8 @@ function minimalConsult(overrides?: Partial<ConsultRecord>): ConsultRecord {
     approvedAt: null,
     platformSyncStatus: null,
     platformSyncError: null,
+    commandCenterSyncStatus: null,
+    commandCenterSyncError: null,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     ...overrides,

@@ -1,7 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
 import type { NextRequest } from "next/server";
+import { ADMIN_SECRET_HEADER } from "@/lib/admin-secret-header";
 
-export const ADMIN_SECRET_HEADER = "x-admin-secret";
+export { ADMIN_SECRET_HEADER };
 
 export function googleCalendarAdminSecret(): string {
   return process.env.GOOGLE_CALENDAR_ADMIN_SECRET?.trim() ?? "";
