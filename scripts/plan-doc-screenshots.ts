@@ -44,6 +44,8 @@ const record: ConsultRecord = {
   approvedAt: null,
   platformSyncStatus: null,
   platformSyncError: null,
+  commandCenterSyncStatus: null,
+  commandCenterSyncError: null,
   createdAt: "2026-12-04T19:00:00.000Z",
   updatedAt: "2026-12-04T21:00:00.000Z",
 };

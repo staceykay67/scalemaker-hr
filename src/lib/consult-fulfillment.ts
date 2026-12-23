@@ -1,4 +1,5 @@
 import type Stripe from "stripe";
+import { scheduleCommandCenterEnrollmentSync } from "@/lib/command-center-enrollment";
 import { CONSULT_PRODUCT } from "@/lib/consult-copy";
 import { isAssessmentId } from "@/lib/consult-intake";
 import { quotePlanAreas } from "@/lib/plan-pricing";
@@ -111,6 +112,9 @@ export async function fulfillConsultCheckoutEvent(
     selectedAreas: quoted.ok ? quoted.quote.areas : undefined,
     amountCents,
   });
+  if (!result.alreadyPaid) {
+    scheduleCommandCenterEnrollmentSync(store, result.record);
+  }
   return {
     handled: true,
     paid: true,

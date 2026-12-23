@@ -30,6 +30,8 @@ export type ConsultRecord = {
   approvedAt: string | null;
   platformSyncStatus: string | null;
   platformSyncError: string | null;
+  commandCenterSyncStatus: string | null;
+  commandCenterSyncError: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -96,6 +98,13 @@ export interface ConsultStore {
       platformSyncError?: string | null;
     }
   ): Promise<ConsultRecord | null>;
+  saveCommandCenterSync(
+    assessmentId: string,
+    input: {
+      commandCenterSyncStatus: string;
+      commandCenterSyncError?: string | null;
+    }
+  ): Promise<ConsultRecord | null>;
 }
 
 type MemoryRow = ConsultRecord;
@@ -119,6 +128,13 @@ function platformMeta(existing?: Partial<ConsultRecord>) {
     approvedAt: existing?.approvedAt ?? null,
     platformSyncStatus: existing?.platformSyncStatus ?? null,
     platformSyncError: existing?.platformSyncError ?? null,
+  };
+}
+
+function commandCenterMeta(existing?: Partial<ConsultRecord>) {
+  return {
+    commandCenterSyncStatus: existing?.commandCenterSyncStatus ?? null,
+    commandCenterSyncError: existing?.commandCenterSyncError ?? null,
   };
 }
 
@@ -148,6 +164,7 @@ export class MemoryConsultStore implements ConsultStore {
       intake: existing?.intake ?? null,
       ...intakeMeta(existing ?? undefined),
       ...platformMeta(existing ?? undefined),
+      ...commandCenterMeta(existing ?? undefined),
       selectedAreas: existing?.paidAt ? existing.selectedAreas : input.selectedAreas,
       amountCents: existing?.paidAt ? existing.amountCents : input.amountCents,
       createdAt: existing?.createdAt ?? now,
@@ -179,6 +196,7 @@ export class MemoryConsultStore implements ConsultStore {
       intake: existing?.intake ?? null,
       ...intakeMeta(existing ?? undefined),
       ...platformMeta(existing ?? undefined),
+      ...commandCenterMeta(existing ?? undefined),
       selectedAreas: input.selectedAreas?.length ? input.selectedAreas : existing?.selectedAreas ?? [],
       amountCents: input.amountCents ?? existing?.amountCents ?? null,
       createdAt: existing?.createdAt ?? now,
@@ -217,6 +235,28 @@ export class MemoryConsultStore implements ConsultStore {
       platformSyncStatus: input.platformSyncStatus,
       platformSyncError:
         input.platformSyncError !== undefined ? input.platformSyncError : existing.platformSyncError,
+      updatedAt: new Date().toISOString(),
+    };
+    this.save(record);
+    return record;
+  }
+
+  async saveCommandCenterSync(
+    assessmentId: string,
+    input: {
+      commandCenterSyncStatus: string;
+      commandCenterSyncError?: string | null;
+    }
+  ): Promise<ConsultRecord | null> {
+    const existing = this.byAssessment.get(assessmentId);
+    if (!existing) return null;
+    const record: ConsultRecord = {
+      ...existing,
+      commandCenterSyncStatus: input.commandCenterSyncStatus,
+      commandCenterSyncError:
+        input.commandCenterSyncError !== undefined
+          ? input.commandCenterSyncError
+          : existing.commandCenterSyncError,
       updatedAt: new Date().toISOString(),
     };
     this.save(record);
@@ -420,6 +460,8 @@ type ConsultRow = {
   approved_at?: Date | string | null;
   platform_sync_status?: string | null;
   platform_sync_error?: string | null;
+  command_center_sync_status?: string | null;
+  command_center_sync_error?: string | null;
   created_at: Date | string;
   updated_at: Date | string;
 };
@@ -473,6 +515,8 @@ function mapRow(row: ConsultRow): ConsultRecord {
     approvedAt: iso(row.approved_at ?? null),
     platformSyncStatus: row.platform_sync_status?.trim() || null,
     platformSyncError: row.platform_sync_error?.trim() || null,
+    commandCenterSyncStatus: row.command_center_sync_status?.trim() || null,
+    commandCenterSyncError: row.command_center_sync_error?.trim() || null,
     createdAt: iso(row.created_at) ?? new Date().toISOString(),
     updatedAt: iso(row.updated_at) ?? new Date().toISOString(),
   };
@@ -492,6 +536,7 @@ export class PostgresConsultStore implements ConsultStore {
   private followUpColumnsReady: boolean | null = null;
   private prepEventColumnReady: boolean | null = null;
   private platformColumnsReady: boolean | null = null;
+  private commandCenterSyncColumnsReady: boolean | null = null;
 
   constructor(connectionString: string) {
     this.pool = new Pool({
@@ -550,6 +595,24 @@ export class PostgresConsultStore implements ConsultStore {
       }
     }
     return this.platformColumnsReady;
+  }
+
+  private async commandCenterSyncColumnsAvailable(): Promise<boolean> {
+    if (this.commandCenterSyncColumnsReady !== null) return this.commandCenterSyncColumnsReady;
+    try {
+      await this.pool.query(
+        `SELECT command_center_sync_status, command_center_sync_error
+         FROM consults WHERE false`
+      );
+      this.commandCenterSyncColumnsReady = true;
+    } catch (error) {
+      if (isPgMissingColumn(error)) {
+        this.commandCenterSyncColumnsReady = false;
+      } else {
+        throw error;
+      }
+    }
+    return this.commandCenterSyncColumnsReady;
   }
 
   async upsertPending(input: PendingConsult): Promise<ConsultRecord> {
@@ -912,6 +975,28 @@ export class PostgresConsultStore implements ConsultStore {
         input.platformSyncStatus,
         input.platformSyncError ?? null,
       ]
+    );
+    return result.rows[0] ? mapRow(result.rows[0]) : null;
+  }
+
+  async saveCommandCenterSync(
+    assessmentId: string,
+    input: {
+      commandCenterSyncStatus: string;
+      commandCenterSyncError?: string | null;
+    }
+  ): Promise<ConsultRecord | null> {
+    if (!(await this.commandCenterSyncColumnsAvailable())) {
+      return this.getByAssessmentId(assessmentId);
+    }
+    const result = await this.pool.query<ConsultRow>(
+      `UPDATE consults
+       SET command_center_sync_status = $2,
+           command_center_sync_error = $3,
+           updated_at = now()
+       WHERE assessment_id = $1
+       RETURNING *`,
+      [assessmentId, input.commandCenterSyncStatus, input.commandCenterSyncError ?? null]
     );
     return result.rows[0] ? mapRow(result.rows[0]) : null;
   }
