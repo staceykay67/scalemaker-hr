@@ -7,6 +7,7 @@ import {
   type MultiCompanyPlanQuote,
 } from "@/lib/multi-company-plan";
 import { readMultiCompanyFromBody } from "@/lib/multi-company-server";
+import { sanitizePromoCode } from "@/lib/promo-code";
 import { planLineItems, quotePlanAreas, type PlanQuote } from "@/lib/plan-pricing";
 import type { ConsultStore } from "@/lib/consult-store";
 
@@ -21,6 +22,7 @@ export type CheckoutRequest =
       name: string;
       quote: PlanQuote;
       multi: false;
+      promoCode: string | null;
     }
   | {
       ok: true;
@@ -29,6 +31,7 @@ export type CheckoutRequest =
       name: string;
       quote: MultiCompanyPlanQuote;
       multi: true;
+      promoCode: string | null;
     }
   | { ok: false; error: string };
 
@@ -72,7 +75,15 @@ export function parseCheckoutRequest(body: unknown): CheckoutRequest {
     if (supplied !== null && supplied !== quoted.quote.amountCents) {
       return { ok: false, error: "The price doesn't match the areas selected." };
     }
-    return { ok: true, assessmentId, email, name, quote: quoted.quote, multi: true };
+    return {
+      ok: true,
+      assessmentId,
+      email,
+      name,
+      quote: quoted.quote,
+      multi: true,
+      promoCode: sanitizePromoCode(source.promoCode),
+    };
   }
 
   const quoted = quotePlanAreas(source.areas);
@@ -81,7 +92,15 @@ export function parseCheckoutRequest(body: unknown): CheckoutRequest {
   if (supplied !== null && supplied !== quoted.quote.amountCents) {
     return { ok: false, error: "The price doesn't match the areas selected." };
   }
-  return { ok: true, assessmentId, email, name, quote: quoted.quote, multi: false };
+  return {
+    ok: true,
+    assessmentId,
+    email,
+    name,
+    quote: quoted.quote,
+    multi: false,
+    promoCode: sanitizePromoCode(source.promoCode),
+  };
 }
 
 function suppliedAmount(source: Record<string, unknown>): number | null {
@@ -127,6 +146,8 @@ export async function createConsultCheckoutSession(input: {
   email: string;
   name: string;
   multi?: boolean;
+  promotionCodeId?: string | null;
+  promoCodeLabel?: string | null;
 }): Promise<{ url: string; sessionId: string }> {
   const origin = input.origin.replace(/\/$/, "");
   const areas = input.quote.areas.join(",");
@@ -148,27 +169,35 @@ export async function createConsultCheckoutSession(input: {
     metadata.extraCompanyCount = String(multiQuote.extraCompanyCount);
   }
 
-  const session = await input.createSession(
-    {
-      mode: "payment",
-      client_reference_id: input.assessmentId,
-      customer_email: input.email,
-      metadata,
-      line_items: planLineItems(input.quote, {
-        extraCompanyCount: multiQuote?.extraCompanyCount ?? 0,
-        extraCompanyAmountCents: multiQuote?.extraCompanyAmountCents ?? 0,
-      }),
-      success_url: `${origin}/assessment/consult/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: cancelUrl(origin, input.assessmentId, areas, multiQuote),
-      allow_promotion_codes: true,
-      integration_identifier: CONSULT_INTEGRATION_IDENTIFIER,
-    },
-    {
-      idempotencyKey: multiQuote
-        ? `plan-b-mc-${multiQuote.groupId}-${input.email}-${multiQuote.sharedAreas.join("-")}`
-        : `plan-b-${input.assessmentId}-${input.email}-${input.quote.areas.join("-")}`,
-    }
-  );
+  const promoSuffix = input.promotionCodeId
+    ? `-promo-${input.promoCodeLabel ?? input.promotionCodeId}`
+    : "";
+  const baseKey = multiQuote
+    ? `plan-b-mc-${multiQuote.groupId}-${input.email}-${multiQuote.sharedAreas.join("-")}`
+    : `plan-b-${input.assessmentId}-${input.email}-${input.quote.areas.join("-")}`;
+
+  const sessionParams: Stripe.Checkout.SessionCreateParams = {
+    mode: "payment",
+    client_reference_id: input.assessmentId,
+    customer_email: input.email,
+    metadata,
+    line_items: planLineItems(input.quote, {
+      extraCompanyCount: multiQuote?.extraCompanyCount ?? 0,
+      extraCompanyAmountCents: multiQuote?.extraCompanyAmountCents ?? 0,
+    }),
+    success_url: `${origin}/assessment/consult/success?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: cancelUrl(origin, input.assessmentId, areas, multiQuote),
+    integration_identifier: CONSULT_INTEGRATION_IDENTIFIER,
+  };
+  if (input.promotionCodeId) {
+    sessionParams.discounts = [{ promotion_code: input.promotionCodeId }];
+  } else {
+    sessionParams.allow_promotion_codes = true;
+  }
+
+  const session = await input.createSession(sessionParams, {
+    idempotencyKey: `${baseKey}${promoSuffix}`,
+  });
   if (!session.url) {
     throw new Error("Stripe Checkout did not return a URL.");
   }

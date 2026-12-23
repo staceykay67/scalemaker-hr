@@ -23,6 +23,10 @@ export async function POST(request: NextRequest) {
     typeof source.assessmentId === "string" ? source.assessmentId : "assessment-12345678";
   const sessionId = typeof source.sessionId === "string" ? source.sessionId : "cs_test_screenshot";
   const booked = Boolean(source.booked);
+  const amountCents =
+    typeof source.amountCents === "number" && Number.isFinite(source.amountCents)
+      ? source.amountCents
+      : 34900;
   const store = getConsultStore();
   await store.upsertPending({
     assessmentId,
@@ -30,7 +34,7 @@ export async function POST(request: NextRequest) {
     customerName: "Screenshot Client",
     stripeSessionId: sessionId,
     selectedAreas: ["foundation", "leadership"],
-    amountCents: 34900,
+    amountCents,
   });
   const paid = await store.markPaid({
     assessmentId,
@@ -38,7 +42,7 @@ export async function POST(request: NextRequest) {
     customerName: "Screenshot Client",
     stripeSessionId: sessionId,
     selectedAreas: ["foundation", "leadership"],
-    amountCents: 34900,
+    amountCents,
   });
   if (booked && paid.record) {
     await store.bookConsult({

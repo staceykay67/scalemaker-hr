@@ -13,6 +13,8 @@ import {
   quotePlanAreas,
 } from "@/lib/plan-pricing";
 import { loadConsultContext, saveConsultContext } from "@/lib/consult-browser";
+import { loadPromoCode } from "@/lib/promo-code-browser";
+import { promoCodeCheckoutNote } from "@/lib/promo-code";
 import { isAssessmentId } from "@/lib/consult-intake";
 import { decodeCompanyAreasParam } from "@/lib/multi-company-plan";
 import { loadResults } from "@/lib/storage";
@@ -36,6 +38,7 @@ export function ConsultCheckout({
   const [ready, setReady] = useState(false);
   const [status, setStatus] = useState<"idle" | "sending" | "error">("idle");
   const [error, setError] = useState("");
+  const [promoCode, setPromoCode] = useState<string | null>(null);
 
   useEffect(() => {
     const record = loadResults();
@@ -51,6 +54,7 @@ export function ConsultCheckout({
     setAssessmentId(nextId);
     setEmail(hash.email || recordEmail || context?.email || "");
     setName(hash.name || recordName || context?.name || "");
+    setPromoCode(loadPromoCode());
     setReady(true);
   }, [initialAssessmentId, initialAreas]);
 
@@ -78,6 +82,7 @@ export function ConsultCheckout({
           groupId: initialGroupId || multiCompany?.groupId || undefined,
           companyAreas: Object.keys(companyAreas).length ? companyAreas : undefined,
           multiCompany,
+          promoCode: promoCode ?? undefined,
         }),
       });
       const body = (await response.json()) as {
@@ -133,6 +138,12 @@ export function ConsultCheckout({
       {canceled ? (
         <p className="mt-6 rounded-lg border border-sage/40 bg-white px-4 py-3 text-sm leading-relaxed" role="status">
           Checkout was canceled. You have not been charged.
+        </p>
+      ) : null}
+
+      {promoCode && promoCodeCheckoutNote(promoCode) ? (
+        <p className="mt-6 rounded-lg border border-sage/40 bg-sage/5 px-4 py-3 text-sm leading-relaxed text-forest" role="status">
+          {promoCodeCheckoutNote(promoCode)}
         </p>
       ) : null}
 

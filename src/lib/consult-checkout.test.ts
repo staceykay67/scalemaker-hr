@@ -68,6 +68,7 @@ describe("consult checkout session", () => {
     assert.equal(JSON.stringify(params.line_items).includes("507"), false);
     assert.equal(Object.prototype.hasOwnProperty.call(params, "payment_method_types"), false);
     assert.equal(params.allow_promotion_codes, true);
+    assert.equal(params.discounts, undefined);
     assert.equal(params.integration_identifier, CONSULT_INTEGRATION_IDENTIFIER);
     assert.match(params.success_url ?? "", /\/assessment\/consult\/success\?session_id=\{CHECKOUT_SESSION_ID\}$/);
     assert.equal(calls[0].options?.idempotencyKey, "plan-b-assessment-12345678-jordan@example.com-foundation-leadership");
@@ -119,5 +120,28 @@ describe("consult checkout session", () => {
     assert.equal(seen[1].metadata?.callMinutes, "120");
     assert.equal(JSON.stringify(seen).includes("507"), false);
     assert.equal(seen[1].line_items?.[0]?.price_data?.product_data?.name, "Project Plan Review");
+  });
+
+  it("prefills Stripe discounts when a promotion code id is provided", async () => {
+    const quoted = quotePlanAreas(["foundation", "leadership"]);
+    assert.equal(quoted.ok, true);
+    if (!quoted.ok) return;
+    const calls: Stripe.Checkout.SessionCreateParams[] = [];
+    await createConsultCheckoutSession({
+      createSession: async (params) => {
+        calls.push(params);
+        return { id: "cs_promo", url: "https://checkout.stripe.com/c/pay/cs_promo" };
+      },
+      store: new MemoryConsultStore(),
+      origin: "http://localhost:43127",
+      quote: quoted.quote,
+      assessmentId: "assessment-12345678",
+      email: "jordan@example.com",
+      name: "Jordan Lee",
+      promotionCodeId: "promo_test_abc",
+      promoCodeLabel: "SMITH50",
+    });
+    assert.deepEqual(calls[0]?.discounts, [{ promotion_code: "promo_test_abc" }]);
+    assert.equal(calls[0]?.allow_promotion_codes, undefined);
   });
 });
