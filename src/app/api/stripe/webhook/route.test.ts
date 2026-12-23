@@ -17,6 +17,8 @@ function eventPayload(input: {
   sessionId: string;
   paymentStatus: string;
   assessmentId?: string;
+  amountTotal?: number;
+  amountDiscount?: number;
 }) {
   return JSON.stringify({
     id: input.id,
@@ -28,6 +30,9 @@ function eventPayload(input: {
         object: "checkout.session",
         mode: "payment",
         payment_status: input.paymentStatus,
+        amount_total: input.amountTotal,
+        total_details:
+          input.amountDiscount != null ? { amount_discount: input.amountDiscount } : undefined,
         client_reference_id: input.assessmentId ?? "assessment-12345678",
         customer_email: "jordan@example.com",
         customer_details: { email: "jordan@example.com", name: "Jordan Lee" },
@@ -36,6 +41,7 @@ function eventPayload(input: {
           email: "jordan@example.com",
           customerName: "Jordan Lee",
           product: "plan-b-consult",
+          areas: "foundation,leadership",
         },
       },
     },
@@ -120,6 +126,45 @@ describe("POST /api/stripe/webhook", () => {
     assert.equal(secondBody.alreadyPaid, true);
     const again = await getConsultStore().getBySessionId("cs_test_paid");
     assert.equal(again?.paidAt, paid?.paidAt);
+  });
+
+  it("fulfills a complimentary checkout when payment_status is no_payment_required", async () => {
+    process.env.RESEND_API_KEY = "test-resend-key";
+    let clientMails = 0;
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes("api.resend.com")) {
+        clientMails += 1;
+        return new Response("{}", { status: 200 });
+      }
+      return originalFetch(input, init);
+    }) as typeof fetch;
+
+    try {
+      const payload = eventPayload({
+        id: "evt_comp",
+        type: "checkout.session.completed",
+        sessionId: "cs_test_comp",
+        paymentStatus: "no_payment_required",
+        amountTotal: 0,
+        amountDiscount: 24900,
+      });
+      const response = await POST(signedRequest(payload));
+      const body = (await response.json()) as { paid?: boolean; alreadyPaid?: boolean };
+      assert.equal(response.status, 200);
+      assert.equal(body.paid, true);
+      assert.equal(body.alreadyPaid, false);
+      const row = await getConsultStore().getBySessionId("cs_test_comp");
+      assert.equal(row?.amountCents, 0);
+      assert.equal(clientMails, 1);
+
+      const replay = await POST(signedRequest(payload));
+      const replayBody = (await replay.json()) as { alreadyPaid?: boolean };
+      assert.equal(replayBody.alreadyPaid, true);
+      assert.equal(clientMails, 1);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
   });
 
   it("waits to mark payment when checkout completes before the payment is paid", async () => {

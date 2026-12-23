@@ -24,6 +24,8 @@ export async function GET(request: NextRequest) {
   }
 
   const quoted = quotePlanAreas(record.selectedAreas);
+  const amountPaidCents = record.paidAt ? record.amountCents : quoted.ok ? quoted.quote.amountCents : record.amountCents;
+  const complimentary = record.paidAt && amountPaidCents === 0;
   const calendarConnected = await isGoogleCalendarConnected();
   const bookingPath = record.paidAt
     ? consultBookingPath({ sessionId: record.stripeSessionId, assessmentId: record.assessmentId })
@@ -37,8 +39,9 @@ export async function GET(request: NextRequest) {
     customerName: record.customerName,
     areas: quoted.ok ? quoted.quote.areas : record.selectedAreas,
     areaNames: quoted.ok ? quoted.quote.areaNames : [],
-    amountCents: quoted.ok ? quoted.quote.amountCents : record.amountCents,
-    priceLabel: quoted.ok ? quoted.quote.priceLabel : null,
+    amountCents: amountPaidCents,
+    complimentary,
+    priceLabel: complimentary ? null : quoted.ok ? quoted.quote.priceLabel : null,
     callMinutes: quoted.ok ? quoted.quote.callMinutes : null,
     callLabel: quoted.ok ? quoted.quote.callLabel : null,
     totalLine: quoted.ok ? quoted.quote.totalLine : null,

@@ -4,6 +4,10 @@ import {
   createConsultCheckoutSession,
   parseCheckoutRequest,
 } from "@/lib/consult-checkout";
+import {
+  promoCodeLookupForTests,
+  resolveCheckoutPromo,
+} from "@/lib/consult-checkout-promo";
 import { consultBookingPath } from "@/lib/paid-booking";
 import { getConsultStore } from "@/lib/consult-store";
 import { getStripe } from "@/lib/stripe-client";
@@ -51,6 +55,25 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    const stripeKey = process.env.STRIPE_SECRET_KEY?.trim();
+    const promo = await resolveCheckoutPromo({
+      rawCode: parsed.promoCode,
+      stripeConfigured: Boolean(stripeKey),
+      lookup:
+        promoCodeLookupForTests() ??
+        (stripeKey
+          ? async (code) => {
+              const list = await getStripe().promotionCodes.list({
+                code,
+                active: true,
+                limit: 1,
+              });
+              const item = list.data[0];
+              return item ? { id: item.id } : null;
+            }
+          : undefined),
+    });
+
     const created = await createConsultCheckoutSession({
       createSession:
         testCreator ??
@@ -62,6 +85,8 @@ export async function POST(request: NextRequest) {
       email: parsed.email,
       name: parsed.name,
       multi: parsed.multi,
+      promotionCodeId: promo.mode === "discount" ? promo.promotionCodeId : null,
+      promoCodeLabel: promo.code,
     });
     return NextResponse.json({ ok: true, url: created.url });
   } catch (error) {

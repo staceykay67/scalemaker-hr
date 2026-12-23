@@ -49,7 +49,9 @@ Events to select:
 - `checkout.session.async_payment_succeeded`
 - `checkout.session.async_payment_failed`
 
-The handler verifies `Stripe-Signature` with `STRIPE_WEBHOOK_SECRET`. It marks the consult paid only when the session metadata product is `plan-b-consult`, the mode is `payment`, and `payment_status` is `paid`. A repeated event for the same Checkout Session does not change the original paid time. `checkout.session.completed` with `payment_status` `unpaid` waits for `checkout.session.async_payment_succeeded`.
+The handler verifies `Stripe-Signature` with `STRIPE_WEBHOOK_SECRET`. It marks the consult paid only when the session metadata product is `plan-b-consult`, the mode is `payment`, and `payment_status` is `paid` or `no_payment_required` (for example a 100% promotion code). Fulfillment stores `amount_total` from the session as `amount_cents`, including `0`. A repeated event for the same Checkout Session does not change the original paid time. `checkout.session.completed` with `payment_status` `unpaid` waits for `checkout.session.async_payment_succeeded`.
+
+Checkout Sessions set `allow_promotion_codes: true` unless a shareable link already supplied a code. Any site URL may include `?code=SMITH50`; the browser keeps that code through assessment and checkout (`sessionStorage` and a short first-party cookie). The server looks up active Stripe promotion codes and pre-applies them on the Checkout Session when valid; otherwise checkout still opens with manual promotion entry enabled.
 
 Fulfillment is the webhook, not the success page. The success page reads the paid row and polls for a few seconds while Stripe delivers the event.
 

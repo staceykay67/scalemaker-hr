@@ -9,7 +9,7 @@ import {
   PLAN_BOOKING_NOT_CONNECTED,
   PLAN_CREDIT_PAID,
   PLAN_QUESTIONS_AFTER,
-  paymentReceivedLine,
+  paymentReceivedLineForAmount,
   quotePlanAreas,
 } from "@/lib/plan-pricing";
 import { consultBookingUrl } from "@/lib/paid-booking";
@@ -53,9 +53,13 @@ export async function clientPlanConfirmation(
     : bookingUrl
       ? `${quoted.ok ? quoted.quote.bookLabel : "Book your walkthrough"}: ${bookingUrl}`
       : PLAN_BOOKING_NOT_CONNECTED;
+  const amountPaid = record.amountCents;
   const paymentLine = quoted.ok
-    ? paymentReceivedLine(quoted.quote)
-    : "We've received your payment for a 90-day HR project plan and walkthrough call.";
+    ? paymentReceivedLineForAmount(quoted.quote, amountPaid)
+    : amountPaid === 0
+      ? "We've received your complimentary order for a 90-day HR project plan and walkthrough call."
+      : "We've received your payment for a 90-day HR project plan and walkthrough call.";
+  const creditLine = amountPaid === 0 ? null : PLAN_CREDIT_PAID;
   const text = [
     `Hello ${name},`,
     "",
@@ -65,7 +69,7 @@ export async function clientPlanConfirmation(
     "",
     "Next, pick a time for your call. We will prepare your plan before we meet and walk through it with you. The final plan is yours to keep after the call.",
     "",
-    PLAN_CREDIT_PAID,
+    ...(creditLine ? [creditLine, ""] : []),
     "",
     CONSULT_REFUND_POLICY,
     "",
@@ -83,7 +87,7 @@ export async function clientPlanConfirmation(
 <p style="font-weight:700;color:#0b422c;">Thank you. Your plan is paid.</p>
 <p>${escapeHtml(paymentLine)}</p>
 <p>Next, pick a time for your call. We will prepare your plan before we meet and walk through it with you. The final plan is yours to keep after the call.</p>
-<p>${escapeHtml(PLAN_CREDIT_PAID)}</p>
+${creditLine ? `<p>${escapeHtml(creditLine)}</p>` : ""}
 <p>${escapeHtml(CONSULT_REFUND_POLICY)}</p>
 ${bookingUrl && !record.bookedAt ? `<p><a href="${escapeHtml(bookingUrl)}" style="display:inline-block;background:#0b422c;color:#ffffff;text-decoration:none;padding:12px 18px;border-radius:8px;font-family:Arial,sans-serif;font-weight:700;">${escapeHtml(quoted.ok ? quoted.quote.bookLabel : "Book your walkthrough")}</a></p>` : `<p>${escapeHtml(record.bookedAt ? "Your walkthrough is booked." : PLAN_BOOKING_NOT_CONNECTED)}</p>`}
 <p>${escapeHtml(PLAN_QUESTIONS_AFTER)}</p>
