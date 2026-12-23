@@ -6,4 +6,4 @@ export const COMPANY_LOCATION = "Arizona";
 export const CREDENTIALS_LINE = "Stacey Kay, MHR, SPHR, SHRM-SCP";
 
 /** Scalemaker HRis web application sign-in for existing clients. */
-export const HRIS_CLIENT_SIGN_IN_URL = "https://hris.scalemakerhr.com";
+export const HRIS_CLIENT_SIGN_IN_URL = "https://app.scalemakerhr.com/login";
