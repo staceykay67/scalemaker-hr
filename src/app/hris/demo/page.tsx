@@ -43,7 +43,7 @@ export default function HrisDemoPage() {
             "h-11 px-5 font-semibold"
           )}
         >
-          Take the Free HR Assessment
+          Take the Complimentary HR Assessment
         </Link>
         <Link
           href="/contact"
