@@ -97,9 +97,15 @@ export const PRIVACY_POLICY: LegalPageCopy = {
     {
       heading: "Cookies and tracking",
       paragraphs: [
-        "Right now, this site doesn't use tracking cookies, ads or analytics.",
-        "The assessment saves your progress and results in your own browser, so you don't lose your place. You can clear it anytime.",
-        "If we ever add analytics, we'll update this page first.",
+        "We use Vercel Web Analytics on this site. It is cookieless and measures aggregate page views and a small set of conversion events (for example, starting the assessment or confirming a booked call). Those events never include your name, email, company, or assessment answers.",
+        "The assessment also saves your progress and results in your own browser, so you don't lose your place. You can clear it anytime.",
+        "We do not use ad pixels or sell visitor data.",
+      ],
+    },
+    {
+      heading: "Booking verification email",
+      paragraphs: [
+        "When you schedule through /book, we email a short verification code to the work address you enter before anything is added to our calendar. That code expires in about 10 minutes. We use it only to confirm the booking request.",
       ],
     },
     {

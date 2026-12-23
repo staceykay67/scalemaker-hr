@@ -1,3 +1,5 @@
+import { readBookingTopic, type BookingTopic } from "@/lib/booking-topics";
+
 export const HRIS_PILOT_TOPIC = "hris-pilot";
 export const HRIS_PILOT_TOPIC_LABEL = "HRis walk through";
 export const HRIS_PILOT_CONTACT_PATH = `/contact?topic=${HRIS_PILOT_TOPIC}`;
@@ -11,8 +13,10 @@ export const HRIS_INTEREST_LABEL =
 export const HRIS_INTEREST_HELP =
   "It's now in early access. If you check this, we can include a short walkthrough on a sample company if you book a paid project-plan consult. Unchecked is fine. It doesn't change your results.";
 
-export function contactTopicValue(param: string | undefined): string {
-  if (param === HRIS_PILOT_TOPIC || param === "hris") return HRIS_PILOT_TOPIC;
+export function contactTopicValue(param: string | undefined): BookingTopic | "" {
+  const topic = readBookingTopic(param);
+  if (topic) return topic;
+  if (param === HRIS_PILOT_TOPIC || param === "hris") return "hris-demo";
   return "";
 }
 

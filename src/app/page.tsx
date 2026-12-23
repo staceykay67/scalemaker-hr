@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { TrackedLink } from "@/components/tracked-link";
 import { BrowserScreenshot } from "@/components/browser-screenshot";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -250,9 +251,25 @@ export default function HomePage() {
           />
         </div>
         <div className="mt-8 flex flex-wrap gap-4">
-          <Link href="/hris/demo" className={cn(buttonVariants(), "h-12 px-6 font-semibold")}>
+          <TrackedLink
+            href="/hris/demo"
+            cta={HRIS_SHOWCASE.primaryCta}
+            location="home_hris_showcase"
+            className={cn(buttonVariants(), "h-12 px-6 font-semibold")}
+          >
             {HRIS_SHOWCASE.primaryCta}
-          </Link>
+          </TrackedLink>
+          <TrackedLink
+            href="/book?topic=hris-demo"
+            cta="Book HRis demo"
+            location="home_hris_showcase"
+            className={cn(
+              buttonVariants({ variant: "outline" }),
+              "h-12 px-6 font-semibold"
+            )}
+          >
+            Book a demo call
+          </TrackedLink>
           <Link
             href="/hris"
             className={cn(
@@ -284,15 +301,17 @@ export default function HomePage() {
             >
               {FINAL_CONVERSION.primaryCta}
             </Link>
-            <Link
-              href="/contact"
+            <TrackedLink
+              href="/book"
+              cta={FINAL_CONVERSION.secondaryCta}
+              location="home_final"
               className={cn(
                 buttonVariants({ variant: "outline" }),
                 "h-12 border-white/40 bg-transparent px-6 font-semibold text-white hover:bg-white/10 hover:text-white"
               )}
             >
               {FINAL_CONVERSION.secondaryCta}
-            </Link>
+            </TrackedLink>
           </div>
         </div>
       </section>

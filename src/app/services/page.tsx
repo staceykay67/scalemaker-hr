@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { TrackedLink } from "@/components/tracked-link";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CERT_FOOTNOTE, GRADUATE_LINE } from "@/lib/hris-copy";
@@ -35,11 +36,19 @@ export default function ServicesPage() {
             <Link href="/assessment" className={cn(buttonVariants(), "h-12 px-6 font-semibold")}>
               Take the Complimentary HR Assessment
             </Link>
-            <Link
-              href="/contact"
+            <TrackedLink
+              href="/book?topic=consultation"
+              cta="Book consultation"
+              location="services_hero"
               className={cn(buttonVariants({ variant: "secondary" }), "h-12 px-6 font-semibold")}
             >
-              Contact us
+              Book a call
+            </TrackedLink>
+            <Link
+              href="/contact"
+              className="inline-flex h-12 items-center text-sm font-semibold text-white underline-offset-4 hover:underline"
+            >
+              Contact us in writing
             </Link>
           </div>
         </div>

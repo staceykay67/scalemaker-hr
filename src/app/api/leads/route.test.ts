@@ -251,8 +251,8 @@ describe("/api/leads assessment rate limit", () => {
       })
     );
     assert.equal(tagged.status, 200);
-    assert.equal(sent.body?._subject, "Scalemaker HR website contact: HRis walk through");
-    assert.equal(sent.body?.topic, "HRis walk through");
+    assert.equal(sent.body?._subject, "Scalemaker HR website contact: Scalemaker HRis demo");
+    assert.equal(sent.body?.topic, "Scalemaker HRis demo");
     assert.equal(sent.body?.business, "Northwind");
     assert.equal(sent.body?.message, "");
 

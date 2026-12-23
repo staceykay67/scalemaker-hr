@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { HrisDemoPlayer } from "@/components/hris-demo-player";
+import { TrackedLink } from "@/components/tracked-link";
 import { buttonVariants } from "@/components/ui/button";
-import { HRIS_PILOT_CONTACT_PATH } from "@/lib/hris-interest";
 import { cn } from "@/lib/utils";
 
 const PAGE_TITLE = "See Scalemaker HRis in Action";
@@ -30,12 +30,14 @@ export default function HrisDemoPage() {
       </div>
 
       <div className="mt-8 flex flex-col items-start gap-4 sm:mt-10 sm:flex-row sm:flex-wrap sm:items-center">
-        <Link
-          href={HRIS_PILOT_CONTACT_PATH}
+        <TrackedLink
+          href="/book?topic=hris-demo"
+          cta="Schedule a personal demonstration"
+          location="hris_demo"
           className={cn(buttonVariants(), "h-11 px-5 font-semibold")}
         >
           Schedule a Personal Demonstration
-        </Link>
+        </TrackedLink>
         <Link
           href="/assessment"
           className={cn(
@@ -45,12 +47,14 @@ export default function HrisDemoPage() {
         >
           Take the Complimentary HR Assessment
         </Link>
-        <Link
+        <TrackedLink
           href="/contact"
+          cta="Contact us"
+          location="hris_demo"
           className="inline-flex items-center text-sm font-semibold text-forest underline-offset-4 hover:underline"
         >
-          Prefer to talk? Contact us
-        </Link>
+          Prefer a written note? Contact us
+        </TrackedLink>
       </div>
     </div>
   );

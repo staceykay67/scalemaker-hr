@@ -8,6 +8,7 @@ import {
   SCORED_QUESTIONS,
   type LikertValue,
 } from "@/lib/assessment-data";
+import { bookingTopicLabel, readBookingTopic } from "@/lib/booking-topics";
 import { formatContactInterests } from "@/lib/contact-interest";
 import { contactTopicLabel, hrisInterestLabel } from "@/lib/hris-interest";
 import {
@@ -34,6 +35,7 @@ export type ContactPayloadInput = {
   business?: string;
   message: string;
   topic?: string;
+  employeeBand?: string;
   interest?: string | readonly string[];
 };
 
@@ -58,6 +60,8 @@ export type AssessmentLeadInput = {
   timeline?: string;
   interest?: string;
   hrisInterest?: boolean;
+  employeeBand?: string;
+  topic?: string;
   completedAt?: string | null;
   submissionId?: string | null;
   systems?: SystemsAnswers | null;
@@ -114,21 +118,25 @@ export function buildContactFormspreePayload(
   const phone = compact(input.phone);
   const business = compact(input.business);
   const message = compact(input.message);
-  const topic = contactTopicLabel(input.topic);
+  const legacyTopic = contactTopicLabel(input.topic);
+  const bookingTopic = bookingTopicLabel(readBookingTopic(input.topic));
+  const topicLabel = bookingTopic || legacyTopic;
   const interestLabel = formatContactInterests(input.interest);
+  const employeeBand = compact(input.employeeBand);
 
   const payload: Record<string, string> = {
     formType: "contact",
-    _subject: topic
-      ? `Scalemaker HR website contact: ${topic}`
+    _subject: topicLabel
+      ? `Scalemaker HR website contact: ${topicLabel}`
       : "Scalemaker HR website contact",
     name,
     email,
     message,
   };
 
-  if (topic) payload.topic = topic;
+  if (topicLabel) payload.topic = topicLabel;
   if (interestLabel) payload.interest = interestLabel;
+  if (employeeBand) payload.employeeBand = employeeBand;
 
   if (phone) payload.phone = phone;
   if (business) payload.business = business;
@@ -292,6 +300,11 @@ export function buildAssessmentFormspreePayload(
     businessImpact: scores.businessImpact ? "Yes" : "No",
     message,
   };
+
+  const employeeBand = compact(input.employeeBand);
+  const leadTopic = bookingTopicLabel(readBookingTopic(input.topic));
+  if (employeeBand) payload.employeeBand = employeeBand;
+  if (leadTopic) payload.topic = leadTopic;
 
   if (phone) payload.phone = phone;
   if (submissionId) payload.submissionId = submissionId;

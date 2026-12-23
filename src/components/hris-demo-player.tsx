@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { trackSiteEvent } from "@/lib/analytics";
 
 const VIDEO_SRC = "/videos/scalemaker-hris-overview-v4.mp4";
 const CAPTIONS_SRC = "/videos/scalemaker-hris-overview-v4.vtt";
@@ -39,7 +40,11 @@ export function HrisDemoPlayer() {
         playsInline
         preload="metadata"
         className="h-full w-full bg-black"
-        onPlay={() => setStarted(true)}
+        onPlay={() => {
+          setStarted(true);
+          trackSiteEvent({ name: "demo_video_play" });
+        }}
+        onEnded={() => trackSiteEvent({ name: "demo_video_complete" })}
       >
         <track
           kind="captions"
