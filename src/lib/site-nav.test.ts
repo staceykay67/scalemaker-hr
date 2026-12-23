@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { isSiteNavActive } from "@/lib/site-nav";
+import {
+  isSiteNavActive,
+  SITE_NAV_ASSESSMENT_CTA,
+  SITE_NAV_LINKS,
+} from "@/lib/site-nav";
 
 describe("site nav active state", () => {
   it("highlights Home only on the exact home path", () => {
@@ -20,5 +24,15 @@ describe("site nav active state", () => {
   it("does not highlight a sibling section", () => {
     assert.equal(isSiteNavActive("/approach", "/services"), false);
     assert.equal(isSiteNavActive("/hris-extra", "/hris"), false);
+  });
+});
+
+describe("site nav labels", () => {
+  it("uses HR Services and HR Technology labels", () => {
+    assert.equal(
+      SITE_NAV_LINKS.map((l) => l.label).join(","),
+      "Home,HR Services,HR Technology,About,Contact"
+    );
+    assert.equal(SITE_NAV_ASSESSMENT_CTA, "Complimentary HR Assessment");
   });
 });

@@ -6,7 +6,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { isSiteNavActive, SITE_NAV_LINKS } from "@/lib/site-nav";
+import {
+  isSiteNavActive,
+  SITE_NAV_ASSESSMENT_CTA,
+  SITE_NAV_CLIENT_ACCESS,
+  SITE_NAV_LINKS,
+} from "@/lib/site-nav";
 import { cn } from "@/lib/utils";
 
 export function SiteHeader() {
@@ -45,6 +50,14 @@ export function SiteHeader() {
               </Link>
             );
           })}
+          <a
+            href={SITE_NAV_CLIENT_ACCESS.href}
+            className={cn(buttonVariants({ variant: "ghost" }), "h-10 px-3 text-sm")}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {SITE_NAV_CLIENT_ACCESS.label}
+          </a>
           <Link
             href="/assessment"
             className={cn(
@@ -52,7 +65,7 @@ export function SiteHeader() {
               "ml-2 h-10 px-4 text-sm font-semibold"
             )}
           >
-            Begin the assessment
+            {SITE_NAV_ASSESSMENT_CTA}
           </Link>
         </nav>
         <button
@@ -86,6 +99,15 @@ export function SiteHeader() {
                 </Link>
               );
             })}
+            <a
+              href={SITE_NAV_CLIENT_ACCESS.href}
+              className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-muted"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setOpen(false)}
+            >
+              {SITE_NAV_CLIENT_ACCESS.label}
+            </a>
             <Link
               href="/assessment"
               className={cn(
@@ -94,7 +116,7 @@ export function SiteHeader() {
               )}
               onClick={() => setOpen(false)}
             >
-              Begin the assessment
+              {SITE_NAV_ASSESSMENT_CTA}
             </Link>
           </nav>
         </div>

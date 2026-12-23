@@ -6,7 +6,7 @@ import { CREDENTIALS_LINE } from "@/lib/site-contact";
 export const metadata: Metadata = {
   title: "About",
   description:
-    "Growing businesses deserve great HR long before they are large enough to build a full HR department. Scalemaker HR helps you build the people, processes, technology, and leadership practices you need to scale successfully.",
+    "Experienced HR leadership built for growing businesses. Stacey Kay, MHR, SPHR, SHRM-SCP, brings 25+ years of multi-site Healthcare and Behavioral Health HR experience.",
 };
 
 export default function AboutPage() {
@@ -15,17 +15,17 @@ export default function AboutPage() {
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
         <p className="text-sm font-medium text-sage">About Scalemaker HR</p>
         <h1 className="mt-2 max-w-3xl font-heading text-3xl font-bold text-forest sm:text-4xl">
-          {CREDENTIALS_LINE}
+          Experienced HR leadership. Built for growing businesses.
         </h1>
         <p className="mt-3 font-heading text-lg font-medium text-forest/80 sm:text-xl">
-          Founder, Scalemaker HR
+          {CREDENTIALS_LINE}, founder
         </p>
 
         <div className="mt-8 max-w-3xl space-y-5 text-base leading-relaxed text-muted-foreground">
           <p>
-            Stacey founded Scalemaker HR around a simple idea: growing
-            businesses deserve great HR long before they are large enough to
-            build a full HR department.
+            We founded Scalemaker HR around a simple idea: growing businesses
+            deserve great HR long before they are large enough to build a full HR
+            department.
           </p>
           <p>
             For many growing businesses, HR develops a piece at a time. Payroll
@@ -61,23 +61,21 @@ export default function AboutPage() {
           </h2>
           <div className="mt-6 space-y-5 text-base leading-relaxed text-muted-foreground">
             <p>
-              Stacey brings more than 25 years of HR experience leading HR
-              functions in growing, multi-site organizations. His work includes
-              building HR departments from the ground up, leading People
-              Operations, developing HR teams and leaders, implementing HR
-              systems, and navigating the people challenges that come when
-              headcount and locations multiply.
+              Stacey Kay brings more than 25 years of HR experience leading HR
+              functions in growing, multi-site Healthcare and Behavioral Health
+              organizations. His work includes building HR departments from the
+              ground up, leading People Operations, developing HR teams and
+              leaders, implementing HR systems, and navigating the people
+              challenges that come when headcount and locations multiply.
             </p>
             <p>
               He has led HR operations across multiple states and locations,
               supporting organizations with hundreds of employees. That
-              experience provides a practical understanding of what works as
-              businesses grow, and where informal HR processes begin to break
-              down.
+              experience shapes how we work with growing businesses today.
             </p>
             <p>
-              Stacey holds a Master of Human Resources and the SPHR and SHRM-SCP
-              certifications.*
+              Stacey Kay holds a Master of Human Resources (MHR) and the SPHR and
+              SHRM-SCP certifications personally.*
             </p>
             <p className="font-heading text-lg font-semibold text-forest">
               That experience shapes how we work today.
@@ -136,7 +134,8 @@ export default function AboutPage() {
       </div>
       <CtaBand
         title="See where you stand."
-        body="Start with the complimentary People & Growth Readiness Assessment."
+        body="Start with the Complimentary HR Assessment."
+        label="Take the Complimentary HR Assessment"
       />
     </>
   );

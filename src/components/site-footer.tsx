@@ -22,43 +22,38 @@ export function SiteFooter() {
         <div className="space-y-2 text-sm text-white/85">
           <p className="font-semibold text-white">Explore</p>
           <p>
+            <Link href="/" className="underline-offset-4 hover:underline">
+              Home
+            </Link>
+          </p>
+          <p>
+            <Link href="/services" className="underline-offset-4 hover:underline">
+              HR Services
+            </Link>
+          </p>
+          <p>
+            <Link href="/hris" className="underline-offset-4 hover:underline">
+              HR Technology
+            </Link>
+          </p>
+          <p>
             <Link href="/about" className="underline-offset-4 hover:underline">
               About
             </Link>
           </p>
           <p>
-            <Link href="/services" className="underline-offset-4 hover:underline">
-              Services
-            </Link>
-          </p>
-          <p>
-            <Link href="/approach" className="underline-offset-4 hover:underline">
-              Approach
-            </Link>
-          </p>
-          <p>
-            <Link href="/hris" className="underline-offset-4 hover:underline">
-              Scalemaker HRis
-            </Link>
-          </p>
-          <p>
             <Link href="/assessment" className="underline-offset-4 hover:underline">
-              People &amp; Growth Readiness Assessment
-            </Link>
-          </p>
-          <p>
-            <Link href="/contact" className="underline-offset-4 hover:underline">
-              Contact
-            </Link>
-          </p>
-          <p>
-            <Link href="/coming-next" className="underline-offset-4 hover:underline">
-              Coming next
+              Complimentary HR Assessment
             </Link>
           </p>
           <p>
             <Link href="/faq" className="underline-offset-4 hover:underline">
               FAQ
+            </Link>
+          </p>
+          <p>
+            <Link href="/contact" className="underline-offset-4 hover:underline">
+              Contact
             </Link>
           </p>
           <p>
@@ -81,16 +76,19 @@ export function SiteFooter() {
       <div className="border-t border-white/15">
         <div className="mx-auto max-w-6xl space-y-3 px-4 py-6 text-xs leading-relaxed text-white/70 sm:px-6">
           <p>
-            Your information and assessment results will be kept confidential
-            and will not be sold or shared for unrelated marketing purposes.
+            Scalemaker HR provides HR consulting and HR technology, not legal, tax, or accounting
+            advice. Nothing on this site or in our HR Assessment creates an attorney-client
+            relationship; consult qualified legal counsel for legal advice.
           </p>
           <p>
-            This website and assessment provide general educational information.
-            They are not legal advice, a compliance certification, or a
-            substitute for review by qualified legal counsel.
+            Your information and assessment results will be kept confidential and will not be sold
+            or shared for unrelated marketing purposes.
           </p>
           <p>
-            *SHRM-SCP® is a registered certification mark of the Society for Human Resource Management. SPHR® is a registered mark of the Human Resource Certification Institute (HRCI). Stacey Kay holds these certifications personally; Scalemaker HR does not hold them and is not affiliated with, sponsored by or endorsed by SHRM or HRCI.
+            *SHRM-SCP® is a registered certification mark of the Society for Human Resource
+            Management. SPHR® is a registered mark of the Human Resource Certification Institute
+            (HRCI). Stacey Kay holds these certifications personally; Scalemaker HR does not hold
+            them and is not affiliated with, sponsored by or endorsed by SHRM or HRCI.
           </p>
         </div>
       </div>

@@ -3,6 +3,11 @@ import Link from "next/link";
 import { EvidenceLabelsFootnote, EvidenceTag } from "@/components/evidence-tag";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  SAMPLE_AREA_SCORES as SAMPLE_AREAS,
+  SAMPLE_OVERALL_BAND,
+  SAMPLE_OVERALL_PERCENT,
+} from "@/lib/assessment-sample-preview";
 import { CATEGORIES } from "@/lib/assessment-data";
 import { RESULTS_CAVEAT } from "@/lib/scoring";
 import { cn } from "@/lib/utils";
@@ -15,18 +20,6 @@ export const metadata: Metadata = {
   },
   description:
     "See what a completed Scalemaker HR assessment result looks like, using example scores for a fictional company.",
-};
-
-const SAMPLE_AREAS: Record<
-  string,
-  { percent: number; band: string; lowest?: boolean }
-> = {
-  foundation: { percent: 73, band: "Developing" },
-  leadership: { percent: 60, band: "Growth Constrained" },
-  hiring: { percent: 53, band: "Growth Constrained", lowest: true },
-  performance: { percent: 67, band: "Developing" },
-  systems: { percent: 60, band: "Growth Constrained" },
-  growth: { percent: 80, band: "Scale Ready" },
 };
 
 export default function SampleReportPage() {
@@ -59,9 +52,9 @@ export default function SampleReportPage() {
 
         <Card className="mt-8">
           <CardContent className="space-y-3 pt-2">
-            <p className="text-sm font-medium text-sage">Developing</p>
+            <p className="text-sm font-medium text-sage">{SAMPLE_OVERALL_BAND}</p>
             <EvidenceTag />
-            <p className="font-heading text-5xl font-bold text-forest">66%</p>
+            <p className="font-heading text-5xl font-bold text-forest">{SAMPLE_OVERALL_PERCENT}%</p>
             <p className="text-sm text-muted-foreground">
               Overall People &amp; Growth Readiness Score
             </p>

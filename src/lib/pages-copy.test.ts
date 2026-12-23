@@ -8,13 +8,20 @@ import {
 } from "@/lib/pages-copy";
 
 describe("framework pages copy", () => {
-  it("defines empty lists and empty-state notes", () => {
+  it("defines FAQ content and empty roadmap", () => {
     assert.equal(Array.isArray(comingNextItems), true);
     assert.equal(Array.isArray(faqItems), true);
     assert.equal(comingNextItems.length, 0);
-    assert.equal(faqItems.length, 0);
+    assert.equal(faqItems.length, 11);
     assert.equal(comingNextPage.emptyNote, "More coming soon.");
-    assert.equal(faqPage.emptyNote, "More coming soon. Have a question now?");
     assert.equal(faqPage.contactHref, "/contact");
+    assert.equal(
+      faqItems.some((item) => item.question.includes("Complimentary HR Assessment")),
+      true
+    );
+    assert.equal(
+      faqItems.some((item) => /self-serve checkout/i.test(item.answer)),
+      true
+    );
   });
 });

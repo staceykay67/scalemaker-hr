@@ -1,84 +1,108 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { BrowserScreenshot } from "@/components/browser-screenshot";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { CtaBand } from "@/components/cta-band";
-import { AUDIENCE_PHRASE, GRADUATE_LINE, ONE_TEAM_BAND, STEADY_PARTNER, TEAM_LOCATION } from "@/lib/hris-copy";
+import { Progress } from "@/components/ui/progress";
+import {
+  SAMPLE_AREA_SCORES,
+  SAMPLE_OVERALL_BAND,
+  SAMPLE_OVERALL_PERCENT,
+  SCORE_BAND_LEGEND,
+} from "@/lib/assessment-sample-preview";
+import { CATEGORIES } from "@/lib/assessment-data";
+import { SITE_ORIGIN } from "@/lib/site-sitemap";
+import {
+  ASSESSMENT_SPOTLIGHT,
+  BRAND_TAGLINE,
+  CORE_CAPABILITIES,
+  CREDIBILITY_STRIP,
+  FINAL_CONVERSION,
+  GROWTH_CHALLENGES,
+  HOMEPAGE_HERO,
+  HOW_WE_WORK_STEPS,
+  HRIS_SHOWCASE,
+} from "@/lib/marketing-copy";
 import { cn } from "@/lib/utils";
+
+export const metadata: Metadata = {
+  title: "HR consulting and HR technology for growing businesses",
+  description:
+    "Scalemaker HR combines strategic HR leadership, practical implementation, and Scalemaker HRis technology. Take the Complimentary HR Assessment to see how ready your business is for its next stage of growth.",
+  openGraph: {
+    title: "Scalemaker HR | HR consulting and HR technology for growing businesses",
+    description:
+      "Strategic HR leadership, practical solutions, and Scalemaker HRis technology for growing businesses.",
+    url: SITE_ORIGIN,
+    siteName: "Scalemaker HR",
+    type: "website",
+  },
+};
 
 export default function HomePage() {
   return (
     <div>
       <section className="bg-forest text-white">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
-          <p className="text-sm font-medium tracking-wide text-sage">
-            A people-systems and organizational-effectiveness partner
-          </p>
-          <h1 className="mt-3 max-w-4xl font-heading text-3xl font-bold leading-tight sm:text-5xl">
-            Your business is growing. Your HR should grow with it.
-          </h1>
-          <p className="mt-4 max-w-2xl text-base leading-relaxed text-white/85 sm:text-lg">
-            Experienced HR leadership, practical people systems, and technology built for growing businesses. Get the support you need without building a full HR department.
-          </p>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2">
-            <Link
-              href="/assessment"
-              className="rounded-xl bg-white px-5 py-5 text-forest"
-            >
-              <span className="block font-heading text-lg font-semibold">
-                Explore your HR readiness
-              </span>
-              <span className="mt-2 block text-sm leading-relaxed text-forest/80">
-                Complimentary, about 10 minutes. 18 statements across six areas. Instant scored results, yours to keep.
-              </span>
-              <span className="mt-2 block text-xs leading-relaxed text-forest/70">
-                Developed by Stacey Kay, MHR, SPHR, SHRM-SCP, from more than two decades of leading HR in multi-site healthcare organizations.*
-              </span>
-            </Link>
-            <Link
-              href="/contact"
-              className="rounded-xl bg-white px-5 py-5 text-forest"
-            >
-              <span className="block font-heading text-lg font-semibold">
-                Talk with Scalemaker
-              </span>
-              <span className="mt-2 block text-sm leading-relaxed text-forest/80">
-                Discuss your business and what you need.
-              </span>
-            </Link>
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 sm:py-20 lg:grid-cols-2 lg:items-center">
+          <div>
+            <h1 className="font-heading text-3xl font-bold leading-tight sm:text-5xl">
+              {HOMEPAGE_HERO.headline}
+            </h1>
+            <p className="mt-4 text-base leading-relaxed text-white/85 sm:text-lg">
+              {HOMEPAGE_HERO.subhead}
+            </p>
+            <p className="mt-4 text-sm leading-relaxed text-sage sm:text-base">
+              {HOMEPAGE_HERO.trustLine}
+            </p>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              <Link
+                href="/assessment"
+                className={cn(
+                  buttonVariants(),
+                  "h-12 border-white bg-white px-6 font-semibold text-forest hover:bg-white/90"
+                )}
+              >
+                {HOMEPAGE_HERO.primaryCta}
+              </Link>
+              <Link
+                href="/hris/demo"
+                className={cn(
+                  buttonVariants({ variant: "outline" }),
+                  "h-12 border-white/40 bg-transparent px-6 font-semibold text-white hover:bg-white/10 hover:text-white"
+                )}
+              >
+                {HOMEPAGE_HERO.secondaryCta}
+              </Link>
+            </div>
           </div>
+          <BrowserScreenshot
+            src="/images/hris/01-admin-dashboard-full.png"
+            alt="Scalemaker HRis admin dashboard"
+            priority
+            className="text-white/80 [&_figcaption]:text-white/70"
+          />
         </div>
       </section>
 
+      <section
+        className="border-b bg-secondary/50"
+        aria-label="Credentials and experience"
+      >
+        <CredibilityStrip />
+      </section>
+
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-        <h2 className="font-heading text-2xl font-bold text-forest sm:text-3xl">
-          The problems we help you see clearly
+        <h2 className="max-w-3xl font-heading text-2xl font-bold text-forest sm:text-3xl">
+          {GROWTH_CHALLENGES.heading}
         </h2>
         <p className="mt-4 max-w-3xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-          As a business grows, informal people practices start to strain.
-          Owners absorb employee issues. Managers inherit HR work they were
-          never prepared to do. Policies, records, hiring, and performance
-          conversations become inconsistent. We do not begin with a catalog of
-          HR tasks. We begin with whether your current approach is still
-          enough, and what would actually help next.
+          {GROWTH_CHALLENGES.intro}
         </p>
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
-          {[
-            {
-              title: "Owner overload",
-              body: "Too much people work still sits with the owner or one key employee, leaving less time to run and grow the business.",
-            },
-            {
-              title: "Inconsistent practices",
-              body: "Hiring, onboarding, performance, and documentation vary by manager or location, which creates frustration and avoidable risk.",
-            },
-            {
-              title: "Growth outpacing systems",
-              body: "What worked at a smaller size does not reliably repeat as you add employees, locations, or complexity.",
-            },
-          ].map((item) => (
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {GROWTH_CHALLENGES.cards.map((item) => (
             <Card key={item.title}>
               <CardHeader>
-                <CardTitle>{item.title}</CardTitle>
+                <CardTitle className="text-base">{item.title}</CardTitle>
               </CardHeader>
               <CardContent className="text-sm leading-relaxed text-muted-foreground">
                 {item.body}
@@ -88,181 +112,200 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="bg-white">
+      <section className="border-y bg-white">
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
           <h2 className="font-heading text-2xl font-bold text-forest sm:text-3xl">
-            Who Scalemaker HR helps
+            {CORE_CAPABILITIES.heading}
           </h2>
           <p className="mt-4 max-w-3xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-            We work with {AUDIENCE_PHRASE}. {TEAM_LOCATION} HR often sits with the owner, an
-            office manager, or several people at once, and still runs on
-            spreadsheets, paper, and memory.
+            {CORE_CAPABILITIES.intro}
           </p>
-          <div className="mt-8">
-            <Card>
-              <CardHeader>
-                <CardTitle>This is a good fit when</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3 text-sm leading-relaxed text-muted-foreground">
-                <ul className="list-disc space-y-2 pl-5">
-                  <li>HR currently sits with the owner, an office manager, or several people at once.</li>
-                  <li>You&apos;re adding employees, locations, or services, and the informal approach is starting to break.</li>
-                </ul>
-              </CardContent>
-            </Card>
-            <p className="mt-4 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-              {STEADY_PARTNER}
-            </p>
+          <div className="mt-8 grid gap-4 lg:grid-cols-3">
+            {CORE_CAPABILITIES.pillars.map((pillar) => (
+              <Card key={pillar.title} className="flex flex-col">
+                <CardHeader>
+                  <CardTitle>{pillar.title}</CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-1 flex-col gap-4 text-sm leading-relaxed text-muted-foreground">
+                  <p>{pillar.body}</p>
+                  <Link
+                    href={pillar.href}
+                    className="mt-auto inline-flex text-sm font-semibold text-forest underline-offset-4 hover:underline"
+                  >
+                    {pillar.linkLabel}
+                  </Link>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+        <h2 className="max-w-3xl font-heading text-2xl font-bold text-forest sm:text-3xl">
+          {ASSESSMENT_SPOTLIGHT.heading}
+        </h2>
+        <p className="mt-4 max-w-3xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+          {ASSESSMENT_SPOTLIGHT.body}
+        </p>
+        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">
+          {ASSESSMENT_SPOTLIGHT.detail}
+        </p>
+        <div className="mt-8 grid gap-8 lg:grid-cols-2">
+          <Card>
+            <CardContent className="space-y-4 pt-6">
+              <p className="text-xs font-semibold uppercase tracking-wide text-sage">
+                {ASSESSMENT_SPOTLIGHT.illustrativeLabel}
+              </p>
+              <p className="text-sm font-medium text-forest">{SAMPLE_OVERALL_BAND}</p>
+              <p className="font-heading text-4xl font-bold text-forest">
+                {SAMPLE_OVERALL_PERCENT}%
+              </p>
+              <p className="text-sm text-muted-foreground">
+                Overall People &amp; Growth Readiness Score (example)
+              </p>
+              <ul className="space-y-3">
+                {CATEGORIES.map((category) => {
+                  const sample = SAMPLE_AREA_SCORES[category.id];
+                  return (
+                    <li key={category.id}>
+                      <div className="mb-1 flex flex-wrap justify-between gap-2 text-sm">
+                        <span className="font-medium text-foreground">{category.name}</span>
+                        <span className="text-muted-foreground">
+                          {sample.percent}% · {sample.band}
+                        </span>
+                      </div>
+                      <Progress value={sample.percent} className="h-2" />
+                    </li>
+                  );
+                })}
+              </ul>
+              <ul className="space-y-1 text-xs text-muted-foreground">
+                {SCORE_BAND_LEGEND.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+          <div className="flex flex-col justify-center gap-4">
+            <Link
+              href="/assessment"
+              className={cn(buttonVariants(), "inline-flex h-12 px-6 font-semibold")}
+            >
+              {ASSESSMENT_SPOTLIGHT.cta}
+            </Link>
+            <Link
+              href="/sample-report"
+              className="text-sm font-semibold text-forest underline-offset-4 hover:underline"
+            >
+              View full sample report layout
+            </Link>
           </div>
         </div>
       </section>
 
       <section className="border-y bg-secondary/40">
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-          <h2 className="max-w-3xl font-heading text-2xl font-bold text-forest sm:text-3xl">
-            {ONE_TEAM_BAND.heading}
+          <h2 className="font-heading text-2xl font-bold text-forest sm:text-3xl">
+            How we work
           </h2>
-          <p className="mt-4 max-w-3xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-            {ONE_TEAM_BAND.body}
+          <p className="mt-4 max-w-3xl text-sm leading-relaxed text-muted-foreground">
+            You can start at any step. Not every business needs every service.
           </p>
-          <div className="mt-8 grid gap-4 md:grid-cols-3">
-            <Card>
-              <CardHeader>
-                <CardTitle>Consulting</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3 text-sm leading-relaxed text-muted-foreground">
-                <p>
-                  Experienced HR guidance, from a focused project or periodic advice up to fractional HR leadership.
+          <ol className="mt-10 flex flex-col gap-6 lg:flex-row lg:gap-4">
+            {HOW_WE_WORK_STEPS.map((item) => (
+              <li key={item.step} className="flex-1 rounded-xl border bg-white p-5">
+                <p className="text-xs font-semibold uppercase tracking-wide text-sage">
+                  Step {item.step}
                 </p>
-                <Link
-                  href="/services#consulting"
-                  className="inline-flex text-sm font-semibold text-forest underline-offset-4 hover:underline"
-                >
-                  See consulting
-                </Link>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle>Scalemaker HRis</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3 text-sm leading-relaxed text-muted-foreground">
-                <p>
-                  Scalemaker HRis (HRIS), our HR platform for small businesses: records, time, hiring, onboarding and more in one place, set up with you. Available on its own.
+                <h3 className="mt-2 font-heading text-lg font-semibold text-forest">
+                  {item.title}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  {item.body}
                 </p>
-                <Link
-                  href="/services#hris"
-                  className="inline-flex text-sm font-semibold text-forest underline-offset-4 hover:underline"
-                >
-                  See Scalemaker HRis
-                </Link>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle>Both</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3 text-sm leading-relaxed text-muted-foreground">
-                <p>
-                  Consulting and Scalemaker HRis together, so the practices we build with you run the same way every day.
-                </p>
-                <Link
-                  href="/services#both"
-                  className="inline-flex text-sm font-semibold text-forest underline-offset-4 hover:underline"
-                >
-                  See both
-                </Link>
-              </CardContent>
-            </Card>
-          </div>
-          <p className="mt-6 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-            Every client also gets law-change awareness notes to review with their own counsel, and our library of generic federal-baseline policies to use as a starting point.
-          </p>
-          <Link
-            href={ONE_TEAM_BAND.linkHref}
-            className="mt-6 inline-flex text-sm font-semibold text-forest underline-offset-4 hover:underline"
-          >
-            {ONE_TEAM_BAND.linkLabel}
-          </Link>
+              </li>
+            ))}
+          </ol>
         </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-        <h2 className="font-heading text-2xl font-bold text-forest sm:text-3xl">
-          Start with the assessment
-        </h2>
-          <p className="mt-4 max-w-3xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-            The People &amp; Growth Readiness Assessment is complimentary and takes about 10 minutes. It covers 18 statements across six key areas. Once finished, you&apos;ll receive an overall score, results across six key areas, and recommended next steps, on screen and by email.
-          </p>
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
-          {[
-            {
-              title: "Overall Readiness Score",
-              body: "Your People & Growth Readiness Score is calculated from your responses to 18 statements across six key areas of your business.",
-            },
-            {
-              title: "Six Key Areas",
-              body: "See how your business measures up in six essential areas: foundation and compliance, leadership, hiring and retention, employee relations, HR systems, and growth readiness.",
-            },
-            {
-              title: "Clear Next Steps",
-              body: "Receive practical recommendations based on your results, so you can see where to focus next.",
-            },
-          ].map((item) => (
-            <Card key={item.title}>
-              <CardHeader>
-                <CardTitle>{item.title}</CardTitle>
-              </CardHeader>
-              <CardContent className="text-sm leading-relaxed text-muted-foreground">
-                {item.body}
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-        <div className="mt-8 flex flex-wrap items-center gap-4">
-          <Link
-            href="/assessment"
-            className={cn(
-              buttonVariants(),
-              "inline-flex h-12 px-6 font-semibold"
-            )}
-          >
-            Begin the assessment
-          </Link>
-          <Link
-            href="/contact"
-            className="inline-flex text-sm font-semibold text-forest underline-offset-4 hover:underline"
-          >
-            Prefer to talk first? Contact us
-          </Link>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-4 pb-4 sm:px-6">
-        <p className="font-heading text-xl font-medium text-forest sm:text-2xl">
-          {GRADUATE_LINE}
-        </p>
       </section>
 
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
         <h2 className="max-w-3xl font-heading text-2xl font-bold text-forest sm:text-3xl">
-          Experienced HR leadership. Built for small business.
+          {HRIS_SHOWCASE.heading}
         </h2>
         <p className="mt-4 max-w-3xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-          Scalemaker HR was founded by Stacey Kay, MHR, SPHR, SHRM-SCP,* who brings more than 25 years of HR experience to businesses that need practical solutions, not another layer of complexity.
+          {HRIS_SHOWCASE.body}
         </p>
-        <Link
-          href="/about"
-          className="mt-6 inline-flex text-sm font-semibold text-forest underline-offset-4 hover:underline"
-        >
-          About Scalemaker HR
-        </Link>
+        <div className="mt-10 grid items-start gap-8 md:grid-cols-2">
+          <BrowserScreenshot
+            src="/images/hris/13-applicant-pipeline.png"
+            alt="Recruiting pipeline in Scalemaker HRis"
+            className="[&_img]:max-h-[28rem] [&_img]:w-full [&_img]:object-contain"
+          />
+          <BrowserScreenshot
+            src="/images/hris/23-mobile-my-desk-home.png"
+            alt="Employee self-service on mobile in Scalemaker HRis"
+            className="mx-auto max-w-xs [&_img]:max-h-[28rem] [&_img]:w-full [&_img]:object-contain"
+          />
+        </div>
+        <div className="mt-8 flex flex-wrap gap-4">
+          <Link href="/hris/demo" className={cn(buttonVariants(), "h-12 px-6 font-semibold")}>
+            {HRIS_SHOWCASE.primaryCta}
+          </Link>
+          <Link
+            href="/hris"
+            className={cn(
+              buttonVariants({ variant: "outline" }),
+              "h-12 px-6 font-semibold"
+            )}
+          >
+            {HRIS_SHOWCASE.secondaryCta}
+          </Link>
+        </div>
       </section>
 
-      <CtaBand
-        title="Building better organizations for what comes next."
-        body={`${GRADUATE_LINE}\n\nStacey Kay, MHR, SPHR, SHRM-SCP,* works with growing businesses to strengthen people systems and leadership capability so the organization can operate and grow with less strain on the owner.`}
-      />
+      <section className="bg-forest text-white">
+        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+          <h2 className="max-w-3xl font-heading text-2xl font-bold sm:text-3xl">
+            {FINAL_CONVERSION.heading}
+          </h2>
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-white/85 sm:text-base">
+            {FINAL_CONVERSION.body}
+          </p>
+          <p className="mt-4 text-sm text-sage">{BRAND_TAGLINE}</p>
+          <div className="mt-8 flex flex-wrap gap-4">
+            <Link
+              href="/assessment"
+              className={cn(
+                buttonVariants(),
+                "h-12 border-white bg-white px-6 font-semibold text-forest hover:bg-white/90"
+              )}
+            >
+              {FINAL_CONVERSION.primaryCta}
+            </Link>
+            <Link
+              href="/contact"
+              className={cn(
+                buttonVariants({ variant: "outline" }),
+                "h-12 border-white/40 bg-transparent px-6 font-semibold text-white hover:bg-white/10 hover:text-white"
+              )}
+            >
+              {FINAL_CONVERSION.secondaryCta}
+            </Link>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function CredibilityStrip() {
+  return (
+    <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-8 gap-y-3 px-4 py-6 text-center text-sm text-forest sm:px-6 sm:text-base">
+      <span className="font-semibold">{CREDIBILITY_STRIP.experience}</span>
+      <span>{CREDIBILITY_STRIP.credentials}</span>
+      <span>{CREDIBILITY_STRIP.background}</span>
     </div>
   );
 }
