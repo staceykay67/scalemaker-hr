@@ -160,6 +160,7 @@ export async function createConsultCheckoutSession(input: {
       }),
       success_url: `${origin}/assessment/consult/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: cancelUrl(origin, input.assessmentId, areas, multiQuote),
+      allow_promotion_codes: true,
       integration_identifier: CONSULT_INTEGRATION_IDENTIFIER,
     },
     {

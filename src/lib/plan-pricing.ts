@@ -216,7 +216,45 @@ export function singleCompanyPlanLineItems(quote: PlanQuote): PlanLine[] {
 }
 
 export function paymentReceivedLine(quote: PlanQuote): string {
-  return `We've received your payment of ${quote.priceLabel} for a 90-day HR project plan covering ${formatAreaList(quote.areaNames)}, including a ${quote.callLabel} walkthrough call.`;
+  return paymentReceivedLineForAmount(quote, quote.amountCents);
+}
+
+export function paymentReceivedLineForAmount(quote: PlanQuote, amountPaidCents: number | null): string {
+  const areas = formatAreaList(quote.areaNames);
+  const call = quote.callLabel;
+  if (amountPaidCents === 0) {
+    return `We've received your complimentary order for a 90-day HR project plan covering ${areas}, including a ${call} walkthrough call.`;
+  }
+  const paidLabel =
+    amountPaidCents != null && amountPaidCents !== quote.amountCents
+      ? formatPlanPrice(amountPaidCents)
+      : quote.priceLabel;
+  return `We've received your payment of ${paidLabel} for a 90-day HR project plan covering ${areas}, including a ${call} walkthrough call.`;
+}
+
+/** Internal email and calendar lines: list price, promotion, and amount paid (including $0). */
+export function consultPaymentInternalSummary(input: {
+  selectedAreas: string[];
+  amountPaidCents: number | null;
+}): string {
+  const quoted = quotePlanAreas(input.selectedAreas);
+  const listCents = quoted.ok ? quoted.quote.amountCents : null;
+  const listLabel = quoted.ok ? quoted.quote.priceLabel : null;
+  const paid = input.amountPaidCents;
+
+  if (paid === 0 && listCents != null && listCents > 0) {
+    return `Payment: Complimentary promotion. List price ${listLabel}. Amount paid $0.`;
+  }
+  if (paid != null && listCents != null && paid < listCents) {
+    return `Payment: ${formatPlanPrice(paid)} after promotion (list price ${listLabel}).`;
+  }
+  if (paid != null) {
+    return `Payment: ${formatPlanPrice(paid)}.`;
+  }
+  if (listLabel) {
+    return `Payment: ${listLabel} (amount not recorded yet).`;
+  }
+  return "Payment: (not recorded).";
 }
 
 function line(unitAmount: number, description: string): PlanLine {

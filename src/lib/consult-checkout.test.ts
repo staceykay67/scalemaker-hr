@@ -67,6 +67,7 @@ describe("consult checkout session", () => {
     assert.equal(params.line_items?.[0]?.price_data?.product_data?.name, "Project Plan Review");
     assert.equal(JSON.stringify(params.line_items).includes("507"), false);
     assert.equal(Object.prototype.hasOwnProperty.call(params, "payment_method_types"), false);
+    assert.equal(params.allow_promotion_codes, true);
     assert.equal(params.integration_identifier, CONSULT_INTEGRATION_IDENTIFIER);
     assert.match(params.success_url ?? "", /\/assessment\/consult\/success\?session_id=\{CHECKOUT_SESSION_ID\}$/);
     assert.equal(calls[0].options?.idempotencyKey, "plan-b-assessment-12345678-jordan@example.com-foundation-leadership");

@@ -1,8 +1,7 @@
 import type { ConsultRecord } from "@/lib/consult-store";
 import { formatSlotTime } from "@/lib/consult-booking-slots";
 import { bookingTimezone } from "@/lib/google-calendar-config";
-import { formatAreaList } from "@/lib/plan-pricing";
-import { quotePlanAreas } from "@/lib/plan-pricing";
+import { consultPaymentInternalSummary, formatAreaList, quotePlanAreas } from "@/lib/plan-pricing";
 import { RESULTS_FROM } from "@/lib/results-email";
 import { sendResendEmail } from "@/lib/resend";
 import { CONTACT_EMAIL } from "@/lib/site-contact";
@@ -22,6 +21,10 @@ export function staceyConsultBookedMessage(record: ConsultRecord): {
     "Consult walkthrough booked.",
     `Assessment ID: ${record.assessmentId}`,
     `Customer: ${record.customerName || "(no name)"} <${record.email}>`,
+    consultPaymentInternalSummary({
+      selectedAreas: record.selectedAreas,
+      amountPaidCents: record.amountCents,
+    }),
     `When: ${when}`,
     `Areas: ${areas || "(not recorded)"}`,
     record.bookingEventId ? `Calendar event: ${record.bookingEventId}` : "",

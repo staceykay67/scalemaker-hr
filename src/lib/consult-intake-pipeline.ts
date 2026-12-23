@@ -153,6 +153,8 @@ export async function runIntakeNotifyAndDraft(input: {
       assessmentId: record.assessmentId,
       email: record.email,
       stripeSessionId: record.stripeSessionId,
+      selectedAreas: record.selectedAreas,
+      amountPaidCents: record.amountCents,
       answers,
       scoresText,
       systemsText,

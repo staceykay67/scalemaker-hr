@@ -83,6 +83,62 @@ describe("POST /api/consult/book", () => {
     assert.equal(secondBody.alreadyBooked, true);
   });
 
+  it("still books and emails the business profile after a complimentary payment", async () => {
+    process.env.CONSULT_STORE = "memory";
+    process.env.GOOGLE_CALENDAR_MOCK = "1";
+    process.env.BOOKING_MIN_NOTICE_HOURS = "0";
+    process.env.BOOKING_WINDOW_DAYS = "21";
+    process.env.RESEND_API_KEY = "test-resend-key";
+    const subjects: string[] = [];
+    const bodies: string[] = [];
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("api.resend.com")) {
+        const body = JSON.parse(String(init?.body ?? "{}")) as { subject?: string; text?: string };
+        if (body.subject) subjects.push(body.subject);
+        if (body.text) bodies.push(body.text);
+        return new Response("{}", { status: 200 });
+      }
+      return originalFetch(input, init);
+    }) as typeof fetch;
+
+    try {
+      const store = getConsultStore();
+      await store.markPaid({
+        assessmentId: "assessment-comp-1234",
+        email: "jordan@example.com",
+        customerName: "Jordan",
+        stripeSessionId: "cs_test_comp_book",
+        selectedAreas: ["foundation", "leadership"],
+        amountCents: 0,
+      });
+      const { generateCandidateSlots } = await import("@/lib/consult-booking-slots");
+      const slot = generateCandidateSlots({ durationMinutes: 60 })[0];
+      assert.ok(slot);
+      const response = await POST(
+        new NextRequest("http://localhost:43127/api/consult/book", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            session_id: "cs_test_comp_book",
+            start: slot.start,
+            intake: sampleIntake({ website: "", noWebsite: true }),
+          }),
+        })
+      );
+      assert.equal(response.status, 200);
+      assert.equal(
+        subjects.some((subject) => subject.includes("Business profile")),
+        true
+      );
+      assert.match(bodies.join("\n"), /Complimentary promotion/);
+      assert.ok(listMockGoogleCalendarEvents().some((event) => event.summary.startsWith("Prep:")));
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
   it("does not email Stacey a walkthrough-booked or booking-time plan draft note", async () => {
     process.env.CONSULT_STORE = "memory";
     process.env.GOOGLE_CALENDAR_MOCK = "1";

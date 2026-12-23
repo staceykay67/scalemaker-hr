@@ -3,6 +3,11 @@ import { CONSULT_PRODUCT } from "@/lib/consult-copy";
 import { isAssessmentId } from "@/lib/consult-intake";
 import { quotePlanAreas } from "@/lib/plan-pricing";
 import type { ConsultStore } from "@/lib/consult-store";
+import {
+  checkoutSessionAmountDiscountCents,
+  checkoutSessionAmountTotalCents,
+  isCheckoutPaymentComplete,
+} from "@/lib/stripe-checkout-payment";
 
 export const CONSULT_PAID_EVENT_TYPES = [
   "checkout.session.completed",
@@ -27,6 +32,8 @@ function readSession(object: unknown): {
   areas: string;
   groupId: string;
   companyAreas: string;
+  amountTotalCents: number | null;
+  amountDiscountCents: number | null;
 } | null {
   if (!object || typeof object !== "object") return null;
   const session = object as Stripe.Checkout.Session;
@@ -50,6 +57,8 @@ function readSession(object: unknown): {
     areas: metadata.areas?.trim() ?? "",
     groupId: metadata.groupId?.trim() ?? "",
     companyAreas: metadata.companyAreas?.trim() ?? "",
+    amountTotalCents: checkoutSessionAmountTotalCents(session),
+    amountDiscountCents: checkoutSessionAmountDiscountCents(session),
   };
 }
 
@@ -73,7 +82,7 @@ export async function fulfillConsultCheckoutEvent(
     console.info(`Consult webhook ignored session ${session.id}: mode is not payment.`);
     return { handled: false, paid: false, alreadyPaid: false };
   }
-  if (session.paymentStatus !== "paid") {
+  if (!isCheckoutPaymentComplete(session.paymentStatus)) {
     console.info(`Consult webhook left session ${session.id} unpaid until payment succeeds.`);
     return { handled: true, paid: false, alreadyPaid: false };
   }
@@ -83,6 +92,15 @@ export async function fulfillConsultCheckoutEvent(
   }
 
   const quoted = quotePlanAreas(session.areas);
+  const amountCents =
+    session.amountTotalCents ??
+    (quoted.ok ? quoted.quote.amountCents : undefined);
+  if (session.amountTotalCents === 0 && session.amountDiscountCents) {
+    console.info(
+      `Consult webhook recorded complimentary checkout ${session.id} (discount ${session.amountDiscountCents} cents).`
+    );
+  }
+
   const result = await store.markPaid({
     assessmentId: session.assessmentId,
     email: session.email.toLowerCase(),
@@ -91,7 +109,7 @@ export async function fulfillConsultCheckoutEvent(
     groupId: session.groupId || null,
     companyAreasEncoded: session.companyAreas || null,
     selectedAreas: quoted.ok ? quoted.quote.areas : undefined,
-    amountCents: quoted.ok ? quoted.quote.amountCents : undefined,
+    amountCents,
   });
   return {
     handled: true,

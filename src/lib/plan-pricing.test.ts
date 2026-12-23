@@ -5,6 +5,8 @@ import {
   PLAN_CREDIT_PAY,
   PLAN_RATE_LINE,
   complianceCategoryIds,
+  consultPaymentInternalSummary,
+  paymentReceivedLineForAmount,
   planLineItems,
   quotePlanAreas,
 } from "@/lib/plan-pricing";
@@ -57,6 +59,31 @@ describe("plan pricing", () => {
     assert.equal(
       PLAN_CREDIT_PAID,
       "The amount you paid is credited toward future HR services with Scalemaker HR, including Fractional HR, if you book within 30 days of your walkthrough call."
+    );
+  });
+
+  it("describes complimentary and discounted payments without using free", () => {
+    const two = quotePlanAreas(["foundation", "leadership"]);
+    assert.equal(two.ok, true);
+    if (!two.ok) return;
+    assert.match(
+      paymentReceivedLineForAmount(two.quote, 0),
+      /complimentary order/i
+    );
+    assert.equal(/\bfree\b/i.test(paymentReceivedLineForAmount(two.quote, 0)), false);
+    assert.match(
+      consultPaymentInternalSummary({
+        selectedAreas: two.quote.areas,
+        amountPaidCents: 0,
+      }),
+      /Complimentary promotion/
+    );
+    assert.match(
+      consultPaymentInternalSummary({
+        selectedAreas: two.quote.areas,
+        amountPaidCents: 10000,
+      }),
+      /after promotion/
     );
   });
 

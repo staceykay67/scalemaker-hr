@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 
 type PaidDetails = {
   paid: boolean;
+  complimentary?: boolean;
   assessmentId?: string;
   email?: string;
   customerName?: string;
@@ -120,14 +121,16 @@ export function ConsultSuccess({
             <h2 className="font-heading text-xl font-semibold text-forest">Thank you. Your plan is paid.</h2>
             <div className="mt-3 space-y-3 text-sm leading-relaxed text-muted-foreground">
               <p>
-                {details.priceLabel && details.callLabel
-                  ? `We've received your payment of ${details.priceLabel} for a 90-day HR project plan covering ${formatAreaList(details.areaNames ?? [])}, including a ${details.callLabel} walkthrough call.`
-                  : "We've received your payment for a 90-day HR project plan and walkthrough call."}
+                {details.complimentary && details.callLabel
+                  ? `We've received your complimentary order for a 90-day HR project plan covering ${formatAreaList(details.areaNames ?? [])}, including a ${details.callLabel} walkthrough call.`
+                  : details.priceLabel && details.callLabel
+                    ? `We've received your payment of ${details.priceLabel} for a 90-day HR project plan covering ${formatAreaList(details.areaNames ?? [])}, including a ${details.callLabel} walkthrough call.`
+                    : "We've received your payment for a 90-day HR project plan and walkthrough call."}
               </p>
               <p>
                 Next, pick a time for your call. We will prepare your plan before we meet and walk through it with you. The final plan is yours to keep after the call.
               </p>
-              <p>{PLAN_CREDIT_PAID}</p>
+              {details.complimentary ? null : <p>{PLAN_CREDIT_PAID}</p>}
               <p>{CONSULT_REFUND_POLICY}</p>
             </div>
             {details.booked ? (

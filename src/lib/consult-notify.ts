@@ -1,4 +1,5 @@
 import { intakeSummary, type IntakeAnswers } from "@/lib/consult-intake";
+import { consultPaymentInternalSummary } from "@/lib/plan-pricing";
 import { formatWhatMatters } from "@/lib/form-payloads";
 import { planDraftCompanyName } from "@/lib/plan-mail";
 import { readResultsRecord } from "@/lib/results-record";
@@ -35,6 +36,8 @@ export function consultIntakeMessage(input: {
   assessmentId: string;
   email: string;
   stripeSessionId: string | null;
+  selectedAreas?: string[];
+  amountPaidCents?: number | null;
   answers: IntakeAnswers;
   scoresText?: string;
   systemsText?: string;
@@ -43,11 +46,19 @@ export function consultIntakeMessage(input: {
   subjectOverride?: string;
 }): { subject: string; text: string; html: string } {
   const companyName = planDraftCompanyName(input.answers, "");
+  const paymentLine =
+    input.selectedAreas?.length ?
+      consultPaymentInternalSummary({
+        selectedAreas: input.selectedAreas,
+        amountPaidCents: input.amountPaidCents ?? null,
+      })
+    : null;
   const text = [
     "Plan B Business Profile",
     `Assessment ID: ${input.assessmentId}`,
     `Customer email: ${input.email}`,
     `Stripe session: ${input.stripeSessionId ?? "(not recorded)"}`,
+    ...(paymentLine ? [paymentLine] : []),
     "",
     "Category scores:",
     input.scoresText?.trim() || "Scores were not available.",
@@ -121,6 +132,8 @@ export async function deliverConsultIntakeEmail(input: {
   assessmentId: string;
   email: string;
   stripeSessionId: string | null;
+  selectedAreas?: string[];
+  amountPaidCents?: number | null;
   answers: IntakeAnswers;
   scoresText?: string;
   systemsText?: string;
