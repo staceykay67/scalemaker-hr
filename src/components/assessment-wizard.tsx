@@ -37,7 +37,9 @@ import {
 import { syncProfileForMultiCompanyScoring } from "@/lib/multi-company-submit";
 import { AssessmentRateLimitNotice } from "@/components/assessment-rate-limit-notice";
 import { SubmitConsent } from "@/components/submit-consent";
+import { trackSiteEvent } from "@/lib/analytics";
 import { assessmentLeadBody } from "@/lib/assessment-lead";
+import { resultCopy, scoreAssessment } from "@/lib/scoring";
 import { HRIS_INTEREST_HELP, HRIS_INTEREST_LABEL } from "@/lib/hris-interest";
 import { isAssessmentRateLimitedResponse } from "@/lib/assessment-rate-limit";
 import {
@@ -95,6 +97,7 @@ export function AssessmentWizard() {
         : "profile",
     });
     setReady(true);
+    trackSiteEvent({ name: "assessment_started" });
   }, [multiCompanyFlow]);
 
   useEffect(() => {
@@ -240,6 +243,13 @@ export function AssessmentWizard() {
         // Results still display from local storage if email delivery fails.
       }
     }
+
+    const scores = scoreAssessment(completed.likert, completed.risks);
+    const band = scores.tier ? resultCopy(scores.tier).name : undefined;
+    trackSiteEvent({
+      name: "assessment_completed",
+      data: band ? { scoreBand: band } : {},
+    });
 
     router.push(limited ? "/assessment/results?limited=1" : "/assessment/results");
   }

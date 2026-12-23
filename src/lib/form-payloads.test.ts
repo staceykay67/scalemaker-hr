@@ -20,7 +20,7 @@ const contact = {
 };
 
 describe("contact form payload", () => {
-  it("labels the stored HRis topic as HRis walk through in the notification", () => {
+  it("labels the stored HRis topic as a Scalemaker HRis demo in the notification", () => {
     const payload = buildContactFormspreePayload({
       name: "Ada Lovelace",
       email: "ada@example.com",
@@ -28,8 +28,8 @@ describe("contact form payload", () => {
       topic: "hris-pilot",
     });
 
-    assert.equal(payload.topic, "HRis walk through");
-    assert.equal(payload._subject, "Scalemaker HR website contact: HRis walk through");
+    assert.equal(payload.topic, "Scalemaker HRis demo");
+    assert.equal(payload._subject, "Scalemaker HR website contact: Scalemaker HRis demo");
   });
 
   it("leaves the topic off a general message", () => {

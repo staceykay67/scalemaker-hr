@@ -1,4 +1,8 @@
 import type { PlanCallMinutes } from "@/lib/plan-pricing";
+
+export const PUBLIC_BOOKING_DURATION_MINUTES = 30;
+
+export type SlotDurationMinutes = PlanCallMinutes | typeof PUBLIC_BOOKING_DURATION_MINUTES;
 import {
   bookingBufferMinutes,
   bookingHourEnd,
@@ -19,7 +23,7 @@ const SLOT_STEP_MINUTES = 15;
 
 export function generateCandidateSlots(input: {
   now?: Date;
-  durationMinutes: PlanCallMinutes;
+  durationMinutes: SlotDurationMinutes;
 }): BookingSlot[] {
   const now = input.now ?? new Date();
   const tz = bookingTimezone();
@@ -55,7 +59,7 @@ export function generateCandidateSlots(input: {
 export function filterSlotsByBusy(
   slots: BookingSlot[],
   busy: BusyInterval[],
-  durationMinutes: PlanCallMinutes
+  durationMinutes: SlotDurationMinutes
 ): BookingSlot[] {
   const bufferMs = bookingBufferMinutes() * 60 * 1000;
   const durationMs = durationMinutes * 60 * 1000;

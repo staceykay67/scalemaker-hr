@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DemoVideo } from "@/components/demo-video";
+import { TrackedLink } from "@/components/tracked-link";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -21,21 +23,10 @@ export default function HrisDemoPage() {
       <div className="mt-10 max-w-4xl">
         {DEMO_VIDEO_URL ? (
           <div className="relative aspect-video w-full overflow-hidden rounded-xl border bg-secondary/40">
-            <video
+            <DemoVideo
               src={DEMO_VIDEO_URL}
-              controls
-              playsInline
-              className="h-full w-full"
-              preload="auto"
-            >
-              <track
-                kind="captions"
-                src="/videos/scalemaker-hris-overview-v3.vtt"
-                srcLang="en"
-                label="English"
-              />
-              Your browser does not support the video tag.
-            </video>
+              vttSrc="/videos/scalemaker-hris-overview-v3.vtt"
+            />
           </div>
         ) : (
           <div className="relative aspect-video w-full overflow-hidden rounded-xl border bg-secondary/40" />
@@ -52,12 +43,22 @@ export default function HrisDemoPage() {
         >
           Begin the assessment
         </Link>
-        <Link
+        <TrackedLink
+          href="/book?topic=hris-demo"
+          cta="Book HRis demo"
+          location="hris_demo"
+          className={cn(buttonVariants(), "h-11 px-5 font-semibold")}
+        >
+          Book a live demo
+        </TrackedLink>
+        <TrackedLink
           href="/contact"
+          cta="Contact us"
+          location="hris_demo"
           className="inline-flex items-center text-sm font-semibold text-forest underline-offset-4 hover:underline"
         >
-          Prefer to talk? Contact us
-        </Link>
+          Prefer a written note? Contact us
+        </TrackedLink>
       </div>
     </div>
   );

@@ -10,6 +10,8 @@ import {
   peekAssessmentRateLimit,
 } from "@/lib/assessment-rate-limit";
 import { buildAssessmentFormspreePayload, type AssessmentLeadInput } from "@/lib/form-payloads";
+import { readBookingTopic } from "@/lib/booking-topics";
+import { readEmployeeBand } from "@/lib/employee-band";
 import { readHrisInterest } from "@/lib/hris-interest";
 import { getFormspreeEndpoint, submitToFormspree } from "@/lib/formspree";
 import { scheduleAssessmentSubmissionSave } from "@/lib/assessment-submissions-store";
@@ -121,6 +123,8 @@ export async function POST(request: NextRequest) {
       outcomeOther: typeof body?.outcomeOther === "string" ? body.outcomeOther : "",
       timeline: typeof body?.timeline === "string" ? body.timeline : "",
       hrisInterest: readHrisInterest(body?.hrisInterest),
+      employeeBand: readEmployeeBand(body?.employeeBand) || undefined,
+      topic: readBookingTopic(body?.topic) || undefined,
       completedAt: body?.completedAt ?? null,
       submissionId: typeof body?.submissionId === "string" ? body.submissionId.slice(0, 80) : null,
       systems: systemsMapEnabled() ? readSystemsAnswers(body?.systems) : null,

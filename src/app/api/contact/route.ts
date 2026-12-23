@@ -1,4 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isValidEmailFormat } from "@/lib/business-email";
+import { readBookingTopic } from "@/lib/booking-topics";
+import { readEmployeeBand } from "@/lib/employee-band";
 import { buildContactFormspreePayload } from "@/lib/form-payloads";
 import { getFormspreeEndpoint, submitToFormspree } from "@/lib/formspree";
 import { CONTACT_HELP_MAX } from "@/lib/hris-interest";
@@ -10,12 +13,31 @@ export async function POST(request: NextRequest) {
     const email = String(body?.email ?? "").trim();
     const message = String(body?.message ?? "").trim();
     const phone = String(body?.phone ?? "").trim();
-    const business = String(body?.business ?? body?.company ?? "").trim();
-    const topic = String(body?.topic ?? "").trim();
-    const interest = body?.interest;
+    const company = String(body?.company ?? body?.business ?? "").trim();
+    const topic = readBookingTopic(body?.topic);
+    const employeeBand = readEmployeeBand(body?.employeeBand ?? body?.employees);
+    const legacyInterest = body?.interest;
 
     if (!name || !email) {
       return NextResponse.json({ ok: false, error: "Missing required fields." }, { status: 400 });
+    }
+
+    if (!isValidEmailFormat(email)) {
+      return NextResponse.json({ ok: false, error: "Enter a valid email address." }, { status: 400 });
+    }
+
+    if (body?.topic && !topic && !legacyInterest) {
+      return NextResponse.json(
+        { ok: false, error: "Choose a valid primary area of interest." },
+        { status: 400 }
+      );
+    }
+
+    if (body?.employeeBand && !employeeBand) {
+      return NextResponse.json(
+        { ok: false, error: "Choose a valid employee count range." },
+        { status: 400 }
+      );
     }
 
     if (message.length > CONTACT_HELP_MAX) {
@@ -39,7 +61,16 @@ export async function POST(request: NextRequest) {
 
     const result = await submitToFormspree(
       endpoint,
-      buildContactFormspreePayload({ name, email, phone, business, message, topic, interest })
+      buildContactFormspreePayload({
+        name,
+        email,
+        phone,
+        business: company,
+        message,
+        topic: topic || undefined,
+        employeeBand: employeeBand || undefined,
+        interest: legacyInterest,
+      })
     );
 
     if (!result.ok) {
