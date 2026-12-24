@@ -30,15 +30,20 @@ export function nodeHalfAngleDeg(
   return (Math.asin(Math.min(nodeRadius / orbit, 0.99)) * 180) / Math.PI;
 }
 
+/** Degrees to sweep clockwise from startDeg to endDeg (0° = east; SVG y-axis down). */
+export function clockwiseSweepDeg(startDeg: number, endDeg: number) {
+  return ((endDeg - startDeg + 360) % 360) || 360;
+}
+
 function buildPhaseArrows() {
   const trim = nodeHalfAngleDeg() + ARROW_EDGE_GAP_DEG;
   return PHASE_ANGLES.map((start, index) => {
     const end = PHASE_ANGLES[(index + 1) % PHASE_ANGLES.length];
-    const clockwise = end > start;
     return {
       from: start + trim,
       to: end - trim,
-      clockwise,
+      /** Phases always advance clockwise on the orbit, including 180° → -90° wrap. */
+      clockwise: true as const,
     };
   });
 }

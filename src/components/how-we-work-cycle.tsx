@@ -111,12 +111,12 @@ export function HowWeWorkCycle() {
                 </g>
               </svg>
 
-              <div className="pointer-events-none absolute left-1/2 top-1/2 z-10 flex w-[34%] -translate-x-1/2 -translate-y-1/2 flex-col items-center px-1 text-center sm:w-[36%] lg:w-[38%]">
-                <ScalemakerMountainMark className="mb-1.5 h-6 w-10 text-sage sm:mb-2 sm:h-9 sm:w-14 lg:h-10 lg:w-16" />
-                <p className="font-heading text-sm font-bold leading-tight text-forest sm:text-base lg:text-xl">
+              <div className="pointer-events-none absolute left-1/2 top-1/2 z-10 flex w-[30%] -translate-x-1/2 -translate-y-1/2 flex-col items-center px-0.5 text-center min-[400px]:w-[32%] sm:w-[36%] lg:w-[38%]">
+                <ScalemakerMountainMark className="mb-0.5 h-5 w-8 text-sage min-[400px]:mb-1 min-[400px]:h-6 min-[400px]:w-10 sm:mb-2 sm:h-9 sm:w-14 lg:h-10 lg:w-16" />
+                <p className="font-heading text-[11px] font-bold leading-tight text-forest min-[400px]:text-xs sm:text-base lg:text-xl">
                   {HOW_WE_WORK_HUB.title}
                 </p>
-                <p className="mt-0.5 max-w-[8.5rem] font-heading text-[0.65rem] italic leading-tight text-sage sm:mt-1 sm:max-w-[9.5rem] sm:text-xs lg:text-sm">
+                <p className="mt-0.5 max-w-[5.5rem] font-heading text-[9px] italic leading-snug text-sage min-[400px]:max-w-[6.5rem] min-[400px]:text-[10px] sm:mt-1 sm:max-w-[9.5rem] sm:text-xs lg:text-sm">
                   {HOW_WE_WORK_HUB.subtitle}
                 </p>
               </div>
