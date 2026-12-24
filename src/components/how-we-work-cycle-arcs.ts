@@ -28,7 +28,7 @@ export function ringArrowHead(
   cy: number,
   r: number,
   endDeg: number,
-  size = 16
+  size = 15
 ) {
   const tip = polar(cx, cy, r, endDeg);
   const inner = polar(cx, cy, r - size, endDeg - 14);
@@ -36,22 +36,54 @@ export function ringArrowHead(
   return `M ${inner.x.toFixed(2)} ${inner.y.toFixed(2)} L ${tip.x.toFixed(2)} ${tip.y.toFixed(2)} L ${inner2.x.toFixed(2)} ${inner2.y.toFixed(2)} Z`;
 }
 
+export const DESKTOP_CYCLE_VIEWBOX = "0 0 400 400";
 const CX = 200;
 const CY = 200;
-const R = 132;
+/** Ring ~75% of diagram; cards sit just outside this radius. */
+export const DESKTOP_CYCLE_RADIUS = 148;
+const GAP = 38;
+/** Push card centers outward so bodies clear the hub label. */
+const CARD_OUTSET = 54;
 
-/** Four clockwise arcs: Assess (top) → Build → Execute → Support → Assess. */
-export const DESKTOP_CYCLE_ARCS = [
-  { d: clockwiseArc(CX, CY, R, -84, -6), headDeg: -6, stroke: "#0b422c" },
-  { d: clockwiseArc(CX, CY, R, 6, 84), headDeg: 84, stroke: "#4d6b58" },
-  { d: clockwiseArc(CX, CY, R, 96, 174), headDeg: 174, stroke: "#85956f" },
-  { d: clockwiseArc(CX, CY, R, 186, 264), headDeg: 264, stroke: "#6d7f62" },
+function phaseAnchor(deg: number) {
+  const point = polar(CX, CY, DESKTOP_CYCLE_RADIUS + CARD_OUTSET, deg);
+  return {
+    left: `${(point.x / 400) * 100}%`,
+    top: `${(point.y / 400) * 100}%`,
+  };
+}
+
+export const DESKTOP_PHASE_ANCHORS = [
+  phaseAnchor(-90),
+  phaseAnchor(0),
+  phaseAnchor(90),
+  phaseAnchor(180),
 ] as const;
 
-export const DESKTOP_CYCLE_VIEWBOX = "0 0 400 400";
+/** Four clockwise arcs between card quadrants. */
+export const DESKTOP_CYCLE_ARCS = [
+  {
+    d: clockwiseArc(CX, CY, DESKTOP_CYCLE_RADIUS, -90 + GAP, 0 - GAP),
+    headDeg: 0 - GAP,
+    stroke: "#0b422c",
+  },
+  {
+    d: clockwiseArc(CX, CY, DESKTOP_CYCLE_RADIUS, 0 + GAP, 90 - GAP),
+    headDeg: 90 - GAP,
+    stroke: "#3d5c4a",
+  },
+  {
+    d: clockwiseArc(CX, CY, DESKTOP_CYCLE_RADIUS, 90 + GAP, 180 - GAP),
+    headDeg: 180 - GAP,
+    stroke: "#6d7f62",
+  },
+  {
+    d: clockwiseArc(CX, CY, DESKTOP_CYCLE_RADIUS, 180 + GAP, 270 - GAP),
+    headDeg: 270 - GAP,
+    stroke: "#85956f",
+  },
+] as const;
 
-/**
- * Mobile spine (viewBox 0 0 48 100): down, loop at bottom, return toward top.
- */
-export const MOBILE_CYCLE_PATH =
-  "M 32 1 C 6 22, 6 78, 32 99 C 42 100, 46 88, 40 76 C 30 50, 30 50, 40 24 C 46 12, 42 1, 32 1";
+/** Left-side return rail: rounded U from Support up to Assess (viewBox 0 0 56 100). */
+export const MOBILE_RETURN_RAIL_PATH =
+  "M 44 92 C 30 92, 16 82, 10 72 C 6 66, 6 56, 6 44 L 6 18 C 6 8, 15 4, 26 8";
