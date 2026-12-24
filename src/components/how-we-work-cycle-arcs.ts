@@ -9,7 +9,10 @@ export function polar(cx: number, cy: number, r: number, deg: number) {
 
 export const CYCLE_THEME_STROKE = "#4d6b58";
 export const CYCLE_THEME_FILL = "#0b422c";
-export const CYCLE_RING_STROKE_WIDTH = 3.5;
+export const CYCLE_RING_STROKE_WIDTH = 4;
+/** ~15px tip in viewBox units at typical desktop scale. */
+export const DESKTOP_RING_ARROW_LENGTH = 15;
+export const DESKTOP_RING_ARROW_WIDTH = 10;
 
 export const DESKTOP_CYCLE_VIEWBOX = "0 0 560 560";
 const CX = 280;
@@ -41,8 +44,8 @@ export function clockwiseRingArrowPath(
   cy: number,
   r: number,
   deg: number,
-  length = 12,
-  width = 8
+  length = DESKTOP_RING_ARROW_LENGTH,
+  width = DESKTOP_RING_ARROW_WIDTH
 ) {
   const tip = polar(cx, cy, r, deg);
   const tangent = ((deg + 90) * Math.PI) / 180;
@@ -61,4 +64,4 @@ export function clockwiseRingArrowPath(
   return `M ${a.x.toFixed(2)} ${a.y.toFixed(2)} L ${tip.x.toFixed(2)} ${tip.y.toFixed(2)} L ${b.x.toFixed(2)} ${b.y.toFixed(2)} Z`;
 }
 
-export const MOBILE_CHEVRON_DOWN = "M 12 22 L 7 15 L 17 15 Z";
+export const MOBILE_CHEVRON_DOWN = "M 16 30 L 9 22 L 23 22 Z";

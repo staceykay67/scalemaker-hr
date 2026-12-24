@@ -6,7 +6,6 @@ import {
 import {
   clockwiseRingArrowPath,
   CYCLE_RING_STROKE_WIDTH,
-  CYCLE_THEME_FILL,
   CYCLE_THEME_STROKE,
   DESKTOP_ARROW_DEGREES,
   DESKTOP_CYCLE_INNER_RADIUS,
@@ -47,17 +46,17 @@ function PhaseCard({
 function MobileStepConnector() {
   return (
     <div className="flex justify-center py-2 pl-11" aria-hidden>
-      <svg width={24} height={28} viewBox="0 0 24 28" role="presentation">
+      <svg width={32} height={36} viewBox="0 0 32 36" role="presentation">
         <line
-          x1={12}
+          x1={16}
           y1={2}
-          x2={12}
-          y2={20}
+          x2={16}
+          y2={26}
           stroke={CYCLE_THEME_STROKE}
-          strokeWidth={2.5}
+          strokeWidth={3}
           strokeLinecap="round"
         />
-        <path d={MOBILE_CHEVRON_DOWN} fill={CYCLE_THEME_FILL} />
+        <path d={MOBILE_CHEVRON_DOWN} fill={CYCLE_THEME_STROKE} />
       </svg>
     </div>
   );
@@ -81,7 +80,7 @@ export function HowWeWorkCycle() {
         </p>
 
         <div className="mt-12 hidden lg:block">
-          <div className="relative mx-auto w-full max-w-[36rem] px-1 pt-32 pb-6 xl:max-w-[42rem] 2xl:max-w-[44rem]">
+          <div className="relative mx-auto w-full max-w-[36rem] px-1 pt-32 pb-6 xl:max-w-[48rem] 2xl:max-w-[52rem]">
             <div className="relative mx-auto aspect-square w-full">
               <svg
                 viewBox={DESKTOP_CYCLE_VIEWBOX}
@@ -121,7 +120,7 @@ export function HowWeWorkCycle() {
                   return (
                     <li
                       key={phase.title}
-                      className="absolute w-[11.5rem] xl:w-[12rem] 2xl:w-[12.5rem]"
+                      className="absolute w-[11.5rem] xl:w-[15rem] 2xl:w-[16rem]"
                       style={{
                         left: anchor.left,
                         top: anchor.top,
@@ -144,7 +143,7 @@ export function HowWeWorkCycle() {
                   <path
                     key={deg}
                     d={clockwiseRingArrowPath(CX, CY, DESKTOP_CYCLE_RADIUS, deg)}
-                    fill={CYCLE_THEME_FILL}
+                    fill={CYCLE_THEME_STROKE}
                   />
                 ))}
               </svg>
@@ -200,6 +199,20 @@ function MobileReturnBracket() {
           preserveAspectRatio="xMinYMid meet"
           role="presentation"
         >
+          <defs>
+            <marker
+              id="mobile-return-arrowhead"
+              viewBox="0 0 14 14"
+              markerWidth="14"
+              markerHeight="14"
+              refX="13"
+              refY="7"
+              orient="auto"
+              markerUnits="userSpaceOnUse"
+            >
+              <path d="M 0 3 L 13 7 L 0 11 Z" fill={CYCLE_THEME_STROKE} />
+            </marker>
+          </defs>
           <path
             d="M 30 988 A 14 14 0 0 1 14 974 L 14 22 A 14 14 0 0 1 30 8"
             fill="none"
@@ -208,14 +221,8 @@ function MobileReturnBracket() {
             strokeLinecap="round"
             strokeLinejoin="round"
             vectorEffect="non-scaling-stroke"
+            markerEnd="url(#mobile-return-arrowhead)"
           />
-        </svg>
-        <svg
-          className="absolute right-1 top-2 h-5 w-5 overflow-visible"
-          viewBox="0 0 20 16"
-          role="presentation"
-        >
-          <path d="M 6 4 L 16 8 L 6 12 Z" fill={CYCLE_THEME_FILL} />
         </svg>
       </div>
     </div>
