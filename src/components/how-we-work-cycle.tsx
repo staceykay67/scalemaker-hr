@@ -26,7 +26,7 @@ export function HowWeWorkCycle() {
       aria-labelledby="how-we-work-heading"
     >
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
-        <div className="lg:grid lg:grid-cols-2 lg:items-center lg:gap-12 xl:gap-16">
+        <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-10 lg:pt-2 xl:gap-16">
           <div className="max-w-md">
             <h2
               id="how-we-work-heading"
@@ -41,8 +41,8 @@ export function HowWeWorkCycle() {
           </div>
 
           <h3 className="sr-only">Our continuous improvement cycle</h3>
-          <div className="relative mx-auto mt-12 w-full max-w-[20rem] px-2 sm:max-w-md lg:mt-0 lg:max-w-lg lg:px-0 xl:max-w-xl">
-            <div className="relative aspect-square w-full pt-2">
+          <div className="relative mx-auto mt-12 w-full max-w-[19rem] sm:max-w-sm md:max-w-md lg:mt-0 lg:max-w-lg lg:px-0 xl:max-w-xl">
+            <div className="relative aspect-square w-full pb-6 pt-4 sm:pb-4">
               <svg
                 viewBox={DIAGRAM_VIEWBOX}
                 className="absolute inset-0 size-full"
@@ -87,12 +87,12 @@ export function HowWeWorkCycle() {
                 ))}
               </svg>
 
-              <div className="pointer-events-none absolute left-1/2 top-1/2 z-10 flex w-[9.5rem] -translate-x-1/2 -translate-y-1/2 flex-col items-center text-center sm:w-[10.5rem]">
-                <ScalemakerMountainMark className="mb-2 h-8 w-12 text-sage" />
-                <p className="font-heading text-base font-bold text-forest sm:text-lg">
+              <div className="pointer-events-none absolute left-1/2 top-1/2 z-10 flex w-[8.25rem] -translate-x-1/2 -translate-y-1/2 flex-col items-center text-center sm:w-[9.5rem] lg:w-[10.5rem]">
+                <ScalemakerMountainMark className="mb-1.5 h-6 w-10 text-sage sm:mb-2 sm:h-8 sm:w-12" />
+                <p className="font-heading text-sm font-bold leading-tight text-forest sm:text-base lg:text-lg">
                   {HOW_WE_WORK_HUB.title}
                 </p>
-                <p className="mt-1 font-heading text-sm italic text-sage sm:text-base">
+                <p className="mt-0.5 font-heading text-xs italic leading-snug text-sage sm:mt-1 sm:text-sm lg:text-base">
                   {HOW_WE_WORK_HUB.subtitle}
                 </p>
               </div>
@@ -109,10 +109,10 @@ export function HowWeWorkCycle() {
                       className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center"
                       style={{ left: anchor.left, top: anchor.top }}
                     >
-                      <div className="flex size-[5.25rem] flex-col items-center justify-center rounded-full border-2 border-sage/80 bg-white shadow-sm sm:size-24">
+                      <div className="flex size-[4.25rem] items-center justify-center rounded-full border-2 border-sage/80 bg-white shadow-sm sm:size-20 lg:size-[5.25rem] xl:size-24">
                         <PhaseIcon index={index} />
                       </div>
-                      <span className="mt-2 font-heading text-sm font-bold text-forest sm:text-base">
+                      <span className="mt-1.5 hidden font-heading text-xs font-bold text-forest xl:block xl:text-sm 2xl:text-base">
                         {phase.title}
                       </span>
                     </li>
@@ -123,7 +123,7 @@ export function HowWeWorkCycle() {
           </div>
         </div>
 
-        <div className="mt-14 grid gap-8 sm:grid-cols-2 lg:mt-16 xl:grid-cols-4 xl:gap-6">
+        <div className="mt-10 grid gap-8 sm:grid-cols-2 lg:mt-12 xl:grid-cols-4 xl:gap-6">
           {HOW_WE_WORK_PHASES.map((phase) => (
             <div key={phase.title}>
               <h4 className="font-heading text-base font-bold text-forest">

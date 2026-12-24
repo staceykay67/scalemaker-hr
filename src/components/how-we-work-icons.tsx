@@ -1,4 +1,4 @@
-const iconClass = "size-9 text-forest";
+const iconClass = "size-7 text-forest sm:size-8 lg:size-9";
 
 export function ScalemakerMountainMark({ className }: { className?: string }) {
   return (

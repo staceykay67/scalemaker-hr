@@ -15,10 +15,10 @@ export const DIAGRAM_CX = 250;
 export const DIAGRAM_CY = 250;
 
 /** Center of phase node circles on the ring. */
-export const NODE_ORBIT_RADIUS = 142;
+export const NODE_ORBIT_RADIUS = 154;
 /** Arc radius for curved arrows (slightly outside nodes). */
-export const ARROW_ORBIT_RADIUS = 168;
-export const HUB_INNER_RADIUS = 78;
+export const ARROW_ORBIT_RADIUS = 176;
+export const HUB_INNER_RADIUS = 74;
 export const ARROW_STROKE_WIDTH = 4;
 export const NODE_CLEARANCE_DEG = 24;
 
