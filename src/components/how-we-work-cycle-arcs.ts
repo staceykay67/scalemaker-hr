@@ -11,13 +11,13 @@ export const DIAGRAM_VIEWBOX = "0 0 500 500";
 export const DIAGRAM_CX = 250;
 export const DIAGRAM_CY = 250;
 
-/** Center of phase node circles on the ring. */
-export const NODE_ORBIT_RADIUS = 154;
-/** Arc radius for curved arrows (slightly outside nodes). */
-export const ARROW_ORBIT_RADIUS = 176;
-export const HUB_INNER_RADIUS = 74;
+export const NODE_ORBIT_RADIUS = 166;
+/** Slightly outside node centers so arcs hug the ring. */
+export const ARROW_ORBIT_RADIUS = 186;
+export const HUB_INNER_RADIUS = 96;
 export const ARROW_STROKE_WIDTH = 4;
-export const NODE_CLEARANCE_DEG = 24;
+/** Angular gap between large node circles and arrow arcs. */
+export const NODE_CLEARANCE_DEG = 32;
 
 export const PHASE_ANGLES = [-90, 0, 90, 180] as const;
 
@@ -31,7 +31,6 @@ export function phaseAnchorPercent(deg: number) {
 
 export const PHASE_ANCHORS = PHASE_ANGLES.map((deg) => phaseAnchorPercent(deg));
 
-/** Clockwise arc from startDeg to endDeg. */
 export function clockwiseArcPath(
   cx: number,
   cy: number,
@@ -46,14 +45,13 @@ export function clockwiseArcPath(
   return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
 }
 
-/** Filled arrowhead tangent to arc, pointing clockwise. */
 export function arcArrowheadPath(
   cx: number,
   cy: number,
   r: number,
   endDeg: number,
-  length = 14,
-  width = 9
+  length = 16,
+  width = 10
 ) {
   const tip = polar(cx, cy, r, endDeg);
   const tangent = ((endDeg + 90) * Math.PI) / 180;
@@ -74,7 +72,6 @@ export function arcArrowheadPath(
 
 const gap = NODE_CLEARANCE_DEG;
 
-/** Curved arrows between phase nodes (clockwise). */
 export const PHASE_ARROWS = [
   { from: -90 + gap, to: 0 - gap },
   { from: 0 + gap, to: 90 - gap },
