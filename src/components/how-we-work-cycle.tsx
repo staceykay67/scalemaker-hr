@@ -4,18 +4,24 @@ import {
   HOW_WE_WORK_PHASES,
 } from "@/lib/marketing-copy";
 import {
-  DESKTOP_CYCLE_ARCS,
+  clockwiseRingArrowPath,
+  CYCLE_RING_STROKE_WIDTH,
+  CYCLE_THEME_FILL,
+  CYCLE_THEME_STROKE,
+  DESKTOP_ARROW_DEGREES,
+  DESKTOP_CYCLE_INNER_RADIUS,
   DESKTOP_CYCLE_RADIUS,
   DESKTOP_CYCLE_VIEWBOX,
   DESKTOP_PHASE_ANCHORS,
-  MOBILE_RETURN_RAIL_PATH,
-  ringArrowHead,
+  MOBILE_CHEVRON_DOWN,
 } from "@/components/how-we-work-cycle-arcs";
 
 const CENTER_LABEL = "Continuous improvement";
+const CX = 280;
+const CY = 280;
 
 const CARD_SHADOW =
-  "border border-border/90 shadow-[0_8px_24px_rgba(11,66,44,0.1)]";
+  "border border-border/90 bg-white shadow-[0_8px_24px_rgba(11,66,44,0.08)]";
 
 function PhaseCard({
   title,
@@ -27,9 +33,7 @@ function PhaseCard({
   className?: string;
 }) {
   return (
-    <article
-      className={`rounded-xl bg-white p-5 ${CARD_SHADOW} ${className ?? ""}`}
-    >
+    <article className={`rounded-xl p-5 ${CARD_SHADOW} ${className ?? ""}`}>
       <h3 className="font-heading text-lg font-semibold leading-snug text-forest">
         {title}
       </h3>
@@ -40,24 +44,20 @@ function PhaseCard({
   );
 }
 
-function MobileStepArrow() {
+function MobileStepConnector() {
   return (
-    <div className="flex justify-center py-1.5 pl-11">
-      <svg
-        width={56}
-        height={48}
-        viewBox="0 0 56 48"
-        aria-hidden
-        role="presentation"
-      >
-        <path
-          d="M 28 2 C 40 12, 40 32, 28 42"
-          fill="none"
-          stroke="#4d6b58"
-          strokeWidth={4}
+    <div className="flex justify-center py-2 pl-11" aria-hidden>
+      <svg width={24} height={28} viewBox="0 0 24 28" role="presentation">
+        <line
+          x1={12}
+          y1={2}
+          x2={12}
+          y2={20}
+          stroke={CYCLE_THEME_STROKE}
+          strokeWidth={2.5}
           strokeLinecap="round"
         />
-        <path d="M 20 35 L 28 44 L 20 44 Z" fill="#0b422c" />
+        <path d={MOBILE_CHEVRON_DOWN} fill={CYCLE_THEME_FILL} />
       </svg>
     </div>
   );
@@ -76,78 +76,86 @@ export function HowWeWorkCycle() {
         >
           How we work
         </h2>
-        <p className="mt-4 max-w-3xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+        <p className="mb-0 mt-4 max-w-3xl text-sm leading-relaxed text-muted-foreground sm:text-base">
           {HOW_WE_WORK_INTRO}
         </p>
 
-        <div className="mt-20 hidden overflow-visible px-4 sm:mt-28 sm:px-8 lg:block xl:px-2">
-          <div className="relative mx-auto aspect-square w-full max-w-[28rem] xl:max-w-[32rem]">
-            <svg
-              viewBox={DESKTOP_CYCLE_VIEWBOX}
-              overflow="visible"
-              className="pointer-events-none absolute inset-0 z-0 size-full"
-              aria-hidden
-              role="presentation"
-            >
-              <circle
-                cx={200}
-                cy={200}
-                r={DESKTOP_CYCLE_RADIUS}
-                fill="none"
-                stroke="#c5d0c0"
-                strokeWidth={1}
-              />
-              {DESKTOP_CYCLE_ARCS.map((arc) => (
-                <path
-                  key={arc.d}
-                  d={arc.d}
+        <div className="mt-12 hidden lg:block">
+          <div className="relative mx-auto w-full max-w-[36rem] px-1 pt-32 pb-6 xl:max-w-[42rem] 2xl:max-w-[44rem]">
+            <div className="relative mx-auto aspect-square w-full">
+              <svg
+                viewBox={DESKTOP_CYCLE_VIEWBOX}
+                className="pointer-events-none absolute inset-0 z-0 size-full"
+                aria-hidden
+                role="presentation"
+              >
+                <circle
+                  cx={CX}
+                  cy={CY}
+                  r={DESKTOP_CYCLE_INNER_RADIUS}
                   fill="none"
-                  stroke={arc.stroke}
-                  strokeWidth={12}
+                  stroke="#d5ded8"
+                  strokeWidth={1}
+                />
+                <circle
+                  cx={CX}
+                  cy={CY}
+                  r={DESKTOP_CYCLE_RADIUS}
+                  fill="none"
+                  stroke={CYCLE_THEME_STROKE}
+                  strokeWidth={CYCLE_RING_STROKE_WIDTH}
                   strokeLinecap="round"
                 />
-              ))}
-              {DESKTOP_CYCLE_ARCS.map((arc) => (
-                <path
-                  key={`head-${arc.headDeg}`}
-                  d={ringArrowHead(200, 200, DESKTOP_CYCLE_RADIUS, arc.headDeg)}
-                  fill={arc.stroke}
-                />
-              ))}
-            </svg>
+              </svg>
 
-            <p className="pointer-events-none absolute left-1/2 top-1/2 z-10 max-w-[10.5rem] -translate-x-1/2 -translate-y-1/2 text-center font-heading text-xl font-semibold leading-snug text-forest">
-              {CENTER_LABEL}
-            </p>
+              <p className="pointer-events-none absolute left-1/2 top-1/2 z-10 max-w-[10rem] -translate-x-1/2 -translate-y-1/2 text-center font-heading text-lg font-semibold leading-snug text-forest xl:max-w-[11rem] xl:text-xl">
+                {CENTER_LABEL}
+              </p>
 
-            <ol
-              className="absolute inset-0 z-20 m-0 list-none p-0"
-              aria-label="How we work process cycle"
-            >
-              {HOW_WE_WORK_PHASES.map((phase, index) => {
-                const anchor = DESKTOP_PHASE_ANCHORS[index];
-                return (
-                  <li
-                    key={phase.title}
-                    className="absolute w-[15rem] xl:w-[17.5rem]"
-                    style={{
-                      left: anchor.left,
-                      top: anchor.top,
-                      transform: "translate(-50%, -50%)",
-                    }}
-                  >
-                    <PhaseCard title={phase.title} body={phase.body} />
-                  </li>
-                );
-              })}
-            </ol>
+              <ol
+                className="absolute inset-0 z-20 m-0 list-none p-0"
+                aria-label="How we work process cycle"
+              >
+                {HOW_WE_WORK_PHASES.map((phase, index) => {
+                  const anchor = DESKTOP_PHASE_ANCHORS[index];
+                  return (
+                    <li
+                      key={phase.title}
+                      className="absolute w-[11.5rem] xl:w-[12rem] 2xl:w-[12.5rem]"
+                      style={{
+                        left: anchor.left,
+                        top: anchor.top,
+                        transform: "translate(-50%, -50%)",
+                      }}
+                    >
+                      <PhaseCard title={phase.title} body={phase.body} />
+                    </li>
+                  );
+                })}
+              </ol>
+
+              <svg
+                viewBox={DESKTOP_CYCLE_VIEWBOX}
+                className="pointer-events-none absolute inset-0 z-[30] size-full"
+                aria-hidden
+                role="presentation"
+              >
+                {DESKTOP_ARROW_DEGREES.map((deg) => (
+                  <path
+                    key={deg}
+                    d={clockwiseRingArrowPath(CX, CY, DESKTOP_CYCLE_RADIUS, deg)}
+                    fill={CYCLE_THEME_FILL}
+                  />
+                ))}
+              </svg>
+            </div>
 
             <p className="sr-only">{HOW_WE_WORK_CYCLE_BACK}</p>
           </div>
         </div>
 
         <div className="relative mt-10 min-w-0 lg:hidden">
-          <MobileReturnRail />
+          <MobileReturnBracket />
 
           <ol
             className="relative z-10 m-0 flex list-none flex-col p-0 pl-11"
@@ -161,8 +169,8 @@ export function HowWeWorkCycle() {
               ];
               if (index < HOW_WE_WORK_PHASES.length - 1) {
                 items.push(
-                  <li key={`arrow-${phase.title}`} aria-hidden className="list-none">
-                    <MobileStepArrow />
+                  <li key={`step-${phase.title}`} className="list-none">
+                    <MobileStepConnector />
                   </li>
                 );
               }
@@ -179,34 +187,37 @@ export function HowWeWorkCycle() {
   );
 }
 
-function MobileReturnRail() {
+function MobileReturnBracket() {
   return (
     <div
-      className="pointer-events-none absolute bottom-20 left-0 top-4 z-0 w-12 max-lg:block lg:hidden"
+      className="pointer-events-none absolute bottom-14 left-0 top-3 z-0 w-10 max-lg:block lg:hidden"
       aria-hidden
     >
-      <svg
-        className="h-full w-full overflow-visible"
-        viewBox="0 0 56 100"
-        preserveAspectRatio="none"
-        role="presentation"
-      >
-        <path
-          d={MOBILE_RETURN_RAIL_PATH}
-          fill="none"
-          stroke="#4d6b58"
-          strokeWidth={5.5}
-          strokeLinejoin="round"
-          strokeLinecap="round"
-        />
-      </svg>
-      <svg
-        className="absolute left-1 top-0 h-9 w-9 overflow-visible"
-        viewBox="0 0 36 36"
-        role="presentation"
-      >
-        <path d="M 18 30 L 8 8 L 28 12 Z" fill="#0b422c" />
-      </svg>
+      <div className="relative h-full w-full">
+        <svg
+          className="block h-full w-full overflow-visible"
+          viewBox="0 0 40 1000"
+          preserveAspectRatio="xMinYMid meet"
+          role="presentation"
+        >
+          <path
+            d="M 30 988 A 14 14 0 0 1 14 974 L 14 22 A 14 14 0 0 1 30 8"
+            fill="none"
+            stroke={CYCLE_THEME_STROKE}
+            strokeWidth={3}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+        <svg
+          className="absolute right-1 top-2 h-5 w-5 overflow-visible"
+          viewBox="0 0 20 16"
+          role="presentation"
+        >
+          <path d="M 6 4 L 16 8 L 6 12 Z" fill={CYCLE_THEME_FILL} />
+        </svg>
+      </div>
     </div>
   );
 }
