@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 function FeatureBlock({ feature }: { feature: HrisFeature }) {
   return (
     <article className="grid gap-6 lg:grid-cols-2 lg:items-center">
-      <div>
+      <div className="min-w-0">
         <h3 className="font-heading text-xl font-semibold text-forest">{feature.title}</h3>
         <p className="mt-3 text-base leading-relaxed text-muted-foreground">{feature.body}</p>
       </div>
@@ -49,13 +49,13 @@ export function HrisContent() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
       <div className="grid gap-10 lg:grid-cols-2 lg:items-center">
-        <div className="max-w-3xl">
+        <div className="min-w-0 max-w-3xl">
           <p className="text-sm font-medium text-sage">{hrisHero.eyebrow}</p>
           <h1 className="mt-2 font-heading text-3xl font-bold text-forest sm:text-4xl">
             {hrisHero.headline}
           </h1>
           <p className="mt-4 text-base leading-relaxed text-muted-foreground">{hrisHero.subhead}</p>
-          <div className="mt-6 flex flex-col items-start gap-3 sm:flex-row">
+          <div className="mt-6 flex max-w-full flex-col flex-wrap gap-3 sm:flex-row">
             <Link
               href="/hris/demo"
               className={cn(buttonVariants(), "inline-flex h-11 px-5 font-semibold")}
@@ -77,6 +77,7 @@ export function HrisContent() {
           src="/images/hris/01-admin-dashboard-full.png"
           alt="Scalemaker HRis admin dashboard"
           priority
+          className="w-full"
         />
       </div>
 

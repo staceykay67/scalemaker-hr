@@ -45,7 +45,7 @@ export default function HomePage() {
     <div>
       <section className="bg-forest text-white">
         <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 sm:py-20 lg:grid-cols-2 lg:items-center">
-          <div>
+          <div className="min-w-0">
             <h1 className="font-heading text-3xl font-bold leading-tight sm:text-5xl">
               {HOMEPAGE_HERO.headline}
             </h1>
@@ -80,7 +80,7 @@ export default function HomePage() {
             src="/images/hris/01-admin-dashboard-full.png"
             alt="Scalemaker HRis admin dashboard"
             priority
-            className="text-white/80 [&_figcaption]:text-white/70"
+            className="w-full min-w-0 text-white/80 [&_figcaption]:text-white/70"
           />
         </div>
       </section>

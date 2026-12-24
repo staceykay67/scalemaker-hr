@@ -15,7 +15,7 @@ export function BrowserScreenshot({
   priority?: boolean;
 }) {
   return (
-    <figure className={cn("space-y-3", className)}>
+    <figure className={cn("min-w-0 max-w-full space-y-3", className)}>
       <div className="overflow-hidden rounded-xl border bg-white shadow-md ring-1 ring-black/5">
         <div
           className="flex items-center gap-1.5 border-b bg-muted/60 px-3 py-2"
