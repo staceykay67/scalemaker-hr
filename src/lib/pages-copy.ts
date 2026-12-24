@@ -87,6 +87,11 @@ export const faqItems: FaqItem[] = [
   },
 ];
 
+export const servicesHrProfessionalPrompt = {
+  heading: "Considering hiring an HR professional?",
+  body: "Whether you need fractional HR leadership, support while recruiting, or experienced guidance for your existing HR team, we can help you establish the right level of HR support for your business.",
+};
+
 export const servicesWhoWeHelp = {
   heading: "Who we help",
   body: "Built for businesses that are ready for what comes next.",

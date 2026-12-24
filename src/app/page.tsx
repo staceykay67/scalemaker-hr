@@ -11,6 +11,7 @@ import {
   SAMPLE_OVERALL_PERCENT,
   SCORE_BAND_LEGEND,
 } from "@/lib/assessment-sample-preview";
+import { CtaBand } from "@/components/cta-band";
 import { CATEGORIES } from "@/lib/assessment-data";
 import { SITE_ORIGIN } from "@/lib/site-sitemap";
 import {
@@ -49,31 +50,35 @@ export default function HomePage() {
             <h1 className="font-heading text-3xl font-bold leading-tight sm:text-5xl">
               {HOMEPAGE_HERO.headline}
             </h1>
-            <p className="mt-4 text-base leading-relaxed text-white/85 sm:text-lg">
-              {HOMEPAGE_HERO.subhead}
-            </p>
-            <p className="mt-4 text-sm leading-relaxed text-sage sm:text-base">
-              {HOMEPAGE_HERO.trustLine}
-            </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              <Link
-                href="/assessment"
-                className={cn(
-                  buttonVariants(),
-                  "h-12 border-white bg-white px-6 font-semibold text-forest hover:bg-white/90"
-                )}
-              >
-                {HOMEPAGE_HERO.primaryCta}
-              </Link>
-              <Link
-                href="/hris/demo"
-                className={cn(
-                  buttonVariants({ variant: "outline" }),
-                  "h-12 border-white/40 bg-transparent px-6 font-semibold text-white hover:bg-white/10 hover:text-white"
-                )}
-              >
-                {HOMEPAGE_HERO.secondaryCta}
-              </Link>
+            <div className="mt-4 space-y-4 text-base leading-relaxed text-white/85 sm:text-lg">
+              {HOMEPAGE_HERO.supportingLines.map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+            </div>
+            <div className="mt-8 flex flex-col gap-3">
+              <p className="text-sm leading-relaxed text-sage sm:text-base">
+                {HOMEPAGE_HERO.assessmentDiscoverLine}
+              </p>
+              <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                <Link
+                  href="/assessment"
+                  className={cn(
+                    buttonVariants(),
+                    "h-12 border-white bg-white px-6 font-semibold text-forest hover:bg-white/90"
+                  )}
+                >
+                  {HOMEPAGE_HERO.primaryCta}
+                </Link>
+                <Link
+                  href="/hris/demo"
+                  className={cn(
+                    buttonVariants({ variant: "outline" }),
+                    "h-12 border-white/40 bg-transparent px-6 font-semibold text-white hover:bg-white/10 hover:text-white"
+                  )}
+                >
+                  {HOMEPAGE_HERO.secondaryCta}
+                </Link>
+              </div>
             </div>
           </div>
           <BrowserScreenshot
@@ -101,9 +106,12 @@ export default function HomePage() {
         </p>
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {GROWTH_CHALLENGES.cards.map((item) => (
-            <Card key={item.title}>
-              <CardHeader>
-                <CardTitle className="text-base">{item.title}</CardTitle>
+            <Card key={item.question}>
+              <CardHeader className="space-y-2">
+                <CardTitle className="text-base leading-snug">{item.question}</CardTitle>
+                <p className="text-xs font-semibold uppercase tracking-wide text-sage">
+                  {item.category}
+                </p>
               </CardHeader>
               <CardContent className="text-sm leading-relaxed text-muted-foreground">
                 {item.body}
@@ -111,6 +119,12 @@ export default function HomePage() {
             </Card>
           ))}
         </div>
+        <CtaBand
+          embedded
+          title={GROWTH_CHALLENGES.transition.title}
+          body={GROWTH_CHALLENGES.transition.body}
+          label={GROWTH_CHALLENGES.transition.cta}
+        />
       </section>
 
       <section className="border-y bg-white">
