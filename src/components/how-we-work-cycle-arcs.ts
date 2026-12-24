@@ -7,9 +7,6 @@ export function polar(cx: number, cy: number, r: number, deg: number) {
   };
 }
 
-export const CYCLE_FOREST = "#0b422c";
-export const CYCLE_ARROW_STROKE = "#4d6b58";
-
 export const DIAGRAM_VIEWBOX = "0 0 500 500";
 export const DIAGRAM_CX = 250;
 export const DIAGRAM_CY = 250;
