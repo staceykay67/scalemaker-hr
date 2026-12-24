@@ -3,8 +3,10 @@ import { EVIDENCE_LABELS_FOOTNOTE, EVIDENCE_SELF_REPORTED_LABEL } from "@/lib/ev
 import { bookingTimezone } from "@/lib/google-calendar-config";
 import { resultCopy, type AssessmentScores } from "@/lib/scoring";
 
+import { BRAND_TAGLINE } from "@/lib/marketing-copy";
+
 export const PLAN_OUTLINE_TITLE = "90-Day Project Plan Outline";
-export const PLAN_OUTLINE_TAGLINE = "Building better organizations for what comes next.";
+export const PLAN_OUTLINE_TAGLINE = BRAND_TAGLINE;
 export const PLAN_OUTLINE_INTRO_HEADING = "A first look at your 90-day plan";
 export const PLAN_OUTLINE_FOCUS_HEADING = "Your focus areas";
 export const PLAN_OUTLINE_COVER_HEADING = "What the full plan would cover";
@@ -69,7 +71,7 @@ export const AREA_MILESTONES: Record<
 
 export const OUTLINE_PHASES = [
   {
-    name: "Stabilize" as const,
+    name: "Confirm and stabilize" as const,
     days: "Days 1 to 30",
     description: "See where you stand and fix the biggest gaps.",
     fill: "#D4E3DC",

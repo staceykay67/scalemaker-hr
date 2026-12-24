@@ -102,7 +102,7 @@ describe("prospect results email", () => {
         "If you want the full 90-day HR project plan for Growth and Workforce Readiness and HR Foundation and Compliance, with detailed step-by-step instructions for implementing it, plus a 60-minute walkthrough call, the fee is $249.",
         "",
         PLAN_INCLUDED_HEADING,
-        "- 13-week project map: A week-by-week timeline, laid out like a Gantt chart, showing when each task starts and finishes across the Stabilize, Build and Embed phases.",
+        "- 13-week project map: A week-by-week timeline, laid out like a Gantt chart, showing when each task starts and finishes across the Confirm and stabilize, Build and Embed phases.",
         "- Step-by-step task instructions: Every task is broken into plain-language steps your team can follow without guesswork.",
         "- Task owners: Each task is assigned to a real role in your company, such as your Operations Manager or office lead.",
         "- Time estimates: Roughly how many hours each task takes, so you can plan around the work you already have.",

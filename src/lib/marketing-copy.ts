@@ -2,10 +2,14 @@ import { GRADUATE_LINE } from "@/lib/hris-copy";
 
 export const BRAND_TAGLINE = "Building better organizations for what comes next.";
 
+export const POSITIONING_LINE =
+  "We help growing businesses build the people, leadership and systems they need to scale successfully.";
+
+export const ABOUT_MISSION_LINE = "Business growth through simplified HR.";
+
 export const HOMEPAGE_HERO = {
   headline: "Your business has grown. Has your HR kept up?",
-  subhead:
-    "We help growing businesses build the people, leadership, and systems they need to scale successfully. Experienced HR leadership, practical implementation, and Scalemaker HRis technology, working together when you need them.",
+  subhead: `${POSITIONING_LINE} Experienced HR leadership, practical implementation, and Scalemaker HRis technology, working together when you need them.`,
   trustLine:
     "Strategic HR leadership. Practical solutions. Technology built for growing businesses.",
   primaryCta: "Take the Complimentary HR Assessment",
@@ -88,23 +92,23 @@ export const ASSESSMENT_SPOTLIGHT = {
 export const HOW_WE_WORK_STEPS = [
   {
     step: "1",
-    title: "Assess",
-    body: "Start with the Complimentary HR Assessment to see strengths and constraints across six areas.",
+    title: "Complimentary assessment",
+    body: "Our complimentary assessment helps identify where you're struggling.",
   },
   {
     step: "2",
-    title: "Build the Roadmap",
-    body: "Receive a 90-day improvement plan. If you sign a statement of work within 30 days, assessment work can credit toward a Comprehensive HR Audit.",
+    title: "Focused conversation",
+    body: "A focused conversation clarifies your priorities.",
   },
   {
     step: "3",
-    title: "Diagnose",
-    body: "When you need depth, a Comprehensive HR Audit reviews documents, practices, and priorities in detail.",
+    title: "90-day project plan",
+    body: "A 90-day project plan maps the path forward.",
   },
   {
     step: "4",
-    title: "Execute",
-    body: "We implement practical improvements and sustainable HR systems alongside your team.",
+    title: "Comprehensive HR Audit",
+    body: "When greater depth is needed, our comprehensive HR Audit provides a more detailed evaluation.",
   },
   {
     step: "5",
