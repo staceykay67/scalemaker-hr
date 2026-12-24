@@ -12,6 +12,7 @@ import {
   SCORE_BAND_LEGEND,
 } from "@/lib/assessment-sample-preview";
 import { CtaBand } from "@/components/cta-band";
+import { HowWeWorkCycle } from "@/components/how-we-work-cycle";
 import { CATEGORIES } from "@/lib/assessment-data";
 import { SITE_ORIGIN } from "@/lib/site-sitemap";
 import {
@@ -22,7 +23,6 @@ import {
   FINAL_CONVERSION,
   GROWTH_CHALLENGES,
   HOMEPAGE_HERO,
-  HOW_WE_WORK_STEPS,
   HRIS_SHOWCASE,
 } from "@/lib/marketing-copy";
 import { cn } from "@/lib/utils";
@@ -219,31 +219,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="border-y bg-secondary/40">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-          <h2 className="font-heading text-2xl font-bold text-forest sm:text-3xl">
-            How we work
-          </h2>
-          <p className="mt-4 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-            You can start at any step. Not every business needs every service.
-          </p>
-          <ol className="mt-10 flex flex-col gap-6 lg:flex-row lg:gap-4">
-            {HOW_WE_WORK_STEPS.map((item) => (
-              <li key={item.step} className="flex-1 rounded-xl border bg-white p-5">
-                <p className="text-xs font-semibold uppercase tracking-wide text-sage">
-                  Step {item.step}
-                </p>
-                <h3 className="mt-2 font-heading text-lg font-semibold text-forest">
-                  {item.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  {item.body}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
+      <HowWeWorkCycle />
 
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
         <h2 className="max-w-3xl font-heading text-2xl font-bold text-forest sm:text-3xl">

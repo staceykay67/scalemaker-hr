@@ -104,31 +104,28 @@ export const ASSESSMENT_SPOTLIGHT = {
   illustrativeLabel: "Illustrative example",
 };
 
-export const HOW_WE_WORK_STEPS = [
+export const HOW_WE_WORK_INTRO =
+  "An ongoing cycle, not a one-time project. As your business grows, we come back to assess again.";
+
+export const HOW_WE_WORK_CYCLE_BACK =
+  "Then we return to Assess and diagnose";
+
+export const HOW_WE_WORK_PHASES = [
   {
-    step: "1",
-    title: "Complimentary assessment",
-    body: "Our complimentary assessment helps identify where you're struggling.",
+    title: "Assess and diagnose",
+    body: "Figure out what's working and what's wrong or missing. Start with our Complimentary assessment or a Comprehensive HR Audit.",
   },
   {
-    step: "2",
-    title: "Focused conversation",
-    body: "A focused conversation clarifies your priorities.",
+    title: "Build a plan",
+    body: "A roadmap to improve, such as a 90-day project plan or training your leaders to coach.",
   },
   {
-    step: "3",
-    title: "90-day project plan",
-    body: "A 90-day project plan maps the path forward.",
+    title: "Execute",
+    body: "Put the plan into action. Your team can run it, or we can do it for you with fractional support.",
   },
   {
-    step: "4",
-    title: "Comprehensive HR Audit",
-    body: "When greater depth is needed, our comprehensive HR Audit provides a more detailed evaluation.",
-  },
-  {
-    step: "5",
-    title: "Support Growth",
-    body: "Ongoing fractional HR leadership, Scalemaker HRis, or project support as your business evolves.",
+    title: "Support growth",
+    body: "Ongoing consulting and fractional HR work as your business evolves.",
   },
 ] as const;
 
