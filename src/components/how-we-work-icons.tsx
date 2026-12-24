@@ -3,14 +3,10 @@ import {
   ChartNoAxesColumnIncreasing,
   ClipboardList,
   Search,
+  TrendingUp,
 } from "lucide-react";
 
-const PHASE_LUCIDE = [
-  Search,
-  ClipboardList,
-  Boxes,
-  ChartNoAxesColumnIncreasing,
-] as const;
+const PHASE_LUCIDE = [Search, ClipboardList, Boxes] as const;
 
 export function ScalemakerMountainMark({ className }: { className?: string }) {
   return (
@@ -28,6 +24,23 @@ export function ScalemakerMountainMark({ className }: { className?: string }) {
   );
 }
 
+function EvolveIcon({ className }: { className?: string }) {
+  return (
+    <span className={`relative inline-flex shrink-0 ${className ?? ""}`}>
+      <ChartNoAxesColumnIncreasing
+        className="size-full text-forest"
+        strokeWidth={2.25}
+        aria-hidden
+      />
+      <TrendingUp
+        className="absolute -right-1 -top-1 size-[45%] text-forest"
+        strokeWidth={2.5}
+        aria-hidden
+      />
+    </span>
+  );
+}
+
 export function PhaseIcon({
   index,
   className,
@@ -35,6 +48,9 @@ export function PhaseIcon({
   index: number;
   className?: string;
 }) {
+  if (index === 3) {
+    return <EvolveIcon className={className ?? "size-10 sm:size-11 xl:size-12"} />;
+  }
   const Icon = PHASE_LUCIDE[index] ?? Search;
   return (
     <Icon

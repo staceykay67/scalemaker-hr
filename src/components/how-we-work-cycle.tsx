@@ -4,7 +4,6 @@ import {
   HOW_WE_WORK_TAGLINE,
 } from "@/lib/marketing-copy";
 import {
-  ARROW_ORBIT_RADIUS,
   ARROW_STROKE_WIDTH,
   arcArrowheadPath,
   clockwiseArcPath,
@@ -12,6 +11,7 @@ import {
   DIAGRAM_CY,
   DIAGRAM_VIEWBOX,
   HUB_INNER_RADIUS,
+  NODE_ORBIT_RADIUS,
   PHASE_ANCHORS,
   PHASE_ARROWS,
 } from "@/components/how-we-work-cycle-arcs";
@@ -25,12 +25,12 @@ function PhaseNode({
   index: number;
 }) {
   return (
-    <div className="flex size-24 flex-col items-center justify-center gap-1 rounded-full border-2 border-sage bg-card px-1.5 py-2 text-center shadow-sm min-[400px]:size-[7.25rem] sm:size-32 lg:size-[8.25rem] xl:size-36">
+    <div className="flex size-[5.5rem] flex-col items-center justify-center gap-1 rounded-full border-2 border-sage bg-card px-1.5 py-2 text-center shadow-sm min-[400px]:size-[7.25rem] sm:size-32 lg:size-[8.25rem] xl:size-36">
       <PhaseIcon
         index={index}
-        className="size-8 shrink-0 text-forest min-[400px]:size-10 sm:size-11 xl:size-12"
+        className="size-9 shrink-0 text-forest min-[400px]:size-10 sm:size-11 xl:size-12"
       />
-      <span className="font-heading text-[0.6rem] font-bold leading-tight text-forest min-[400px]:text-[0.65rem] sm:text-xs xl:text-sm">
+      <span className="font-heading text-[11px] font-semibold leading-tight text-forest min-[400px]:text-xs lg:text-base">
         {title}
       </span>
     </div>
@@ -60,7 +60,7 @@ export function HowWeWorkCycle() {
 
           <h3 className="sr-only">Our continuous improvement cycle</h3>
           <div className="relative mt-10 w-full lg:mt-0">
-            <div className="relative mx-auto aspect-square w-full max-w-[min(100%,22rem)] min-[400px]:max-w-[24rem] lg:max-w-none">
+            <div className="relative mx-auto aspect-square w-full max-w-[min(calc(100vw-2.5rem),20rem)] min-[400px]:max-w-[24rem] lg:max-w-none">
               <svg
                 viewBox={DIAGRAM_VIEWBOX}
                 className="absolute inset-0 size-full"
@@ -83,9 +83,10 @@ export function HowWeWorkCycle() {
                       d={clockwiseArcPath(
                         DIAGRAM_CX,
                         DIAGRAM_CY,
-                        ARROW_ORBIT_RADIUS,
+                        NODE_ORBIT_RADIUS,
                         arrow.from,
-                        arrow.to
+                        arrow.to,
+                        arrow.clockwise
                       )}
                       strokeWidth={ARROW_STROKE_WIDTH}
                       strokeLinecap="round"
@@ -99,15 +100,18 @@ export function HowWeWorkCycle() {
                       d={arcArrowheadPath(
                         DIAGRAM_CX,
                         DIAGRAM_CY,
-                        ARROW_ORBIT_RADIUS,
-                        arrow.to
+                        NODE_ORBIT_RADIUS,
+                        arrow.to,
+                        16,
+                        10,
+                        arrow.clockwise
                       )}
                     />
                   ))}
                 </g>
               </svg>
 
-              <div className="pointer-events-none absolute left-1/2 top-1/2 z-10 flex w-[38%] -translate-x-1/2 -translate-y-1/2 flex-col items-center px-1 text-center sm:w-[40%]">
+              <div className="pointer-events-none absolute left-1/2 top-1/2 z-10 flex w-[34%] -translate-x-1/2 -translate-y-1/2 flex-col items-center px-1 text-center sm:w-[36%] lg:w-[38%]">
                 <ScalemakerMountainMark className="mb-1.5 h-6 w-10 text-sage sm:mb-2 sm:h-9 sm:w-14 lg:h-10 lg:w-16" />
                 <p className="font-heading text-sm font-bold leading-tight text-forest sm:text-base lg:text-xl">
                   {HOW_WE_WORK_HUB.title}
