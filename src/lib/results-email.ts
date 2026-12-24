@@ -11,6 +11,7 @@ import {
 } from "@/lib/plan-pricing";
 import {
   OUTLINE_ATTACHMENT_NOTE,
+  OUTLINE_PHASES,
   planOutlineFromScores,
   shouldAttachPlanOutline,
 } from "@/lib/plan-outline";
@@ -65,7 +66,7 @@ export const PLAN_INCLUDED_ITEMS = [
   {
     label: "13-week project map",
     description:
-      "A week-by-week timeline, laid out like a Gantt chart, showing when each task starts and finishes across the Stabilize, Build and Embed phases.",
+      `A week-by-week timeline, laid out like a Gantt chart, showing when each task starts and finishes across the ${OUTLINE_PHASES[0].name}, ${OUTLINE_PHASES[1].name} and ${OUTLINE_PHASES[2].name} phases.`,
   },
   {
     label: "Step-by-step task instructions",

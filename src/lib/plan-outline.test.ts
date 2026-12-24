@@ -99,6 +99,11 @@ describe("plan outline data", () => {
       OUTLINE_PHASES.map((phase) => phase.days),
       ["Days 1 to 30", "Days 31 to 60", "Days 61 to 90"]
     );
+    assert.deepEqual(OUTLINE_PHASES.map((phase) => phase.name), [
+      "Confirm and stabilize",
+      "Build",
+      "Embed",
+    ]);
   });
 
   it("keeps outline copy in plain language without pricing, free, or PEO wording", () => {

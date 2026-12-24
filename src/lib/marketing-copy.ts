@@ -2,12 +2,20 @@ import { GRADUATE_LINE } from "@/lib/hris-copy";
 
 export const BRAND_TAGLINE = "Building better organizations for what comes next.";
 
+export const POSITIONING_LINE =
+  "We help growing businesses build the people, leadership and systems they need to scale successfully.";
+
+export const ABOUT_MISSION_LINE = "Business growth through simplified HR.";
+
 export const HOMEPAGE_HERO = {
   headline: "Your business has grown. Has your HR kept up?",
-  subhead:
-    "We help growing businesses build the people, leadership, and systems they need to scale successfully. Experienced HR leadership, practical implementation, and Scalemaker HRis technology, working together when you need them.",
-  trustLine:
-    "Strategic HR leadership. Practical solutions. Technology built for growing businesses.",
+  supportingLines: [
+    "Hiring challenges, employee issues, inconsistent management practices and disconnected HR systems shouldn't get in the way of growing your business.",
+    POSITIONING_LINE,
+    "Experienced HR leadership, without having to build a full HR department.",
+  ],
+  assessmentDiscoverLine:
+    "Discover what's working, what's holding you back and what to address first.",
   primaryCta: "Take the Complimentary HR Assessment",
   secondaryCta: "Watch the Scalemaker HRis Demo",
 };
@@ -21,33 +29,44 @@ export const CREDIBILITY_STRIP = {
 export const GROWTH_CHALLENGES = {
   heading: "Growth shouldn't create more problems than opportunities.",
   intro:
-    "As businesses grow, informal people practices strain. These challenges map to the six areas in our Complimentary HR Assessment.",
+    "As businesses grow, the way they've always managed people may no longer support where they're going. Do any of these challenges sound familiar?",
   cards: [
     {
-      title: "Foundation and compliance gaps",
-      body: "Policies, records, and basic HR practices have not kept pace with headcount, locations, or regulations.",
+      question: "Are we missing something important?",
+      category: "HR Foundation and Compliance",
+      body: "Are your employment policies, records and practices keeping pace with your business?",
     },
     {
-      title: "Leadership and accountability",
-      body: "Managers lack consistent tools, training, and expectations to lead teams well as the business grows.",
+      question: "Are my managers prepared to lead?",
+      category: "Leadership and Accountability",
+      body: "Do your managers have the skills, tools and clear expectations they need to lead effectively?",
     },
     {
-      title: "Hiring, onboarding, and retention",
-      body: "Recruiting and onboarding vary by manager, which slows growth and makes retention harder to predict.",
+      question: "Why are we struggling to hire and keep good people?",
+      category: "Hiring, Onboarding and Retention",
+      body: "Are recruiting difficulties and employee turnover slowing your business down?",
     },
     {
-      title: "Performance and employee relations",
-      body: "Feedback, documentation, and day-to-day employee issues take more owner time than they should.",
+      question: "Why do employee issues keep ending up on my desk?",
+      category: "Performance and Employee Relations",
+      body: "Are employee concerns and performance problems consuming too much of your time?",
     },
     {
-      title: "HR systems and internal support",
-      body: "Payroll, time, records, and hiring live in different places, so HR work is manual and disconnected.",
+      question: "Why is managing HR so complicated?",
+      category: "HR Systems and Internal Support",
+      body: "Are disconnected systems, spreadsheets and manual processes creating unnecessary work?",
     },
     {
-      title: "Growth and workforce readiness",
-      body: "The organization is scaling, but people infrastructure is not clearly ready for the next stage.",
+      question: "Is my organization really ready to grow?",
+      category: "Growth and Workforce Readiness",
+      body: "Can your current people, leadership and systems support your next stage of growth?",
     },
   ],
+  transition: {
+    title: "How many of these sound familiar?",
+    body: "Our complimentary assessment helps you understand what's working, what's holding you back and where to focus next.",
+    cta: "Take the Complimentary HR Assessment",
+  },
 };
 
 export const CORE_CAPABILITIES = {
@@ -85,31 +104,30 @@ export const ASSESSMENT_SPOTLIGHT = {
   illustrativeLabel: "Illustrative example",
 };
 
-export const HOW_WE_WORK_STEPS = [
+export const HOW_WE_WORK_TAGLINE =
+  "Start where you are. Build what you need. Keep moving forward.";
+
+export const HOW_WE_WORK_HUB = {
+  title: "Your business",
+  subtitle: "Continuous improvement",
+} as const;
+
+export const HOW_WE_WORK_PHASES = [
   {
-    step: "1",
-    title: "Assess",
-    body: "Start with the Complimentary HR Assessment to see strengths and constraints across six areas.",
+    title: "Understand",
+    body: "Figure out what's working and what's wrong or missing. Start with our Complimentary assessment or a Comprehensive HR Audit.",
   },
   {
-    step: "2",
-    title: "Build the Roadmap",
-    body: "Receive a 90-day improvement plan. If you sign a statement of work within 30 days, assessment work can credit toward a Comprehensive HR Audit.",
+    title: "Plan",
+    body: "A roadmap to improve, such as a 90-day project plan or training your leaders to coach.",
   },
   {
-    step: "3",
-    title: "Diagnose",
-    body: "When you need depth, a Comprehensive HR Audit reviews documents, practices, and priorities in detail.",
+    title: "Build",
+    body: "Put the plan into action. Your team can run it, or we can do it for you with fractional support.",
   },
   {
-    step: "4",
-    title: "Execute",
-    body: "We implement practical improvements and sustainable HR systems alongside your team.",
-  },
-  {
-    step: "5",
-    title: "Support Growth",
-    body: "Ongoing fractional HR leadership, Scalemaker HRis, or project support as your business evolves.",
+    title: "Evolve",
+    body: "Ongoing consulting and fractional HR work as your business evolves.",
   },
 ] as const;
 

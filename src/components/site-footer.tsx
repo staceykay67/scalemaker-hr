@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ContactDetails } from "@/components/contact-details";
 import { OrganizationJsonLd } from "@/components/organization-json-ld";
+import { BRAND_TAGLINE } from "@/lib/marketing-copy";
 
 export function SiteFooter() {
   return (
@@ -15,9 +16,7 @@ export function SiteFooter() {
             height={56}
             className="h-10 w-auto"
           />
-          <p className="mt-4 text-sm leading-relaxed text-white/85">
-            Building better organizations for what comes next.
-          </p>
+          <p className="mt-4 text-sm leading-relaxed text-white/85">{BRAND_TAGLINE}</p>
         </div>
         <div className="space-y-2 text-sm text-white/85">
           <p className="font-semibold text-white">Explore</p>

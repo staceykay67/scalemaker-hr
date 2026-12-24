@@ -8,6 +8,7 @@ import {
   servicesDifferentiators,
   servicesEngagementShapes,
   servicesFaqs,
+  servicesHrProfessionalPrompt,
   servicesWhoWeHelp,
 } from "@/lib/pages-copy";
 import { cn } from "@/lib/utils";
@@ -89,6 +90,12 @@ export default function ServicesPage() {
         <p className="mt-4 max-w-3xl text-sm leading-relaxed text-muted-foreground sm:text-base">
           Practical HR help scoped to what your business needs now. We start with the biggest issues
           first and build only what you need next.
+        </p>
+        <h3 className="mt-8 font-heading text-lg font-semibold text-forest sm:text-xl">
+          {servicesHrProfessionalPrompt.heading}
+        </h3>
+        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+          {servicesHrProfessionalPrompt.body}
         </p>
         <div className="mt-6 space-y-3 text-sm leading-relaxed text-muted-foreground">
           <ul className="list-disc space-y-2 pl-5">

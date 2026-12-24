@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import { CtaBand } from "@/components/cta-band";
 import { ABOUT_HRIS_PARAGRAPH, ABOUT_LOCATION, GRADUATE_LINE } from "@/lib/hris-copy";
+import {
+  ABOUT_MISSION_LINE,
+  BRAND_TAGLINE,
+  POSITIONING_LINE,
+} from "@/lib/marketing-copy";
 import { CREDENTIALS_LINE } from "@/lib/site-contact";
 
 export const metadata: Metadata = {
@@ -14,6 +19,7 @@ export default function AboutPage() {
     <>
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
         <p className="text-sm font-medium text-sage">About Scalemaker HR</p>
+        <p className="mt-1 text-sm font-medium text-sage">{ABOUT_MISSION_LINE}</p>
         <h1 className="mt-2 max-w-3xl font-heading text-3xl font-bold text-forest sm:text-4xl">
           Experienced HR leadership. Built for growing businesses.
         </h1>
@@ -40,9 +46,7 @@ export default function AboutPage() {
           </p>
           <p>{ABOUT_HRIS_PARAGRAPH}</p>
           <p>
-            At Scalemaker HR, we help growing businesses build the people,
-            processes, technology, and leadership practices they need to scale
-            successfully. Our goal isn&apos;t to create dependence on outside
+            {POSITIONING_LINE} Our goal isn&apos;t to create dependence on outside
             consultants. We want to leave your organization stronger, your
             managers more capable, your systems more connected, and your
             business prepared for what comes next.
@@ -122,7 +126,7 @@ export default function AboutPage() {
         </section>
 
         <p className="mt-12 max-w-3xl font-heading text-2xl font-bold text-forest sm:text-3xl">
-          Building better organizations for what comes next.
+          {BRAND_TAGLINE}
         </p>
         <p className="mt-4 max-w-3xl font-heading text-lg font-medium text-forest">
           {GRADUATE_LINE}
