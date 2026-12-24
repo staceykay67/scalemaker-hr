@@ -7,48 +7,59 @@ export function polar(cx: number, cy: number, r: number, deg: number) {
   };
 }
 
-export const CYCLE_THEME_STROKE = "#4d6b58";
-export const CYCLE_THEME_FILL = "#0b422c";
-export const CYCLE_RING_STROKE_WIDTH = 4;
-/** ~15px tip in viewBox units at typical desktop scale. */
-export const DESKTOP_RING_ARROW_LENGTH = 15;
-export const DESKTOP_RING_ARROW_WIDTH = 10;
+export const CYCLE_FOREST = "#0b422c";
+export const CYCLE_ARROW_STROKE = "#4d6b58";
 
-export const DESKTOP_CYCLE_VIEWBOX = "0 0 560 560";
-const CX = 280;
-const CY = 280;
-const VB = 560;
+export const DIAGRAM_VIEWBOX = "0 0 500 500";
+export const DIAGRAM_CX = 250;
+export const DIAGRAM_CY = 250;
 
-/** Sized so ~12rem cards at quadrants stay under 45° arc separation at 1024. */
-export const DESKTOP_CYCLE_RADIUS = 232;
-export const DESKTOP_CYCLE_INNER_RADIUS = 196;
+/** Center of phase node circles on the ring. */
+export const NODE_ORBIT_RADIUS = 142;
+/** Arc radius for curved arrows (slightly outside nodes). */
+export const ARROW_ORBIT_RADIUS = 168;
+export const HUB_INNER_RADIUS = 78;
+export const ARROW_STROKE_WIDTH = 4;
+export const NODE_CLEARANCE_DEG = 24;
 
-export const DESKTOP_PHASE_DEGREES = [-90, 0, 90, 180] as const;
-export const DESKTOP_ARROW_DEGREES = [45, 135, 225, 315] as const;
+export const PHASE_ANGLES = [-90, 0, 90, 180] as const;
 
 export function phaseAnchorPercent(deg: number) {
-  const point = polar(CX, CY, DESKTOP_CYCLE_RADIUS, deg);
+  const point = polar(DIAGRAM_CX, DIAGRAM_CY, NODE_ORBIT_RADIUS, deg);
   return {
-    left: `${(point.x / VB) * 100}%`,
-    top: `${(point.y / VB) * 100}%`,
+    left: `${(point.x / 500) * 100}%`,
+    top: `${(point.y / 500) * 100}%`,
   };
 }
 
-export const DESKTOP_PHASE_ANCHORS = DESKTOP_PHASE_DEGREES.map((deg) =>
-  phaseAnchorPercent(deg)
-);
+export const PHASE_ANCHORS = PHASE_ANGLES.map((deg) => phaseAnchorPercent(deg));
 
-/** Isosceles triangle on the ring, tip on the circle, pointing clockwise. */
-export function clockwiseRingArrowPath(
+/** Clockwise arc from startDeg to endDeg. */
+export function clockwiseArcPath(
   cx: number,
   cy: number,
   r: number,
-  deg: number,
-  length = DESKTOP_RING_ARROW_LENGTH,
-  width = DESKTOP_RING_ARROW_WIDTH
+  startDeg: number,
+  endDeg: number
 ) {
-  const tip = polar(cx, cy, r, deg);
-  const tangent = ((deg + 90) * Math.PI) / 180;
+  const start = polar(cx, cy, r, startDeg);
+  const end = polar(cx, cy, r, endDeg);
+  const sweep = ((endDeg - startDeg + 360) % 360) || 360;
+  const large = sweep > 180 ? 1 : 0;
+  return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
+}
+
+/** Filled arrowhead tangent to arc, pointing clockwise. */
+export function arcArrowheadPath(
+  cx: number,
+  cy: number,
+  r: number,
+  endDeg: number,
+  length = 14,
+  width = 9
+) {
+  const tip = polar(cx, cy, r, endDeg);
+  const tangent = ((endDeg + 90) * Math.PI) / 180;
   const backX = tip.x - length * Math.cos(tangent);
   const backY = tip.y - length * Math.sin(tangent);
   const perp = tangent + Math.PI / 2;
@@ -64,4 +75,12 @@ export function clockwiseRingArrowPath(
   return `M ${a.x.toFixed(2)} ${a.y.toFixed(2)} L ${tip.x.toFixed(2)} ${tip.y.toFixed(2)} L ${b.x.toFixed(2)} ${b.y.toFixed(2)} Z`;
 }
 
-export const MOBILE_CHEVRON_DOWN = "M 16 30 L 9 22 L 23 22 Z";
+const gap = NODE_CLEARANCE_DEG;
+
+/** Curved arrows between phase nodes (clockwise). */
+export const PHASE_ARROWS = [
+  { from: -90 + gap, to: 0 - gap },
+  { from: 0 + gap, to: 90 - gap },
+  { from: 90 + gap, to: 180 - gap },
+  { from: 180 + gap, to: 270 - gap },
+] as const;

@@ -104,27 +104,29 @@ export const ASSESSMENT_SPOTLIGHT = {
   illustrativeLabel: "Illustrative example",
 };
 
-export const HOW_WE_WORK_INTRO =
-  "An ongoing cycle, not a one-time project. As your business grows, we come back to assess again.";
+export const HOW_WE_WORK_TAGLINE =
+  "Start where you are. Build what you need. Keep moving forward.";
 
-export const HOW_WE_WORK_CYCLE_BACK =
-  "Then we return to Assess and diagnose";
+export const HOW_WE_WORK_HUB = {
+  title: "Your business",
+  subtitle: "Continuous improvement",
+} as const;
 
 export const HOW_WE_WORK_PHASES = [
   {
-    title: "Assess and diagnose",
+    title: "Understand",
     body: "Figure out what's working and what's wrong or missing. Start with our Complimentary assessment or a Comprehensive HR Audit.",
   },
   {
-    title: "Build a plan",
+    title: "Plan",
     body: "A roadmap to improve, such as a 90-day project plan or training your leaders to coach.",
   },
   {
-    title: "Execute",
+    title: "Build",
     body: "Put the plan into action. Your team can run it, or we can do it for you with fractional support.",
   },
   {
-    title: "Support growth",
+    title: "Evolve",
     body: "Ongoing consulting and fractional HR work as your business evolves.",
   },
 ] as const;
