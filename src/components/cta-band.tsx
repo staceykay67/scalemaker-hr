@@ -26,7 +26,7 @@ export function CtaBand({
         href={href}
         className={cn(
           buttonVariants({ variant: "secondary" }),
-          "mt-6 inline-flex h-12 px-6 font-semibold"
+          "mt-6 inline-flex h-auto min-h-12 max-w-full shrink whitespace-normal px-6 py-3 text-center font-semibold sm:h-12 sm:shrink-0 sm:whitespace-nowrap sm:py-0"
         )}
       >
         {label}
