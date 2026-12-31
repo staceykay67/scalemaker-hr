@@ -1,10 +1,8 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { NextRequest } from "next/server";
-import {
-  POST,
-  setConsultSendLinkResendForTests,
-} from "@/app/api/consult/checkout/send-link/route";
+import { POST } from "@/app/api/consult/checkout/send-link/route";
+import { setConsultSendLinkResendForTests } from "@/lib/consultant-host-send-link-mail";
 import {
   CONSULTANT_HOST_COOKIE,
   issueConsultantHostCookieValue,

@@ -14,20 +14,11 @@ import { isConsultantHostRequest } from "@/lib/consultant-host-session";
 import { parseCheckoutRequest, consultSessionCreatorForTests } from "@/lib/consult-checkout";
 import { consultBookingPath } from "@/lib/paid-booking";
 import { getConsultStore } from "@/lib/consult-store";
-import { sendResendEmail, type ResendMessage } from "@/lib/resend";
+import { sendConsultCheckoutLinkMail } from "@/lib/consultant-host-send-link-mail";
 import { getStripe } from "@/lib/stripe-client";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
-
-let resendSenderForTests: ((message: ResendMessage) => Promise<{ ok: boolean }>) | null =
-  null;
-
-export function setConsultSendLinkResendForTests(
-  sender: ((message: ResendMessage) => Promise<{ ok: boolean }>) | null
-) {
-  resendSenderForTests = sender;
-}
 
 export async function POST(request: NextRequest) {
   if (!isConsultantHostRequest(request)) {
@@ -115,8 +106,7 @@ export async function POST(request: NextRequest) {
     discount: result.discount,
   });
 
-  const send = resendSenderForTests ?? sendResendEmail;
-  const clientSend = await send({
+  const clientSend = await sendConsultCheckoutLinkMail({
     from: CONSULT_CHECKOUT_LINK_FROM,
     to: [parsed.email],
     replyTo: CONSULT_CHECKOUT_LINK_REPLY_TO,
@@ -141,7 +131,7 @@ export async function POST(request: NextRequest) {
       assessmentId: parsed.assessmentId,
       discount: result.discount,
     });
-    await send({
+    await sendConsultCheckoutLinkMail({
       from: CONSULT_CHECKOUT_LINK_FROM,
       to: [copyTo],
       replyTo: CONSULT_CHECKOUT_LINK_REPLY_TO,

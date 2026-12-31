@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { parseHostDiscountChoice } from "@/lib/consultant-host-discount";
 import {
   createHostedSessionPromotionCode,
   isStripePermissionError,
-  parseHostDiscountChoice,
-} from "@/lib/consultant-host-discount";
+} from "@/lib/consultant-host-discount-stripe";
 
 describe("consultant host discount", () => {
   it("parses full, percent, and complimentary choices", () => {
@@ -33,7 +33,7 @@ describe("consultant host discount", () => {
         },
         createPromotionCode: async (params) => {
           calls.push("promo");
-          assert.equal(params.coupon, "coupon_test");
+          assert.equal(params.promotion?.coupon, "coupon_test");
           assert.equal(params.metadata?.hostedSession, "true");
           return { id: "promo_test" };
         },

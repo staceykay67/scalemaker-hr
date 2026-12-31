@@ -3,13 +3,12 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { HostDiscountChoice } from "@/lib/consultant-host-discount";
-import { hostDiscountLabel } from "@/lib/consultant-host-discount";
+import {
+  hostDiscountLabel,
+  type HostDiscountChoice,
+} from "@/lib/consultant-host-discount";
 
-export type HostDiscountState =
-  | { mode: "full" }
-  | { mode: "percent"; percentOff: number }
-  | { mode: "complimentary" };
+export type HostDiscountState = HostDiscountChoice;
 
 export function ConsultantHostCheckoutTools({
   onSendLink,

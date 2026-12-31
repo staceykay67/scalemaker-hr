@@ -3,14 +3,13 @@ import {
   type CheckoutRequest,
 } from "@/lib/consult-checkout";
 import { resolveCheckoutPromo } from "@/lib/consult-checkout-promo";
+import { parseHostDiscountChoice, type HostDiscountChoice } from "@/lib/consultant-host-discount";
 import {
   CONSULTANT_HOST_STRIPE_PERMISSION_ERROR,
   createHostedSessionPromotionCode,
   isStripePermissionError,
-  parseHostDiscountChoice,
-  type HostDiscountChoice,
   type StripePromoWriter,
-} from "@/lib/consultant-host-discount";
+} from "@/lib/consultant-host-discount-stripe";
 import { expireOpenCheckoutForAssessment, type SessionExpirer } from "@/lib/consultant-host-expire-checkout";
 import type { ConsultStore } from "@/lib/consult-store";
 import type Stripe from "stripe";
