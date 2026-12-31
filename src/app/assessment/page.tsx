@@ -1,10 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AssessmentWizard } from "@/components/assessment-wizard";
-import {
-  establishConsultantHostFromToken,
-  readConsultantHostModeEnabled,
-} from "@/lib/consultant-host-server";
+import { readConsultantHostModeEnabled } from "@/lib/consultant-host-server";
 
 export const metadata: Metadata = {
   title: "People & Growth Readiness Assessment",
@@ -18,9 +15,9 @@ export default async function AssessmentPage({
   searchParams: Promise<{ host?: string }>;
 }) {
   const params = await searchParams;
-  const enter = await establishConsultantHostFromToken(params.host);
-  if (enter === "set") {
-    redirect("/assessment");
+  const hostToken = params.host?.trim();
+  if (hostToken) {
+    redirect(`/api/consultant/host?host=${encodeURIComponent(hostToken)}`);
   }
   const hostMode = await readConsultantHostModeEnabled();
   return <AssessmentWizard hostMode={hostMode} />;
