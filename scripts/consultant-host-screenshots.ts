@@ -20,8 +20,7 @@ async function main() {
     quote: quoted.quote,
     discount: { mode: "percent", percentOff: 25 },
   });
-  const emailPath = path.join(OUT, "consultant-host-client-email.html");
-  await writeFile(emailPath, email.html, "utf8");
+  await writeFile(path.join(OUT, "consultant-host-client-email.html"), email.html, "utf8");
 
   const browser = await chromium.launch({
     executablePath: process.env.CHROME_PATH ?? "/usr/local/bin/google-chrome",
@@ -43,20 +42,9 @@ async function main() {
       sameSite: "Lax",
     },
   ]);
-  const page = await context.newPage();
-
-  await page.goto(`${ORIGIN}/assessment`, { waitUntil: "networkidle" });
-  await page.screenshot({ path: path.join(OUT, "consultant-host-banner-assessment.png"), fullPage: false });
-
-  await page.goto(
-    `${ORIGIN}/assessment/consult?assessmentId=assessment-12345678&areas=foundation,hiring`,
-    { waitUntil: "networkidle" }
-  );
-  await page.getByText("Hosted checkout").waitFor({ timeout: 15000 });
-  await page.getByLabel("Name for the walkthrough").fill("Jordan Lee");
-  await page.getByLabel("Email for the receipt").fill("jordan@example.com");
-  await page.locator('input[type="radio"]').nth(1).check();
-  await page.screenshot({ path: path.join(OUT, "consultant-host-discount-picker.png"), fullPage: true });
+  await context.addInitScript(() => {
+    localStorage.setItem("smhr-consultant-host-help-seen-v1", "1");
+  });
 
   await context.route("**/api/consult/checkout/send-link", async (route) => {
     await route.fulfill({
@@ -65,13 +53,59 @@ async function main() {
       body: JSON.stringify({ ok: true, sentTo: "jordan@example.com" }),
     });
   });
-  await page.getByRole("button", { name: "Send checkout link to client" }).click();
-  await page.getByText("Link sent to jordan@example.com").waitFor();
-  await page.screenshot({ path: path.join(OUT, "consultant-host-send-link-confirmation.png"), fullPage: true });
+
+  const page = await context.newPage();
+  await page.goto(`${ORIGIN}/assessment`, { waitUntil: "networkidle" });
+  await page.screenshot({
+    path: path.join(OUT, "consultant-host-banner-with-help-button.png"),
+    fullPage: false,
+  });
+
+  await page.getByRole("button", { name: "How this works" }).click();
+  await page.getByRole("heading", { name: "How to check out a client" }).waitFor();
+  await page.screenshot({
+    path: path.join(OUT, "consultant-host-help-modal-open.png"),
+    fullPage: false,
+  });
+  await page.getByRole("button", { name: "Close" }).click();
+
+  await page.goto(
+    `${ORIGIN}/assessment/consult?assessmentId=assessment-12345678&areas=foundation,hiring`,
+    { waitUntil: "networkidle" }
+  );
+  await page.getByLabel("Name for the walkthrough").fill("Jordan Lee");
+  await page.getByLabel("Email for the receipt and checkout link").fill("jordan@example.com");
+  await page.locator('input[type="radio"]').nth(1).check();
+  await page.getByText("Jordan Lee will get a link to pay $186.75").waitFor();
+  await page.screenshot({
+    path: path.join(OUT, "consultant-host-checkout-percent-summary.png"),
+    fullPage: true,
+  });
+
+  await page.locator('input[type="radio"]').nth(2).check();
+  await page.getByRole("button", { name: "Finish for client (complimentary)" }).waitFor();
+  await page.screenshot({
+    path: path.join(OUT, "consultant-host-checkout-complimentary.png"),
+    fullPage: true,
+  });
+
+  await page.locator('input[type="radio"]').nth(0).check();
+  await page.getByText("will get a link to pay $249").waitFor();
+  const sendButton = page.getByRole("button", { name: "Send checkout link to client" });
+  await sendButton.waitFor({ state: "visible" });
+  await sendButton.click();
+  await page.getByText(/Sent!/i).waitFor({ timeout: 15000 });
+  await page.screenshot({
+    path: path.join(OUT, "consultant-host-send-link-confirmation.png"),
+    fullPage: true,
+  });
 
   const emailPage = await context.newPage();
   await emailPage.setContent(email.html, { waitUntil: "networkidle" });
-  await emailPage.screenshot({ path: path.join(OUT, "consultant-host-client-email-render.png"), fullPage: true });
+  await emailPage.screenshot({
+    path: path.join(OUT, "consultant-host-client-email-render.png"),
+    fullPage: true,
+  });
 
   await browser.close();
   console.log("Wrote consultant host screenshots to", OUT);

@@ -408,7 +408,7 @@ export function ResultsView({
 
   return (
     <>
-      {hostMode ? <ConsultantHostBanner showEndSession /> : null}
+      {hostMode ? <ConsultantHostBanner showEndSession step="results" /> : null}
       <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
       <p className="text-sm font-medium text-sage">
         People &amp; Growth Readiness Assessment

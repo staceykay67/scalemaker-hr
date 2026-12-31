@@ -309,7 +309,7 @@ export function AssessmentWizard({ hostMode = false }: { hostMode?: boolean }) {
 
   return (
     <>
-      {hostMode ? <ConsultantHostBanner showEndSession /> : null}
+      {hostMode ? <ConsultantHostBanner showEndSession step="assessment" /> : null}
       <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
       <p className="text-sm font-medium text-sage">
         Step {step + 1} of {STEPS.length}
