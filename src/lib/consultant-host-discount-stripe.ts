@@ -4,6 +4,18 @@ import type { HostDiscountChoice } from "@/lib/consultant-host-discount";
 
 const HOSTED_COUPON_TTL_SECONDS = 60 * 60 * 24 * 7;
 
+/** Stripe API limits for objects created in this flow (see Stripe API reference). */
+export const STRIPE_COUPON_NAME_MAX_LENGTH = 40;
+export const STRIPE_METADATA_KEY_MAX_LENGTH = 40;
+export const STRIPE_METADATA_VALUE_MAX_LENGTH = 500;
+export const STRIPE_PROMOTION_CODE_MAX_LENGTH = 500;
+
+export function hostedSessionCouponName(choice: HostDiscountChoice): string {
+  if (choice.mode === "complimentary") return "Hosted complimentary";
+  if (choice.mode === "percent") return `Hosted ${choice.percentOff}% off`;
+  return "Hosted session";
+}
+
 export type StripePromoWriter = {
   createCoupon: (params: Stripe.CouponCreateParams) => Promise<{ id: string }>;
   createPromotionCode: (params: Stripe.PromotionCodeCreateParams) => Promise<{ id: string }>;
@@ -42,7 +54,7 @@ export async function createHostedSessionPromotionCode(input: {
     duration: "once",
     max_redemptions: 1,
     redeem_by: redeemBy,
-    name: `Hosted session ${input.assessmentId}`,
+    name: hostedSessionCouponName(input.choice),
     metadata: {
       hostedSession: "true",
       assessmentId: input.assessmentId,
