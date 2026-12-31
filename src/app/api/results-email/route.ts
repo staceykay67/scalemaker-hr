@@ -11,6 +11,8 @@ import {
   routingForEmailRecord,
 } from "@/lib/multi-company-results-email-delivery";
 import { scoreAssessment } from "@/lib/scoring";
+import { issueAssessmentResumeToken } from "@/lib/assessment-resume-token";
+import { scoreMultiCompanyAssessment } from "@/lib/multi-company-assessment";
 import { readMultiCompanyFromBody } from "@/lib/multi-company-server";
 import { saveResultsRecord, type StoredMultiCompany } from "@/lib/results-record";
 
@@ -124,9 +126,14 @@ export async function POST(request: NextRequest) {
 
     const lastName = typeof contact.lastName === "string" ? contact.lastName : "";
     const origin = request.nextUrl.origin;
+    const multiRecord = assessmentRecordFromEmailBody(bodyRecord);
+    const multiScorecard =
+      multiRecord && multiBundle ? scoreMultiCompanyAssessment(multiRecord) : null;
+    const insufficientForResume = multiScorecard
+      ? !multiScorecard.combined.overallAvailable
+      : !scoreAssessment(likert, risks).overallAvailable;
 
     try {
-      const multiRecord = assessmentRecordFromEmailBody(bodyRecord);
       const result =
         multiRecord && multiBundle
           ? await deliverMultiCompanyProspectEmail(
@@ -168,7 +175,14 @@ export async function POST(request: NextRequest) {
         );
       }
       await finishResultsEmail(submissionId, "sent");
-      return NextResponse.json({ ok: true, sentTo: email });
+      const resumeToken = insufficientForResume
+        ? issueAssessmentResumeToken(submissionId)
+        : null;
+      return NextResponse.json({
+        ok: true,
+        sentTo: email,
+        ...(resumeToken ? { resumeToken } : {}),
+      });
     } catch (error) {
       console.error(`Prospect results email failed. ${publicResultsEmailError(error)}`);
       const finished = await finishResultsEmail(submissionId, "failed");

@@ -24,6 +24,8 @@ import { readSystemsAnswers } from "@/lib/systems-data";
 import { isConsultantHostRequest } from "@/lib/consultant-host-session";
 import type { AssessmentSubmissionSource } from "@/lib/assessment-submissions-store";
 import { systemsMapEnabled } from "@/lib/systems-flag";
+import { issueAssessmentResumeToken } from "@/lib/assessment-resume-token";
+import { scoreAssessment } from "@/lib/scoring";
 
 function rateLimitedResponse(decision: Awaited<ReturnType<typeof consumeAssessmentRateLimit>>) {
   return NextResponse.json(assessmentRateLimitedPayload(decision), {
@@ -161,7 +163,16 @@ export async function POST(request: NextRequest) {
       void postAssessmentToHris(lead);
     }
 
-    return NextResponse.json({ ok: true });
+    const scores = scoreAssessment(lead.likert ?? {}, lead.risks ?? []);
+    const resumeToken =
+      !scores.overallAvailable && lead.submissionId
+        ? issueAssessmentResumeToken(lead.submissionId)
+        : null;
+
+    return NextResponse.json({
+      ok: true,
+      ...(resumeToken ? { resumeToken } : {}),
+    });
   } catch {
     return NextResponse.json(
       { ok: false, error: "Could not send the assessment lead." },

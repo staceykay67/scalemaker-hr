@@ -50,6 +50,8 @@ export type AssessmentRecord = {
   systemsDismissed: boolean;
   resultsEmailStatus: "idle" | "sent" | "failed";
   resultsEmailAttempts: number;
+  resumeToken: string | null;
+  resumeFromLink: boolean;
 };
 
 export const emptyRecord = (): AssessmentRecord => ({
@@ -86,6 +88,8 @@ export const emptyRecord = (): AssessmentRecord => ({
   systemsDismissed: false,
   resultsEmailStatus: "idle",
   resultsEmailAttempts: 0,
+  resumeToken: null,
+  resumeFromLink: false,
 });
 
 function read(key: string): AssessmentRecord | null {

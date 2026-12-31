@@ -58,6 +58,7 @@ import {
 } from "@/lib/multi-company-assessment";
 import { routingForRecord, seedMultiCompanyAreaSelection } from "@/lib/multi-company-plan";
 import { ensureGroupId } from "@/lib/multi-company-submit";
+import { UPDATE_YOUR_ANSWERS_LABEL } from "@/lib/assessment-resume-copy";
 import { cn } from "@/lib/utils";
 
 export function ResultsView({
@@ -453,6 +454,14 @@ export function ResultsView({
                     </li>
                   ))}
               </ul>
+              {record.resumeToken ? (
+                <Link
+                  href={`/assessment?resume=${encodeURIComponent(record.resumeToken)}`}
+                  className={cn(buttonVariants(), "mt-4 inline-flex h-11 px-5 font-semibold")}
+                >
+                  {UPDATE_YOUR_ANSWERS_LABEL}
+                </Link>
+              ) : null}
             </>
           )}
           {scores.limitedInformation ? (

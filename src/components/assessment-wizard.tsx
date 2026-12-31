@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -40,7 +40,7 @@ import { ConsultantHostBanner } from "@/components/consultant-host-banner";
 import { SubmitConsent } from "@/components/submit-consent";
 import { trackSiteEvent } from "@/lib/analytics";
 import { assessmentLeadBody } from "@/lib/assessment-lead";
-import { resultCopy, scoreAssessment } from "@/lib/scoring";
+import { DONT_KNOW_VALUE, resultCopy, scoreAssessment } from "@/lib/scoring";
 import { HRIS_INTEREST_HELP, HRIS_INTEREST_LABEL } from "@/lib/hris-interest";
 import { isAssessmentRateLimitedResponse } from "@/lib/assessment-rate-limit";
 import {
@@ -78,18 +78,31 @@ function isValidEmail(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
 
-export function AssessmentWizard({ hostMode = false }: { hostMode?: boolean }) {
+type ResumeLoadState = "idle" | "loading" | "ready" | "expired" | "invalid";
+
+export function AssessmentWizard({
+  hostMode = false,
+  resumeToken = "",
+}: {
+  hostMode?: boolean;
+  resumeToken?: string;
+}) {
   const router = useRouter();
   const [record, setRecord] = useState<AssessmentRecord>(emptyRecord);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [rateLimited, setRateLimited] = useState(false);
+  const [resumeState, setResumeState] = useState<ResumeLoadState>(
+    resumeToken ? "loading" : "idle"
+  );
+  const resumeStarted = useRef(false);
 
   const multiCompanyFlow = useAboutFlowEnabled();
   const multiStatements = multiCompanyFlow && isActiveMultiCompanyAssessment(record);
 
   useEffect(() => {
+    if (resumeToken) return;
     const loaded = loadProgress();
     setRecord({
       ...loaded,
@@ -99,7 +112,69 @@ export function AssessmentWizard({ hostMode = false }: { hostMode?: boolean }) {
     });
     setReady(true);
     trackSiteEvent({ name: "assessment_started" });
-  }, [multiCompanyFlow]);
+  }, [multiCompanyFlow, resumeToken]);
+
+  useEffect(() => {
+    if (!resumeToken || resumeStarted.current) return;
+    resumeStarted.current = true;
+    let cancelled = false;
+
+    fetch(`/api/assessment/resume?token=${encodeURIComponent(resumeToken)}`, {
+      cache: "no-store",
+    })
+      .then(async (response) => {
+        if (cancelled) return;
+        if (response.status === 410) {
+          setResumeState("expired");
+          setReady(true);
+          return;
+        }
+        if (!response.ok) {
+          setResumeState("invalid");
+          setReady(true);
+          return;
+        }
+        const data = (await response.json()) as {
+          submissionId?: string;
+          likert?: Record<string, string>;
+          likertByCompany?: Record<string, Record<string, string>>;
+          risks?: string[];
+          risksByCompany?: Record<string, string[]>;
+        };
+        if (!data?.submissionId) {
+          setResumeState("invalid");
+          setReady(true);
+          return;
+        }
+        const base = emptyRecord();
+        setRecord({
+          ...base,
+          step: 1,
+          aboutPhase: multiCompanyFlow ? initialAboutPhase() : "profile",
+          likert: (data.likert ?? {}) as AssessmentRecord["likert"],
+          likertByCompany: (data.likertByCompany ?? {}) as AssessmentRecord["likertByCompany"],
+          risks: data.risks ?? [],
+          risksByCompany: data.risksByCompany ?? {},
+          submissionId: data.submissionId,
+          resumeToken,
+          resumeFromLink: true,
+        });
+        clearProgress();
+        setResumeState("ready");
+        setReady(true);
+        trackSiteEvent({ name: "assessment_started" });
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setResumeState("invalid");
+          setReady(true);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [resumeToken, multiCompanyFlow]);
 
   useEffect(() => {
     if (!ready) return;
@@ -224,7 +299,8 @@ export function AssessmentWizard({ hostMode = false }: { hostMode?: boolean }) {
       completedAt: new Date().toISOString(),
       submissionId: scored.submissionId ?? crypto.randomUUID(),
     };
-    saveResults(completed);
+    let toSave = completed;
+    saveResults(toSave);
     clearProgress();
 
     let limited = rateLimited;
@@ -235,10 +311,17 @@ export function AssessmentWizard({ hostMode = false }: { hostMode?: boolean }) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(assessmentLeadBody(completed)),
         });
-        const data = await response.json().catch(() => null);
+        const data = (await response.json().catch(() => null)) as {
+          limited?: boolean;
+          resumeToken?: string;
+        } | null;
         if (isAssessmentRateLimitedResponse(response.status, data)) {
           limited = true;
           setRateLimited(true);
+        }
+        if (data?.resumeToken) {
+          toSave = { ...toSave, resumeToken: data.resumeToken };
+          saveResults(toSave);
         }
       } catch {
         // Results still display from local storage if email delivery fails.
@@ -311,6 +394,23 @@ export function AssessmentWizard({ hostMode = false }: { hostMode?: boolean }) {
     <>
       {hostMode ? <ConsultantHostBanner showEndSession step="assessment" /> : null}
       <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
+      {resumeState === "expired" ? (
+        <p className="mb-6 rounded-lg border border-sage/50 bg-secondary/50 px-4 py-3 text-sm leading-relaxed text-foreground">
+          This resume link has expired. You can start a fresh assessment below, or email us if you
+          need help picking up where you left off.
+        </p>
+      ) : null}
+      {resumeState === "invalid" ? (
+        <p className="mb-6 rounded-lg border border-destructive/30 bg-white px-4 py-3 text-sm text-destructive">
+          We could not load that resume link. Start below or use the link from your results email.
+        </p>
+      ) : null}
+      {resumeState === "ready" ? (
+        <p className="mb-6 rounded-lg border border-sage/50 bg-secondary/40 px-4 py-3 text-sm leading-relaxed text-foreground">
+          We loaded your saved answers. Statements you marked Don&apos;t know are highlighted so
+          you can update them.
+        </p>
+      ) : null}
       <p className="text-sm font-medium text-sage">
         Step {step + 1} of {STEPS.length}
       </p>
@@ -362,7 +462,14 @@ export function AssessmentWizard({ hostMode = false }: { hostMode?: boolean }) {
                     {category.name}
                   </h2>
                   {category.questions.map((question) => (
-                    <Card key={question.id}>
+                    <Card
+                      key={question.id}
+                      className={cn(
+                        record.resumeFromLink &&
+                          record.likert[question.id] === DONT_KNOW_VALUE &&
+                          "ring-2 ring-amber-400"
+                      )}
+                    >
                       <CardContent className="pt-1">
                         <p className="font-medium leading-relaxed">
                           {question.text}
@@ -376,6 +483,9 @@ export function AssessmentWizard({ hostMode = false }: { hostMode?: boolean }) {
                           {LIKERT_OPTIONS.map((option) => {
                             const selected =
                               record.likert[question.id] === option.value;
+                            const highlightDontKnow =
+                              record.resumeFromLink &&
+                              record.likert[question.id] === DONT_KNOW_VALUE;
                             return (
                               <button
                                 key={option.value}
@@ -392,7 +502,8 @@ export function AssessmentWizard({ hostMode = false }: { hostMode?: boolean }) {
                                   "rounded-lg border px-3 py-3 text-left text-sm transition",
                                   selected
                                     ? "border-primary bg-primary text-primary-foreground"
-                                    : "border-border bg-white hover:border-sage"
+                                    : "border-border bg-white hover:border-sage",
+                                  highlightDontKnow && !selected && "ring-2 ring-amber-400"
                                 )}
                               >
                                 {option.label}

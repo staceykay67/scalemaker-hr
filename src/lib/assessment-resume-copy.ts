@@ -1,0 +1,1 @@
+export const UPDATE_YOUR_ANSWERS_LABEL = "Update your answers";
