@@ -8,6 +8,11 @@ import {
   promoCodeLookupForTests,
   resolveCheckoutPromo,
 } from "@/lib/consult-checkout-promo";
+import {
+  readCheckoutBody,
+  runHostedAwareCheckout,
+} from "@/lib/consultant-host-checkout";
+import { isConsultantHostRequest } from "@/lib/consultant-host-session";
 import { consultBookingPath } from "@/lib/paid-booking";
 import { getConsultStore } from "@/lib/consult-store";
 import { getStripe } from "@/lib/stripe-client";
@@ -52,6 +57,36 @@ export async function POST(request: NextRequest) {
       alreadyPaid: true,
       next,
     });
+  }
+
+  const hosted = isConsultantHostRequest(request);
+  if (hosted) {
+    const stripe = testCreator ? null : getStripe();
+    const result = await runHostedAwareCheckout(parsed, readCheckoutBody(body), {
+      store,
+      origin: request.nextUrl.origin,
+      createSession:
+        testCreator ??
+        ((params, options) => stripe!.checkout.sessions.create(params, options)),
+      expireSession: async (sessionId) => {
+        if (testCreator) return;
+        await stripe!.checkout.sessions.expire(sessionId);
+      },
+      hostedSession: true,
+      stripePromoWriter: testCreator
+        ? undefined
+        : {
+            createCoupon: (params) => stripe!.coupons.create(params),
+            createPromotionCode: (params) => stripe!.promotionCodes.create(params),
+          },
+    });
+    if (!result.ok) {
+      return NextResponse.json(
+        { ok: false, error: result.error, code: result.code },
+        { status: result.status }
+      );
+    }
+    return NextResponse.json({ ok: true, url: result.url });
   }
 
   try {

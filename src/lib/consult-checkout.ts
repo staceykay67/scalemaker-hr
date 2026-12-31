@@ -9,6 +9,7 @@ import {
 import { readMultiCompanyFromBody } from "@/lib/multi-company-server";
 import { sanitizePromoCode } from "@/lib/promo-code";
 import { planLineItems, quotePlanAreas, type PlanQuote } from "@/lib/plan-pricing";
+import { markConsultantHostedAssessment } from "@/lib/consultant-host-metadata";
 import type { ConsultStore } from "@/lib/consult-store";
 
 /** Stable Dashboard label for this Checkout flow. Sessions share it. */
@@ -148,6 +149,7 @@ export async function createConsultCheckoutSession(input: {
   multi?: boolean;
   promotionCodeId?: string | null;
   promoCodeLabel?: string | null;
+  hostedSession?: boolean;
 }): Promise<{ url: string; sessionId: string }> {
   const origin = input.origin.replace(/\/$/, "");
   const areas = input.quote.areas.join(",");
@@ -161,6 +163,9 @@ export async function createConsultCheckoutSession(input: {
     amountCents: String(input.quote.amountCents),
     callMinutes: String(input.quote.callMinutes),
   };
+  if (input.hostedSession) {
+    metadata.hostedSession = "true";
+  }
   if (multiQuote) {
     metadata.groupId = multiQuote.groupId;
     metadata.sharedAreas = multiQuote.sharedAreas.join(",");
@@ -209,6 +214,9 @@ export async function createConsultCheckoutSession(input: {
     selectedAreas: input.quote.areas,
     amountCents: input.quote.amountCents,
   });
+  if (input.hostedSession) {
+    markConsultantHostedAssessment(input.assessmentId);
+  }
   return { url: session.url, sessionId: session.id };
 }
 

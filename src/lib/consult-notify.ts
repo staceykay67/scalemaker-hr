@@ -44,6 +44,7 @@ export function consultIntakeMessage(input: {
   prioritiesText?: string;
   draftNote?: string;
   subjectOverride?: string;
+  hostedSession?: boolean;
 }): { subject: string; text: string; html: string } {
   const companyName = planDraftCompanyName(input.answers, "");
   const paymentLine =
@@ -53,8 +54,10 @@ export function consultIntakeMessage(input: {
         amountPaidCents: input.amountPaidCents ?? null,
       })
     : null;
+  const hostedLine = input.hostedSession ? "Lead source: consultant_hosted (consultant-led session)" : null;
   const text = [
     "Plan B Business Profile",
+    hostedLine,
     `Assessment ID: ${input.assessmentId}`,
     `Customer email: ${input.email}`,
     `Stripe session: ${input.stripeSessionId ?? "(not recorded)"}`,
@@ -140,10 +143,16 @@ export async function deliverConsultIntakeEmail(input: {
   prioritiesText?: string;
   draftNote?: string;
   subject?: string;
+  hostedSession?: boolean;
 }): Promise<{ ok: boolean; status: number; error?: string; skipped?: "not-configured" }> {
   const prioritiesText =
     input.prioritiesText ?? (await prioritiesTextForConsult(input.assessmentId));
-  const message = consultIntakeMessage({ ...input, prioritiesText, subjectOverride: input.subject });
+  const message = consultIntakeMessage({
+    ...input,
+    prioritiesText,
+    subjectOverride: input.subject,
+    hostedSession: input.hostedSession,
+  });
 
   const result = await sendResendEmail({
     from: RESULTS_FROM,

@@ -1,4 +1,5 @@
 import type Stripe from "stripe";
+import { markConsultantHostedAssessment } from "@/lib/consultant-host-metadata";
 import { scheduleCommandCenterEnrollmentSync } from "@/lib/command-center-enrollment";
 import { CONSULT_PRODUCT } from "@/lib/consult-copy";
 import { isAssessmentId } from "@/lib/consult-intake";
@@ -35,6 +36,7 @@ function readSession(object: unknown): {
   companyAreas: string;
   amountTotalCents: number | null;
   amountDiscountCents: number | null;
+  hostedSession: boolean;
 } | null {
   if (!object || typeof object !== "object") return null;
   const session = object as Stripe.Checkout.Session;
@@ -60,6 +62,7 @@ function readSession(object: unknown): {
     companyAreas: metadata.companyAreas?.trim() ?? "",
     amountTotalCents: checkoutSessionAmountTotalCents(session),
     amountDiscountCents: checkoutSessionAmountDiscountCents(session),
+    hostedSession: metadata.hostedSession === "true",
   };
 }
 
@@ -100,6 +103,10 @@ export async function fulfillConsultCheckoutEvent(
     console.info(
       `Consult webhook recorded complimentary checkout ${session.id} (discount ${session.amountDiscountCents} cents).`
     );
+  }
+
+  if (session.hostedSession) {
+    markConsultantHostedAssessment(session.assessmentId);
   }
 
   const result = await store.markPaid({

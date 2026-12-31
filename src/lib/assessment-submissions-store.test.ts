@@ -147,6 +147,12 @@ describe("assessment submissions store", () => {
     assert.equal(mergeAssessmentSubmissionSource("website", "referral"), "referral");
   });
 
+  it("mergeAssessmentSubmissionSource keeps consultant_hosted when not referral", () => {
+    assert.equal(mergeAssessmentSubmissionSource("website", "consultant_hosted"), "consultant_hosted");
+    assert.equal(mergeAssessmentSubmissionSource("consultant_hosted", "website"), "consultant_hosted");
+    assert.equal(mergeAssessmentSubmissionSource("referral", "consultant_hosted"), "referral");
+  });
+
   it("generates a submission id when the lead omits one", async () => {
     delete process.env.DATABASE_URL;
     process.env.CONSULT_STORE = "memory";
