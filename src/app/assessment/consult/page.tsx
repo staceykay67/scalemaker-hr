@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ConsultCheckout } from "@/components/consult-checkout";
+import { readConsultantHostModeEnabled } from "@/lib/consultant-host-server";
 
 export const metadata: Metadata = {
   title: "Project-plan consult",
@@ -19,6 +20,7 @@ export default async function ConsultPage({
   }>;
 }) {
   const params = await searchParams;
+  const hostMode = await readConsultantHostModeEnabled();
   return (
     <ConsultCheckout
       initialAssessmentId={params.assessmentId ?? ""}
@@ -26,6 +28,7 @@ export default async function ConsultPage({
       initialGroupId={params.groupId ?? ""}
       initialCompanyAreas={params.companyAreas ?? ""}
       canceled={params.canceled === "1"}
+      hostMode={hostMode}
     />
   );
 }

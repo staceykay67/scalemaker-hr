@@ -32,6 +32,7 @@ function adminGate(request: NextRequest): NextResponse | null {
 
 function parseSource(value: unknown): AssessmentSubmissionSource | undefined {
   if (value === "referral") return "referral";
+  if (value === "consultant_hosted") return "consultant_hosted";
   if (value === "website") return "website";
   return undefined;
 }

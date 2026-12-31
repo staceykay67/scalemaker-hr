@@ -1,3 +1,4 @@
+import { isConsultantHostedAssessment } from "@/lib/consultant-host-metadata";
 import {
   deliverConsultIntakeEmail,
   prioritiesTextForConsult,
@@ -161,6 +162,7 @@ export async function runIntakeNotifyAndDraft(input: {
       prioritiesText,
       draftNote: draft.note,
       subject: input.emailSubject,
+      hostedSession: isConsultantHostedAssessment(record.assessmentId),
     });
     if (sent.skipped === "not-configured") {
       return { notified: false, planDocUrl };

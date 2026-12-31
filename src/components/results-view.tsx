@@ -28,6 +28,7 @@ import {
 import { complianceCategoryIds, PLAN_MAX_NOTICE } from "@/lib/plan-pricing";
 import { CONTACT_EMAIL, CONTACT_PHONE_DISPLAY, CONTACT_PHONE_TEL } from "@/lib/site-contact";
 import { formatWhatMatters } from "@/lib/form-payloads";
+import { ConsultantHostBanner } from "@/components/consultant-host-banner";
 import { AutoEmailResults } from "@/components/auto-email-results";
 import { EvidenceLabelsFootnote, EvidenceTag } from "@/components/evidence-tag";
 import { shouldShowSelfReportedLabel } from "@/lib/evidence-labels";
@@ -63,10 +64,12 @@ export function ResultsView({
   rateLimited = false,
   systemsMapEnabled = false,
   submissionId = "",
+  hostMode = false,
 }: {
   rateLimited?: boolean;
   systemsMapEnabled?: boolean;
   submissionId?: string;
+  hostMode?: boolean;
 }) {
   const [record, setRecord] = useState<AssessmentRecord | null>(null);
   const [ready, setReady] = useState(false);
@@ -404,7 +407,9 @@ export function ResultsView({
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
+    <>
+      {hostMode ? <ConsultantHostBanner showEndSession step="results" /> : null}
+      <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
       <p className="text-sm font-medium text-sage">
         People &amp; Growth Readiness Assessment
       </p>
@@ -902,5 +907,6 @@ export function ResultsView({
         </Link>
       </div>
     </div>
+    </>
   );
 }

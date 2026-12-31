@@ -21,6 +21,8 @@ import {
   readMultiCompanyFromBody,
 } from "@/lib/multi-company-server";
 import { readSystemsAnswers } from "@/lib/systems-data";
+import { isConsultantHostRequest } from "@/lib/consultant-host-session";
+import type { AssessmentSubmissionSource } from "@/lib/assessment-submissions-store";
 import { systemsMapEnabled } from "@/lib/systems-flag";
 
 function rateLimitedResponse(decision: Awaited<ReturnType<typeof consumeAssessmentRateLimit>>) {
@@ -132,7 +134,17 @@ export async function POST(request: NextRequest) {
       multiCompanyRouting: multiBundle?.routing ?? null,
     };
 
-    const result = await submitToFormspree(endpoint, buildAssessmentFormspreePayload(lead));
+    const hostSession = isConsultantHostRequest(request);
+    const source: AssessmentSubmissionSource = hostSession
+      ? "consultant_hosted"
+      : body?.source === "referral"
+        ? "referral"
+        : "website";
+
+    const result = await submitToFormspree(
+      endpoint,
+      buildAssessmentFormspreePayload(lead, { leadSource: source })
+    );
 
     if (!result.ok) {
       return NextResponse.json(
@@ -141,8 +153,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const source =
-      body?.source === "referral" ? ("referral" as const) : ("website" as const);
     scheduleAssessmentSubmissionSave(lead, { source });
 
     try {

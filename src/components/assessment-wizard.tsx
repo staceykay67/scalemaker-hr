@@ -36,6 +36,7 @@ import {
 } from "@/lib/multi-company-assessment";
 import { syncProfileForMultiCompanyScoring } from "@/lib/multi-company-submit";
 import { AssessmentRateLimitNotice } from "@/components/assessment-rate-limit-notice";
+import { ConsultantHostBanner } from "@/components/consultant-host-banner";
 import { SubmitConsent } from "@/components/submit-consent";
 import { trackSiteEvent } from "@/lib/analytics";
 import { assessmentLeadBody } from "@/lib/assessment-lead";
@@ -77,7 +78,7 @@ function isValidEmail(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
 
-export function AssessmentWizard() {
+export function AssessmentWizard({ hostMode = false }: { hostMode?: boolean }) {
   const router = useRouter();
   const [record, setRecord] = useState<AssessmentRecord>(emptyRecord);
   const [ready, setReady] = useState(false);
@@ -307,7 +308,9 @@ export function AssessmentWizard() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
+    <>
+      {hostMode ? <ConsultantHostBanner showEndSession step="assessment" /> : null}
+      <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
       <p className="text-sm font-medium text-sage">
         Step {step + 1} of {STEPS.length}
       </p>
@@ -639,6 +642,7 @@ export function AssessmentWizard() {
       </div>
       {step === STEPS.length - 1 ? <SubmitConsent /> : null}
     </div>
+    </>
   );
 }
 

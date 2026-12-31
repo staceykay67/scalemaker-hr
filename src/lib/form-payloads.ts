@@ -25,6 +25,7 @@ import {
   companyNamesForLead,
   formatRoutingForFormspree,
 } from "@/lib/multi-company-server";
+import type { AssessmentSubmissionSource } from "@/lib/assessment-submissions-store";
 import type { SystemsAnswers } from "@/lib/systems-data";
 import { formatSystemsLead, systemsContextFromLead } from "@/lib/systems-score";
 
@@ -145,7 +146,8 @@ export function buildContactFormspreePayload(
 }
 
 export function buildAssessmentFormspreePayload(
-  input: AssessmentLeadInput
+  input: AssessmentLeadInput,
+  options?: { leadSource?: AssessmentSubmissionSource }
 ): Record<string, string> {
   const contact = input.contact;
   const name = `${compact(contact.firstName)} ${compact(contact.lastName)}`.trim();
@@ -212,8 +214,16 @@ export function buildAssessmentFormspreePayload(
       ? `People & Growth Assessment systems map: ${systemsFields.systemsBand} (${systemsFields.systemsScore})`
       : "People & Growth Assessment systems map: score not shown";
 
+  const leadSourceLine =
+    options?.leadSource === "consultant_hosted"
+      ? "Lead source: consultant_hosted (consultant-led session)"
+      : options?.leadSource === "referral"
+        ? "Lead source: referral"
+        : null;
+
   const message = [
     "People & Growth Readiness Assessment lead",
+    leadSourceLine,
     "",
     `Name: ${name}`,
     `Email: ${email}`,
@@ -308,6 +318,11 @@ export function buildAssessmentFormspreePayload(
 
   if (phone) payload.phone = phone;
   if (submissionId) payload.submissionId = submissionId;
+  if (options?.leadSource === "consultant_hosted") {
+    payload.leadSource = "consultant_hosted";
+  } else if (options?.leadSource === "referral") {
+    payload.leadSource = "referral";
+  }
   if (systemsFields) {
     if (systemsFields.systemsScore) payload.systemsScore = systemsFields.systemsScore;
     if (systemsFields.systemsBand) payload.systemsBand = systemsFields.systemsBand;

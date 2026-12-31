@@ -7,7 +7,7 @@ import { PG_POOL_OPTIONS } from "@/lib/pg-pool";
 import type { StoredPriorities } from "@/lib/results-record";
 import type { SystemsAnswers } from "@/lib/systems-data";
 
-export type AssessmentSubmissionSource = "website" | "referral";
+export type AssessmentSubmissionSource = "website" | "referral" | "consultant_hosted";
 
 export type AssessmentSubmissionResultsPayload = {
   priorities?: StoredPriorities;
@@ -75,15 +75,19 @@ function submissionIdForLead(lead: AssessmentLeadInput): string {
 }
 
 function normalizeSource(source?: AssessmentSubmissionSource): AssessmentSubmissionSource {
-  return source === "referral" ? "referral" : "website";
+  if (source === "referral") return "referral";
+  if (source === "consultant_hosted") return "consultant_hosted";
+  return "website";
 }
 
 export function mergeAssessmentSubmissionSource(
   existing: AssessmentSubmissionSource | undefined,
   incoming: AssessmentSubmissionSource | undefined
 ): AssessmentSubmissionSource {
-  if (existing === "referral") return "referral";
-  if (incoming === "referral") return "referral";
+  if (existing === "referral" || incoming === "referral") return "referral";
+  if (existing === "consultant_hosted" || incoming === "consultant_hosted") {
+    return "consultant_hosted";
+  }
   return existing ?? incoming ?? "website";
 }
 
@@ -139,7 +143,12 @@ function mapRow(row: SubmissionRow): AssessmentSubmissionRecord {
     payload: row.payload,
     businessName: row.business_name ?? "",
     workEmail: row.work_email ?? "",
-    source: row.source === "referral" ? "referral" : "website",
+    source:
+      row.source === "referral"
+        ? "referral"
+        : row.source === "consultant_hosted"
+          ? "consultant_hosted"
+          : "website",
     completedAt: iso(row.completed_at),
     createdAt: iso(row.created_at) ?? new Date().toISOString(),
     lastContactAt: iso(row.last_contact_at) ?? new Date().toISOString(),
