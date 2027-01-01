@@ -51,7 +51,13 @@ export function AutoEmailResults({
       }),
     })
       .then((response) => response.json())
-      .then((data: { ok?: boolean; error?: string; retryAllowed?: boolean; sentTo?: string }) => {
+      .then((data: {
+        ok?: boolean;
+        error?: string;
+        retryAllowed?: boolean;
+        sentTo?: string;
+        resumeToken?: string;
+      }) => {
         if (!data?.ok) {
           const allowRetry = data?.retryAllowed !== false && nextAttempts < 2;
           const storedAttempts = allowRetry ? nextAttempts : Math.max(nextAttempts, 2);
@@ -70,6 +76,7 @@ export function AutoEmailResults({
           ...record,
           resultsEmailStatus: "sent",
           resultsEmailAttempts: nextAttempts,
+          ...(data.resumeToken ? { resumeToken: data.resumeToken } : {}),
         });
       })
       .catch(() => {

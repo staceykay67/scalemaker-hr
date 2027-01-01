@@ -117,12 +117,18 @@ describe("prospect results email", () => {
   });
 
   it("renders the insufficient email with gaps and without a band or ranked areas", () => {
+    process.env.BOOK_VERIFICATION_SECRET = "results-email-resume-test";
     const scores = scoreAssessment(
       fill("agree", { q7: "unsure", q8: "unsure", q9: "agree" }),
       []
     );
     assert.equal(scores.overallAvailable, false);
-    const email = renderProspectResultsEmail({ firstName: "Jordan", scores });
+    const email = renderProspectResultsEmail({
+      firstName: "Jordan",
+      scores,
+      assessmentId: "sub-insufficient-email",
+      origin: "https://scalemakerhr.com",
+    });
     assert.equal(email.kind, "insufficient");
     assert.match(email.text, /isn't enough information for an overall score/);
     assert.match(email.text, /HR Foundation and Compliance \(1 of 3 statements scored\)/);
@@ -130,6 +136,9 @@ describe("prospect results email", () => {
     assert.equal(email.text.includes("Scale Ready"), false);
     assert.equal(/[—–]/.test(email.text), false);
     assert.match(email.text, /When you have a moment, you can go back and answer more of the statements/);
+    assert.match(email.text, /Update your answers:/);
+    assert.match(email.html, /Update your answers/);
+    assert.match(email.html, /assessment\?resume=/);
     assert.match(email.text, /call \(707\) 722-5347/);
     assert.equal(email.text.includes("$249"), false);
     assert.equal(email.text.includes("$378"), false);

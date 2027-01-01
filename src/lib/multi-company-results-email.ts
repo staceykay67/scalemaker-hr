@@ -1,5 +1,5 @@
+import { insufficientResultsCloseParts } from "@/lib/assessment-resume-close";
 import {
-  INSUFFICIENT_RESULTS_CLOSE,
   PLAN_CREDIT_PAY,
   PLAN_EMAIL_LINK_LABEL,
   PLAN_OFFER_DETAIL,
@@ -164,10 +164,11 @@ function planOfferParts(input: {
   routing: MultiCompanyRoutingResult;
 }): { text: string[]; html: string[] } {
   if (!input.scores.overallAvailable || input.scores.areasWorthExploring.length < 2) {
-    return {
-      text: [INSUFFICIENT_RESULTS_CLOSE],
-      html: [`<p>${escapeHtml(INSUFFICIENT_RESULTS_CLOSE)}</p>`],
-    };
+    const close = insufficientResultsCloseParts({
+      origin: input.origin,
+      assessmentId: input.assessmentId,
+    });
+    return { text: close.text, html: close.html };
   }
   const [first, second] = input.scores.areasWorthExploring;
   const url = resultsOfferUrl(input.origin, input.assessmentId);

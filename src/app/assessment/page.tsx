@@ -12,13 +12,18 @@ export const metadata: Metadata = {
 export default async function AssessmentPage({
   searchParams,
 }: {
-  searchParams: Promise<{ host?: string }>;
+  searchParams: Promise<{ host?: string; resume?: string }>;
 }) {
   const params = await searchParams;
   const hostToken = params.host?.trim();
+  const resumeToken = params.resume?.trim() ?? "";
   if (hostToken) {
-    redirect(`/api/consultant/host?host=${encodeURIComponent(hostToken)}`);
+    let destination = `/api/consultant/host?host=${encodeURIComponent(hostToken)}`;
+    if (resumeToken) {
+      destination += `&resume=${encodeURIComponent(resumeToken)}`;
+    }
+    redirect(destination);
   }
   const hostMode = await readConsultantHostModeEnabled();
-  return <AssessmentWizard hostMode={hostMode} />;
+  return <AssessmentWizard hostMode={hostMode} resumeToken={resumeToken} />;
 }

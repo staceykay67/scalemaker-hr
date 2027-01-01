@@ -15,6 +15,20 @@ describe("GET /api/consultant/host", () => {
   };
   const originalEnv = process.env;
 
+  it("preserves resume on redirect when both host and resume are present", async () => {
+    process.env = { ...originalEnv, ...env };
+    const request = new NextRequest(
+      "http://localhost:43127/api/consultant/host?host=bookmark-host-token&resume=resume-token-value"
+    );
+    const response = await GET(request);
+    assert.equal(response.status, 303);
+    assert.equal(
+      response.headers.get("location"),
+      "http://localhost:43127/assessment?resume=resume-token-value"
+    );
+    process.env = originalEnv;
+  });
+
   it("sets the host cookie and redirects to /assessment when the token matches", async () => {
     process.env = { ...originalEnv, ...env };
     const request = new NextRequest(
